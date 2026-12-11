@@ -36,7 +36,7 @@
   var yt = document.querySelector('[data-yt]');
   if (yt) {
     var ytCmd = function (f, a) { yt.contentWindow && yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a || [] }), '*'); };
-    var ytStart = +yt.getAttribute('data-start') || 0, ytEnd = +yt.getAttribute('data-end') || 0, ytDur = 0, ytShown = false;
+    var ytStart = +yt.getAttribute('data-start') || 0, ytEnd = +yt.getAttribute('data-end') || 0, ytDur = 0, ytShown = false, ytWait = 0;
     // Tampilkan hanya setelah YouTube benar-benar memutar (playerState 1); kalau gagal, foto tetap tampil
     window.addEventListener('message', function (e) {
       if (!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\/(www\.)?/, ''))) return;
@@ -48,7 +48,11 @@
       if (info.duration) ytDur = info.duration;
       // Ulang dari detik mulai sebelum detik berhenti / sebelum video habis (layar akhir YouTube tidak sempat muncul)
       var stop = ytEnd || (ytDur ? ytDur - 0.8 : 0);
-      if (st === 0 || (stop && info.currentTime >= stop)) { ytCmd('seekTo', [ytStart, true]); ytCmd('playVideo'); }
+      if ((st === 0 || (stop && info.currentTime >= stop)) && Date.now() > ytWait) {
+        ytWait = Date.now() + 2000;   // tunggu laporan waktu baru, supaya perintah tidak dikirim berulang
+        ytCmd('seekTo', [ytStart, true]);
+        if (st === 0) ytCmd('playVideo');
+      }
     });
     yt.addEventListener('load', function () {
       yt.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'mauku-hero' }), '*');

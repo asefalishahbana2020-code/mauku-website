@@ -125,6 +125,9 @@ class SiteSettings extends Page
                                 ->helperText('Contoh: 10 = diputar mulai detik ke-10 video YouTube-nya.'),
                             TextInput::make('hero_video_end')->label('Berhenti di detik ke- (di video YouTube)')->numeric()->minValue(1)->placeholder('sampai habis')
                                 ->helperText('Contoh: 25 = sampai detik ke-25, lalu kembali ke detik mulai. Kosongkan = sampai video habis.'),
+                            Select::make('hero_video_shape')->label('Bentuk video')->native(false)->selectablePlaceholder(false)
+                                ->options(['h' => 'Horizontal / landscape (16:9)', 'v' => 'Vertikal / Shorts / Reels (9:16)'])->default('h')
+                                ->helperText('Video vertikal di layar desktop diperbesar supaya penuh, jadi bagian atas & bawahnya terpotong. Paling bagus untuk desktop: video horizontal.'),
                         ]),
                     ]),
 

@@ -59,6 +59,7 @@ return [
         'hero_video_url' => null,
         'hero_video_start' => null,
         'hero_video_end' => null,
+        'hero_video_shape' => 'h',
         'slots_today' => '3',
 
         // Tombol WhatsApp
