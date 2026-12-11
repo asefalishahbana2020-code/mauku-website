@@ -24,12 +24,12 @@
       @endif
     </a>
     <nav class="nav d-only" aria-label="Menu utama">
-      @foreach ([['care','Home care'],['services','Layanan'],['gallery','Galeri'],['reviews','Ulasan'],['location','Lokasi']] as [$k, $l])
-        @if (in_array($k, $site->sections()))<a href="#{{ $k }}">{{ $l }}</a>@endif
+      @foreach ([['care','Home care'],['services','Layanan'],['gallery','Galeri'],['faq','FAQ'],['reviews','Ulasan'],['location','Lokasi']] as [$k, $l])
+        @if (in_array($k, $site->sections()))<a href="#{{ $k }}" data-spy="{{ $k }}">{{ $l }}</a>@endif
       @endforeach
     </nav>
     <div class="hdr__act">
-      @if ($site->get('phone'))<a class="icon-btn d-only" href="{{ $site->telUrl() }}" aria-label="Telepon {{ $site->get('phone') }}">@include('site.partials.icon', ['name' => 'phone'])</a>@endif
+      @if ($site->get('phone'))<a class="hdr__call d-only" href="{{ $site->telUrl() }}" aria-label="Telepon {{ $site->get('phone') }}"><span class="hdr__call-ic">@include('site.partials.icon', ['name' => 'phone', 'size' => 18])</span><span class="hdr__call-tx"><small>Hubungi kami</small><strong>{{ $site->get('phone') }}</strong></span></a>@endif
       <button class="icon-btn m-only" type="button" aria-expanded="false" aria-controls="mmenu" data-menu aria-label="Buka menu">
         <span class="i-open">@include('site.partials.icon', ['name' => 'menu', 'size' => 22])</span><span class="i-close">@include('site.partials.icon', ['name' => 'close', 'size' => 22])</span>
       </button>

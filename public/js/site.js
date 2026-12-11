@@ -92,6 +92,21 @@
     });
   }
 
+  // Header mengecil saat digulir + menu aktif sesuai bagian yang sedang dilihat
+  var hdr = document.getElementById('hdr');
+  var spyLinks = [].slice.call(document.querySelectorAll('.nav [data-spy]'));
+  var spySecs = spyLinks.map(function (a) { return document.getElementById(a.getAttribute('data-spy')); });
+  var spy = function () {
+    if (hdr) hdr.classList.toggle('is-scrolled', window.scrollY > 40);
+    var line = window.innerHeight * 0.35, cur = -1;
+    var best = -Infinity;
+    spySecs.forEach(function (s, i) { if (!s) return; var r = s.getBoundingClientRect(); if (r.top <= line && r.bottom > line && r.top > best) { best = r.top; cur = i; } });
+    spyLinks.forEach(function (a, i) { a.classList.toggle('is-active', i === cur); });
+  };
+  window.addEventListener('scroll', spy, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+
   // Tombol kembali ke atas: muncul setelah halaman digulir 50%
   var top = document.querySelector('.to-top');
   if (top) {
