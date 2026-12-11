@@ -9,6 +9,9 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 git -C "$ROOT" archive HEAD | tar -x -C "$TMP" && mv "$TMP" "$TMP.x" && mkdir -p "$TMP" && mv "$TMP.x" "$TMP/mauku"
 cd "$TMP/mauku"
 composer install --no-dev --optimize-autoloader --no-interaction --quiet
+# buang riwayat git, tes & dokumentasi paket (tidak dibutuhkan di hosting)
+find vendor -name .git -type d -prune -exec rm -rf {} +
+find vendor -mindepth 3 -maxdepth 3 -type d \( -name tests -o -name Tests -o -name docs -o -name .github \) -prune -exec rm -rf {} +
 rm -rf tests deploy .github .env database/*.sqlite* AGENTS.md CLAUDE.md
 mkdir -p storage/app/public storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache
 
