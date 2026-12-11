@@ -31,9 +31,9 @@ class Site
     }
 
     /** ID video YouTube dari link apa pun (youtu.be, watch?v=, shorts/, embed/). */
-    public function youtubeId(): ?string
+    public function youtubeId(?string $url = null): ?string
     {
-        $u = (string) $this->get('hero_video_url');
+        $u = (string) ($url ?? $this->get('hero_video_url'));
 
         return preg_match('~(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([A-Za-z0-9_-]{11})~', $u, $m) ? $m[1] : null;
     }
@@ -45,6 +45,24 @@ class Site
         $b = (int) $this->get('hero_video_end', 0);
 
         return [$a, $b > $a ? $b : null];
+    }
+
+    /** Video latar bagian Booking: link sendiri, atau (kosong) sama dengan video header. */
+    public function bookingVideo(): ?array
+    {
+        if (! $this->get('booking_video_on')) {
+            return null;
+        }
+        if ($own = $this->youtubeId((string) $this->get('booking_video_url'))) {
+            return ['id' => $own, 'start' => 0, 'end' => null, 'shape' => $this->get('booking_video_shape', 'h')];
+        }
+        if ($id = $this->youtubeId()) {
+            [$a, $b] = $this->videoRange();
+
+            return ['id' => $id, 'start' => $a, 'end' => $b, 'shape' => $this->get('hero_video_shape', 'h')];
+        }
+
+        return null;
     }
 
     /** Link langsung file .mp4/.webm di layanan lain (bukan di hosting ini). */
@@ -82,7 +100,10 @@ class Site
 
     public function mapsEmbedUrl(): string
     {
-        return $this->get('maps_embed_url') ?: 'https://maps.google.com/maps?q='.rawurlencode($this->get('brand_name').' '.$this->get('address')).'&z=16&output=embed';
+        // Nama lengkap (mis. "Mauku Salon & Spa") supaya Google menemukan tempatnya dan langsung menulis namanya di pin
+        $q = trim($this->get('brand_name').' '.$this->get('tagline')).', '.$this->get('address');
+
+        return $this->get('maps_embed_url') ?: 'https://maps.google.com/maps?q='.rawurlencode($q).'&z=17&output=embed';
     }
 
     public function handle(string $key): string

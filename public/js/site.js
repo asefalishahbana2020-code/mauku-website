@@ -32,37 +32,55 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) vid.pause();
     else { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
   }
-  // Video latar dari YouTube: muncul pelan setelah siap (foto tetap tampil sambil menunggu), tombol jeda lewat API
-  var yt = document.querySelector('[data-yt]');
-  if (yt) {
-    var ytCmd = function (f, a) { yt.contentWindow && yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a || [] }), '*'); };
-    var ytStart = +yt.getAttribute('data-start') || 0, ytEnd = +yt.getAttribute('data-end') || 0, ytDur = 0, ytShown = false, ytWait = 0, ytVert = yt.parentNode.classList.contains('hero__yt--v');
-    // Tampilkan hanya setelah YouTube benar-benar memutar (playerState 1); kalau gagal, foto tetap tampil
-    window.addEventListener('message', function (e) {
-      if (!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\/(www\.)?/, ''))) return;
-      var d; try { d = JSON.parse(e.data); } catch (x) { return; }
-      var st = d && (typeof d.info === 'number' ? d.info : d.info && d.info.playerState);
-      // Horizontal: tampil 1 detik setelah berputar supaya judul/logo YouTube di awal tidak terlihat
-      // Vertikal: judul/logo YouTube di bagian atas sudah terpotong, jadi langsung tampil
-      if (st === 1 && !ytShown) { ytShown = true; setTimeout(function () { yt.parentNode.classList.add('is-on'); }, ytVert ? 0 : 1000); }
-      var info = d && typeof d.info === 'object' ? d.info : {};
-      if (info.duration) ytDur = info.duration;
-      // Ulang dari detik mulai sebelum detik berhenti / sebelum video habis (layar akhir YouTube tidak sempat muncul)
-      var stop = ytEnd || (ytDur ? ytDur - 0.8 : 0);
-      if ((st === 0 || (stop && info.currentTime >= stop)) && Date.now() > ytWait) {
-        ytWait = Date.now() + 2000;   // tunggu laporan waktu baru, supaya perintah tidak dikirim berulang
-        ytCmd('seekTo', [ytStart, true]);
-        if (st === 0) ytCmd('playVideo');
-      }
+  // Video latar dari YouTube (header & bagian lain): tampil begitu berputar, ulang dari detik mulai, tanpa layar akhir YouTube
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var players = [];
+  document.querySelectorAll('[data-yt]').forEach(function (f) {
+    var p = { f: f, box: f.parentNode, start: +f.getAttribute('data-start') || 0, end: +f.getAttribute('data-end') || 0, dur: 0, shown: false, wait: 0, hold: false };
+    p.vert = p.box.classList.contains('ytbg--v');
+    p.cmd = function (fn, a) { f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: a || [] }), '*'); };
+    f.addEventListener('load', function () {
+      f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'mauku' }), '*');
+      if (reduce) p.cmd('pauseVideo');
     });
-    yt.addEventListener('load', function () {
-      yt.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'mauku-hero' }), '*');
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { ytCmd('pauseVideo'); if (vbtn) vbtn.classList.add('is-paused'); }
+    players.push(p);
+  });
+  window.addEventListener('message', function (e) {
+    if (!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\/(www\.)?/, ''))) return;
+    var p = players.filter(function (x) { return x.f.contentWindow === e.source; })[0];
+    if (!p) return;
+    var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+    var st = d && (typeof d.info === 'number' ? d.info : d.info && d.info.playerState);
+    // Vertikal: judul/logo YouTube di atas sudah terpotong, langsung tampil. Horizontal: tunggu 1 detik.
+    if (st === 1 && !p.shown) { p.shown = true; setTimeout(function () { p.box.classList.add('is-on'); }, p.vert ? 0 : 1000); }
+    var info = d && typeof d.info === 'object' ? d.info : {};
+    if (info.duration) p.dur = info.duration;
+    var stop = p.end || (p.dur ? p.dur - 0.8 : 0);
+    if ((st === 0 || (stop && info.currentTime >= stop)) && Date.now() > p.wait) {
+      p.wait = Date.now() + 2000;   // tunggu laporan waktu baru, supaya perintah tidak dikirim berulang
+      p.cmd('seekTo', [p.start, true]);
+      if (st === 0 && !p.hold) p.cmd('playVideo');
+    }
+  });
+  // Video di luar layar dijeda supaya HP tetap ringan
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        var p = players.filter(function (x) { return x.box === en.target; })[0];
+        if (!p || p.hold) return;
+        p.cmd(en.isIntersecting ? 'playVideo' : 'pauseVideo');
+      });
     });
-    if (vbtn) vbtn.addEventListener('click', function () {
-      var paused = vbtn.classList.toggle('is-paused');
-      ytCmd(paused ? 'pauseVideo' : 'playVideo');
-      vbtn.setAttribute('aria-label', paused ? 'Putar video latar' : 'Jeda video latar');
+    players.forEach(function (p) { if (!p.box.classList.contains('hero__yt')) io.observe(p.box); });
+  }
+  // Tombol jeda/putar di header
+  var heroP = players.filter(function (x) { return x.box.classList.contains('hero__yt'); })[0];
+  if (heroP && vbtn) {
+    if (reduce) { heroP.hold = true; vbtn.classList.add('is-paused'); }
+    vbtn.addEventListener('click', function () {
+      heroP.hold = vbtn.classList.toggle('is-paused');
+      heroP.cmd(heroP.hold ? 'pauseVideo' : 'playVideo');
+      vbtn.setAttribute('aria-label', heroP.hold ? 'Putar video latar' : 'Jeda video latar');
     });
   }
   if (vid && vbtn) {

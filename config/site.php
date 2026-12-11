@@ -103,6 +103,9 @@ return [
         'gallery_title' => 'Suasana kami',
         'gallery_text' => 'Ruang yang tenang, bersih dan privat, disiapkan untuk setiap tamu.',
         'booking_eyebrow' => 'Booking via WhatsApp',
+        'booking_video_on' => true,
+        'booking_video_url' => null,
+        'booking_video_shape' => 'h',
         'booking_title' => 'Amankan jadwal Anda hari ini',
         'booking_text' => 'Slot akhir pekan cepat penuh. Cukup chat admin kami, jadwal langsung dikonfirmasi.',
         'booking_points' => [

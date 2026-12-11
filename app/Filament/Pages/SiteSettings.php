@@ -172,6 +172,11 @@ class SiteSettings extends Page
                                 TextInput::make('title')->label('Judul')->required(),
                                 TextInput::make('text')->label('Keterangan'),
                             ])->columns(2)->maxItems(4)->addActionLabel('Tambah kotak')->columnSpanFull(),
+                            Toggle::make('booking_video_on')->label('Tampilkan video latar di bagian ini')->columnSpanFull(),
+                            TextInput::make('booking_video_url')->label('Link YouTube khusus bagian ini (opsional)')->url()->maxLength(300)
+                                ->helperText('Kosongkan = memakai video header (termasuk detik mulai/berhenti-nya).'),
+                            Select::make('booking_video_shape')->label('Bentuk video (jika pakai link khusus)')->native(false)->selectablePlaceholder(false)
+                                ->options(['h' => 'Horizontal / landscape (16:9)', 'v' => 'Vertikal / Shorts / Reels (9:16)'])->default('h'),
                         ]),
                         Section::make('Rating Google & footer')->columns(2)->collapsible()->schema([
                             TextInput::make('rating')->label('Rating Google')->placeholder('mis. 4,9')->maxLength(5),

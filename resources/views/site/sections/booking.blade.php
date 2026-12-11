@@ -1,4 +1,9 @@
-<section class="sec sec--dark" id="booking">
+@php $bv = $site->bookingVideo(); @endphp
+<section class="sec sec--dark @if($bv) sec--vbg @endif" id="booking">
+  @if ($bv)
+  @include('site.partials.ytbg', $bv + ['lazy' => true])
+  <div class="vbg__scrim" aria-hidden="true"></div>
+  @endif
   <div class="wrap booking">
     <p class="eye">{{ $site->get('booking_eyebrow') }}</p>
     <h2>{{ $site->get('booking_title') }}</h2>

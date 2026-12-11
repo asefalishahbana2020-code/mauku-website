@@ -3,7 +3,7 @@
   <div class="hero__media">
     @if ($photo)<img class="hero__img kb" src="{{ $photo }}" alt="" fetchpriority="high">@endif
     @if ($video)<video class="hero__vid" src="{{ $video }}" data-start="{{ $vs }}" data-end="{{ $ve }}" @if($photo) poster="{{ $photo }}" @endif autoplay muted loop playsinline preload="metadata" aria-hidden="true" data-video></video>@endif
-    @if ($yt)<div class="hero__yt @if($site->get('hero_video_shape') === 'v') hero__yt--v @endif" aria-hidden="true"><iframe src="https://www.youtube-nocookie.com/embed/{{ $yt }}?autoplay=1&amp;mute=1&amp;start={{ $vs }}&amp;controls=0&amp;rel=0&amp;playsinline=1&amp;modestbranding=1&amp;iv_load_policy=3&amp;disablekb=1&amp;enablejsapi=1&amp;origin={{ urlencode(url('/')) }}" title="Video latar" data-start="{{ $vs }}" data-end="{{ $ve }}" tabindex="-1" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" data-yt></iframe></div>@endif
+    @if ($yt)@include('site.partials.ytbg', ['id' => $yt, 'start' => $vs, 'end' => $ve, 'shape' => $site->get('hero_video_shape'), 'cls' => 'hero__yt'])@endif
   </div>
   <div class="hero__scrim" aria-hidden="true"></div>
   <div class="wrap hero__in">

@@ -6,7 +6,7 @@
       <span class="ib">@include('site.partials.icon', ['name' => 'clock', 'size' => 15]) Setiap hari {{ $site->get('hours') }}</span>
       <span class="ib">@include('site.partials.icon', ['name' => 'pin', 'size' => 15]) {{ $site->get('city') }}</span>
     </div>
-    <div class="topbar__msg">@include('site.partials.icon', ['name' => 'truck', 'size' => 15]) <span>{{ $site->get('topbar_text') }}</span></div>
+    <div class="topbar__msg">@include('site.partials.icon', ['name' => 'truck', 'size' => 15]) <span class="tb__txt">@foreach (array_filter(array_map('trim', explode('·', (string) $site->get('topbar_text')))) as $part)<span class="tb__part">{{ $part }}</span>@endforeach</span></div>
     <div class="d-only topbar__side">
       @if ($site->get('phone'))<a class="ib" href="{{ $site->telUrl() }}">@include('site.partials.icon', ['name' => 'phone', 'size' => 15]) {{ $site->get('phone') }}</a>@endif
       @if ($site->handle('instagram'))<a href="https://instagram.com/{{ $site->handle('instagram') }}" aria-label="Instagram">@include('site.partials.icon', ['name' => 'instagram', 'size' => 16])</a>@endif
