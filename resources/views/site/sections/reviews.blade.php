@@ -18,9 +18,6 @@
       </figure>
       @endforeach
     </div>
-    @if ($site->get('google_reviews_url'))
-    <div class="center"><a class="btn-line" href="{{ $site->get('google_reviews_url') }}" target="_blank" rel="noopener">Lihat semua ulasan di Google</a></div>
-    @endif
   </div>
 </section>
 @endif

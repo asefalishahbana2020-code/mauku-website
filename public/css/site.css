@@ -60,6 +60,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
 @media (max-width:1023px){.ytbg iframe{transform:translate(-50%,-50%) scale(1.15)}}
 /* Video vertikal di bingkai YouTube 16:9: perbesar sampai gambar 9:16 menutupi seluruh area */
 .ytbg.ytbg--v iframe{height:max(100cqh,177.78cqw);width:max(177.78cqh,316.05cqw);transform:translate(-50%,-50%) scale(1.02)}
+@media (max-width:1023px){.ytbg.ytbg--v iframe{transform:translate(-50%,-50%) scale(1.22)}}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
 .kb{animation:kb 18s ease-in-out infinite alternate}
 .hero__scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.38) 55%,rgba(0,0,0,.12) 100%),linear-gradient(0deg,rgba(0,0,0,.45) 0%,transparent 45%)}
@@ -210,7 +211,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
 .ft{background:var(--ink);color:rgba(255,255,255,.72);padding:0 48px 120px}
 .ft a{color:rgba(255,255,255,.72);text-decoration:none;transition:color .2s ease}
 .ft a:hover{color:#fff}
-.ft__grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.5fr;gap:48px 40px;padding:80px 0 56px}
+.ft__grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.5fr;gap:48px 40px;padding:80px 0 32px}
 .ft h3{margin:0 0 18px;font-size:12px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.5)}
 .ft ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;font-size:15px}
 .ft__name{display:block;font-family:var(--fh);font-size:32px;font-weight:600;line-height:1.1;color:#fff}
@@ -220,7 +221,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
 .ft__soc a{width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
 .ft__contact li{display:flex;gap:12px;align-items:flex-start;line-height:1.5}
 .ft__contact .ic{margin-top:2px;color:color-mix(in srgb,var(--c2) 55%,white)}
-.ft__bottom{padding-top:24px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:rgba(255,255,255,.5)}
+.ft__bottom{padding-top:0;font-size:13px;color:rgba(255,255,255,.5)}
 
 /* Tombol WhatsApp melayang + kembali ke atas */
 .bar{position:sticky;bottom:0;z-index:50;display:flex;justify-content:flex-end;padding:0 32px 28px;margin-top:-84px;pointer-events:none}
@@ -236,10 +237,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
 
 /* HP & tablet */
 @media (max-width:820px){
-  .topbar{font-size:12.5px;line-height:1.45}
-  .topbar__in{padding:8px 16px}
-  .tb__part{display:block}
-  .tb__part+.tb__part::before{content:none}
+  .topbar{font-size:min(13px,2.9vw);line-height:1.4}
+  .topbar__in{padding:9px 12px}
+  .topbar__msg{gap:6px}
+  .topbar__msg .tb__txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar__msg svg{flex-shrink:0;width:14px;height:14px}
   .d-only{display:none!important}
   .m-only{display:flex!important}
   .sec{padding:60px 20px}
@@ -255,7 +257,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
   .gal__item.is-big{grid-column:1/-1;grid-row:auto;aspect-ratio:4/3}
   .stats{grid-template-columns:1fr 1fr}
   .ft{padding:0 20px 110px}
-  .ft__grid{grid-template-columns:1fr 1fr;gap:40px 24px;padding:56px 0 44px}
+  .ft__grid{grid-template-columns:1fr 1fr;gap:40px 24px;padding:56px 0 20px}
   .ft__brand,.ft__contact{grid-column:1/-1}
   .bar{position:fixed;left:0;right:0;padding:12px 16px;margin-top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid rgba(0,0,0,.08);pointer-events:auto}
   .btn-wa{flex:1;box-shadow:none}

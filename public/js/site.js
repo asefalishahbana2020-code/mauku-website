@@ -51,8 +51,10 @@
     if (!p) return;
     var d; try { d = JSON.parse(e.data); } catch (x) { return; }
     var st = d && (typeof d.info === 'number' ? d.info : d.info && d.info.playerState);
-    // Vertikal: judul/logo YouTube di atas sudah terpotong, langsung tampil. Horizontal: tunggu 1 detik.
-    if (st === 1 && !p.shown) { p.shown = true; setTimeout(function () { p.box.classList.add('is-on'); }, p.vert ? 0 : 1000); }
+    // Tampil 1 detik setelah benar-benar berputar (judul/logo YouTube di awal sudah hilang).
+    // Kalau berhenti/terjeda sendiri (ikon play YouTube), sembunyikan lagi supaya yang terlihat foto latar.
+    if (st === 1) { clearTimeout(p.t); p.t = setTimeout(function () { p.box.classList.add('is-on'); }, p.shown ? 0 : 1000); p.shown = true; }
+    else if ((st === 2 && !p.hold) || st === -1 || st === 5) { clearTimeout(p.t); p.box.classList.remove('is-on'); }
     var info = d && typeof d.info === 'object' ? d.info : {};
     if (info.duration) p.dur = info.duration;
     var stop = p.end || (p.dur ? p.dur - 0.8 : 0);
