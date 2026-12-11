@@ -228,4 +228,126 @@
       }
     });
   });
+
+  // ===== Metrik kunjungan untuk optimasi iklan =====
+  // Kedalaman gulir 25/50/75/100%, waktu aktif, bagian yang dilihat, kunjungan berkualitas, klik telepon/arah/sosmed, FAQ, menu, sapaan.
+  // Dikirim ke dashboard admin (server) + GTM/GA4/Google Ads + Meta Pixel (jika ID diisi).
+  (function () {
+    var EP = (window.MAUKU_TRACK || {}).visit;
+    if (!EP || !navigator.sendBeacon) return;
+    var rnd = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); };
+    var store = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+    var vid = store('mk_vid'), ret = !!vid;
+    if (!vid) { vid = 'v' + rnd(); store('mk_vid', vid); }
+    var pv = 'p' + rnd();
+    var q = new URLSearchParams(location.search);
+    var M = { scroll: 0, sec: 0, faq: 0, menu: 0, phone: 0, dir: 0, social: 0, hi: 0, hix: 0, wa: 0, seen: {} };
+    var first = true, lastSent = 0, timer = null;
+
+    var send = function () {
+      clearTimeout(timer); timer = null; lastSent = Date.now();
+      var fd = new FormData();
+      fd.append('pv', pv); fd.append('vid', vid);
+      if (first) {
+        fd.append('ret', ret ? 1 : 0); fd.append('page', location.href); fd.append('ref', document.referrer);
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid', 'ttclid'].forEach(function (k) { if (q.get(k)) fd.append(k, q.get(k)); });
+        first = false;
+      }
+      ['scroll', 'sec', 'faq', 'menu', 'phone', 'dir', 'social', 'hi', 'hix', 'wa'].forEach(function (k) { fd.append(k, M[k]); });
+      fd.append('sec_seen', Object.keys(M.seen).join(','));
+      navigator.sendBeacon(EP, fd);
+    };
+    var soon = function () { if (!timer) timer = setTimeout(send, Math.max(0, 2500 - (Date.now() - lastSent))); };
+
+    // Kirim ke platform iklan
+    var ad = function (name, params, meta) {
+      window.dataLayer = window.dataLayer || [];
+      var o = { event: name }; for (var k in params) o[k] = params[k];
+      window.dataLayer.push(o);
+      if (typeof window.gtag === 'function') window.gtag('event', name, params);
+      if (meta && typeof window.fbq === 'function') {
+        if (meta.std) window.fbq('track', meta.std, meta.p || {}); else window.fbq('trackCustom', meta.c, meta.p || params);
+      }
+    };
+
+    var quality = false;
+    var checkQuality = function () {
+      if (!quality && M.scroll >= 50 && M.sec >= 30) { quality = true; ad('quality_visit', { scroll_percent: M.scroll, engaged_seconds: M.sec }, { c: 'QualityVisit' }); }
+    };
+
+    // Kedalaman gulir
+    var marks = [25, 50, 75, 100];
+    var onScroll = function () {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var pct = max > 0 ? Math.min(100, Math.round(window.scrollY / max * 100)) : 100;
+      if (pct >= 98) pct = 100;
+      if (pct <= M.scroll) return;
+      var before = M.scroll; M.scroll = pct;
+      marks.forEach(function (m) {
+        if (before < m && pct >= m) { ad('scroll_depth', { percent_scrolled: m }, { c: 'ScrollDepth' + m, p: { percent: m } }); soon(); }
+      });
+      checkQuality();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // Waktu aktif (hanya saat tab terlihat)
+    var tmarks = [15, 30, 60, 120, 300];
+    setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      M.sec++;
+      if (tmarks.indexOf(M.sec) > -1) { ad('engaged_time', { seconds: M.sec }, M.sec >= 30 ? { c: 'TimeOnPage' + M.sec } : null); soon(); }
+      checkQuality();
+    }, 1000);
+
+    // Bagian yang dilihat (minimal 40% terlihat)
+    if ('IntersectionObserver' in window) {
+      var so = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          var id = en.target.id;
+          // Terlihat = 40% bagian tampil, atau bagian (yang lebih tinggi dari layar) menutupi separuh layar
+          if (!en.isIntersecting || M.seen[id] || (en.intersectionRatio < 0.4 && en.intersectionRect.height < window.innerHeight * 0.5)) return;
+          M.seen[id] = 1;
+          var meta = id === 'services' ? { std: 'ViewContent', p: { content_name: 'Layanan', content_category: 'spa' } }
+            : id === 'location' ? { c: 'ViewLocation' } : id === 'reviews' ? { c: 'ViewReviews' } : null;
+          ad('view_section', { section: id }, meta);
+          soon();
+        });
+      }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.6] });
+      ['care', 'services', 'gallery', 'stats', 'booking', 'faq', 'reviews', 'location'].forEach(function (id) {
+        var el = document.getElementById(id) || document.querySelector('[aria-label="Dalam angka"]');
+        if (el) { if (!el.id) el.id = id; so.observe(el); }
+      });
+    }
+
+    // Klik & interaksi
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a, button');
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (a.hasAttribute('data-wa')) { M.wa = 1; send(); return; }
+      if (href.indexOf('tel:') === 0) { M.phone++; ad('click_phone', {}, { c: 'ClickPhone' }); send(); return; }
+      if (a.getAttribute('data-ev') === 'dir' || /google\.[^/]+\/maps|maps\.app\.goo|goo\.gl\/maps|maps\.google|g\.page/.test(href)) { M.dir++; ad('click_directions', {}, { std: 'FindLocation' }); send(); return; }
+      if (/instagram\.com|tiktok\.com|facebook\.com/.test(href)) { M.social++; ad('click_social', { network: (href.match(/instagram|tiktok|facebook/) || [''])[0] }, null); send(); return; }
+      if (a.hasAttribute('data-menu') && a.getAttribute('aria-expanded') !== 'true') { M.menu++; ad('menu_open', {}, null); soon(); return; }
+      if (a.classList.contains('wa-hi__x')) { M.hix = 1; ad('greeting_close', {}, null); soon(); }
+    }, true);
+    document.querySelectorAll('details.faq__item').forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (!d.open) return;
+        M.faq++;
+        var qn = d.querySelector('summary span'); ad('faq_open', { question: qn ? qn.textContent.trim().slice(0, 90) : '' }, null); soon();
+      });
+    });
+    var hiEl = document.querySelector('.wa-hi');
+    if (hiEl && 'MutationObserver' in window) {
+      new MutationObserver(function () {
+        if (!hiEl.hidden && !M.hi) { M.hi = 1; ad('greeting_shown', {}, null); soon(); }
+      }).observe(hiEl, { attributes: true, attributeFilter: ['hidden'] });
+    }
+
+    // Kirim saat halaman ditinggalkan / disembunyikan
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') send(); });
+    window.addEventListener('pagehide', send);
+    send();
+  })();
 })();

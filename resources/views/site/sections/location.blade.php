@@ -10,7 +10,7 @@
             @endif
           @endforeach
         </address>
-        <a class="btn-main" href="{{ $site->mapsUrl() }}" target="_blank" rel="noopener">@include('site.partials.icon', ['name' => 'nav', 'size' => 18]) Petunjuk arah</a>
+        <a class="btn-main" data-ev="dir" href="{{ $site->mapsUrl() }}" target="_blank" rel="noopener">@include('site.partials.icon', ['name' => 'nav', 'size' => 18]) Petunjuk arah</a>
       </div>
       <div class="loc__map">
         <iframe src="{{ $site->mapsEmbedUrl() }}" title="Peta lokasi {{ $site->get('brand_name') }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>

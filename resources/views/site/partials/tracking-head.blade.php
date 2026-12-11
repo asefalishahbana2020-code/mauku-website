@@ -2,7 +2,7 @@
 @php
     $ga4 = $site->get('ga4_id'); $gads = $site->get('gads_id'); $gtm = $site->get('gtm_id'); $pixel = $site->get('meta_pixel_id');
     $gtagId = $ga4 ?: $gads;
-    $track = ['ga4' => $ga4, 'gads' => $gads, 'gadsLabel' => $site->get('gads_label'), 'gtm' => $gtm, 'pixel' => $pixel, 'endpoint' => route('track.wa')];
+    $track = ['ga4' => $ga4, 'gads' => $gads, 'gadsLabel' => $site->get('gads_label'), 'gtm' => $gtm, 'pixel' => $pixel, 'endpoint' => route('track.wa'), 'visit' => route('track.visit')];
 @endphp
 <script>
 window.dataLayer = window.dataLayer || [];
