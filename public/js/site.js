@@ -107,6 +107,42 @@
   window.addEventListener('resize', spy);
   spy();
 
+  // Tombol WhatsApp menyapa: bergoyang di 50% halaman, muncul sapaan di 90%
+  var waBtn = document.querySelector('.bar .btn-wa');
+  var hi = document.querySelector('.wa-hi');
+  var ss = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
+  var waved = false, greeted = ss('mauku_hi') === '1';
+  var closeHi = function () {
+    if (!hi || hi.hidden) return;
+    hi.classList.add('is-out');
+    setTimeout(function () { hi.hidden = true; hi.classList.remove('is-out'); }, 300);
+  };
+  if (hi) {
+    hi.querySelector('.wa-hi__x').addEventListener('click', function () { ss('mauku_hi', '1'); closeHi(); });
+    hi.addEventListener('click', function (e) { if (!e.target.closest('.wa-hi__x') && waBtn) waBtn.click(); });
+    hi.style.cursor = 'pointer';
+  }
+  if (waBtn) waBtn.addEventListener('click', function () { ss('mauku_hi', '1'); closeHi(); });
+  var greet = function () {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max <= 0 || !waBtn) return;
+    var r = window.scrollY / max;
+    if (!waved && r >= 0.5) {
+      waved = true;
+      waBtn.classList.add('is-wave');
+      setTimeout(function () { waBtn.classList.remove('is-wave'); }, 3400);
+    }
+    if (!greeted && hi && r >= 0.9) {
+      greeted = true;
+      hi.hidden = false;
+      hi.classList.add('is-typing');
+      setTimeout(function () { hi.classList.remove('is-typing'); }, reduce ? 0 : 1300);
+      waBtn.classList.remove('is-wave'); void waBtn.offsetWidth; waBtn.classList.add('is-wave');
+      setTimeout(function () { waBtn.classList.remove('is-wave'); }, 3400);
+    }
+  };
+  window.addEventListener('scroll', greet, { passive: true });
+
   // Tombol kembali ke atas: muncul setelah halaman digulir 50%
   var top = document.querySelector('.to-top');
   if (top) {

@@ -75,7 +75,17 @@
 
 <div class="bar">
   <a href="#top" class="to-top" aria-label="Kembali ke atas" title="Kembali ke atas">@include('site.partials.icon', ['name' => 'arrow-up', 'size' => 26, 'stroke' => 2])</a>
+  <div class="wa-hi" role="status" aria-live="polite" hidden>
+    <button type="button" class="wa-hi__x" aria-label="Tutup sapaan">@include('site.partials.icon', ['name' => 'close', 'size' => 14])</button>
+    <div class="wa-hi__av">@if ($site->get('favicon'))<img src="{{ $site->img($site->get('favicon')) }}" alt="">@else{{ mb_substr($site->get('brand_name'), 0, 1) }}@endif</div>
+    <div class="wa-hi__body">
+      <strong>Admin {{ $site->get('brand_name') }} <span class="wa-hi__on">online</span></strong>
+      <span class="wa-hi__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <p class="wa-hi__txt">Halo Kak 👋 Ada yang bisa kami bantu? Silakan konsultasi, tekan tombol WhatsApp di bawah ya.</p>
+    </div>
+  </div>
   <a class="btn-wa" href="{{ $site->waUrl() }}" target="_blank" rel="noopener" data-wa="bar_bawah">
+    <span class="btn-wa__hand" aria-hidden="true">👋</span>
     <span class="btn-wa__t">{{ $site->get('wa_button_text') }}</span>
     @if ($site->waSubtext())<span class="btn-wa__s">{{ $site->waSubtext() }}</span>@endif
   </a>
