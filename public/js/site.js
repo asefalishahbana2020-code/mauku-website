@@ -20,6 +20,8 @@
   var vbtn = document.querySelector('[data-vidbtn]');
   if (vid) {
     vid.muted = true;
+    // Video gagal dimuat (mis. diblokir server): sembunyikan, tampilkan foto latar
+    vid.addEventListener('error', function () { vid.style.display = 'none'; if (vbtn) vbtn.style.display = 'none'; });
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) vid.pause();
     else { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
   }
