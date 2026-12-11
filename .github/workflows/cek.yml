@@ -1,0 +1,10 @@
+name: Hapus video lama (sementara)
+on: workflow_dispatch
+jobs:
+  hapus:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          A="--ssl-reqd --insecure --user ${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}"; F="ftp://${{ secrets.FTP_SERVER }}/maukusalonspa.id/storage/video/"
+          for f in $(curl -s $A --list-only "$F" | grep -E '\.(mp4|webm)$'); do curl -s $A "$F" -Q "DELE $f" -o /dev/null && echo "hapus $f"; done
+          echo "sisa:"; curl -s $A "$F"
