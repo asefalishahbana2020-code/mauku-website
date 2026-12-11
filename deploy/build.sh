@@ -18,25 +18,7 @@ mkdir -p storage/app/public storage/framework/{cache/data,sessions,views} storag
 
 # public/ dipindah ke public_html/, index.php diarahkan ke ../mauku
 mv public "$TMP/$PUB"
-cat > "$TMP/$PUB/index.php" <<'PHP'
-<?php
-
-use Illuminate\Http\Request;
-
-define('LARAVEL_START', microtime(true));
-
-$base = is_file(__DIR__.'/../mauku/artisan') ? __DIR__.'/../mauku' : __DIR__.'/../../mauku';
-
-if (file_exists($maintenance = $base.'/storage/framework/maintenance.php')) {
-    require $maintenance;
-}
-
-require $base.'/vendor/autoload.php';
-
-$app = require_once $base.'/bootstrap/app.php';
-$app->usePublicPath(__DIR__);
-$app->handleRequest(Request::capture());
-PHP
+cp "$ROOT/deploy/index.php" "$TMP/$PUB/index.php"
 # Versi PHP khusus folder ini (cPanel CloudLinux/LiteSpeed), mis. PHP_HANDLER=application/x-httpd-alt-php83___lsphp
 if [ -n "${PHP_HANDLER:-}" ]; then
   { printf '# PHP khusus website ini (tidak mengubah website lain di akun)\n<FilesMatch "\\.(php|phtml)$">\n    SetHandler %s\n</FilesMatch>\n\n' "$PHP_HANDLER"; cat "$TMP/$PUB/.htaccess"; } > "$TMP/htaccess.new"

@@ -1,13 +1,20 @@
-# Update otomatis: setiap ada perubahan di branch main, website di hosting ikut diperbarui lewat FTP.
-# Butuh 3 secret di GitHub (Settings → Secrets and variables → Actions):
-#   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD  — akun FTP cPanel dengan folder "/" (folder home)
-# Hanya file yang berubah yang dikirim. .env, foto (storage), dan .htaccess di hosting tidak disentuh.
+# Update otomatis: setiap ada perubahan di branch main, website di hosting ikut diperbarui.
+# Cara kerja: file yang berubah dibungkus jadi ZIP, dikirim lewat FTP ke mauku/.deploy/,
+# lalu website membongkarnya sendiri saat dikunjungi (deploy/index.php) dan menjalankan
+# migrasi + cache (App\Http\Middleware\FinishDeploy).
+# Butuh 3 secret: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD (akun FTP cPanel dengan folder "/").
+# .env, foto (storage) dan .htaccess di hosting tidak pernah disentuh.
 name: Update website
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      full:
+        description: Kirim semua file (bukan hanya yang berubah)
+        type: boolean
+        default: true
 
 concurrency:
   group: deploy
@@ -16,18 +23,24 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 30
     env:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
-      APP_DIR: ${{ vars.APP_DIR || 'mauku/' }}
-      PUBLIC_DIR: ${{ vars.PUBLIC_DIR || 'maukusalonspa.id/' }}
+      FTP_USER: ${{ secrets.FTP_USERNAME }}
+      FTP_PASS: ${{ secrets.FTP_PASSWORD }}
+      APP_DIR: ${{ vars.APP_DIR || 'mauku' }}
+      PUBLIC_DIR: ${{ vars.PUBLIC_DIR || 'maukusalonspa.id' }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://maukusalonspa.id' }}
+      FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full }}
     steps:
       - name: Cek akun FTP
         if: env.FTP_SERVER == ''
-        run: echo "::warning::Secret FTP_SERVER belum diisi, website tidak diperbarui." && exit 0
+        run: echo "::warning::Secret FTP_SERVER belum diisi, website tidak diperbarui."
 
       - uses: actions/checkout@v4
         if: env.FTP_SERVER != ''
+        with:
+          fetch-depth: 0
 
       - uses: shivammathur/setup-php@v2
         if: env.FTP_SERVER != ''
@@ -35,81 +48,20 @@ jobs:
           php-version: '8.3'
           tools: composer
 
-      - name: Siapkan file
+      - name: Siapkan paket
+        if: env.FTP_SERVER != ''
+        run: bash deploy/ci-package.sh
+
+      - name: Kirim ke hosting
         if: env.FTP_SERVER != ''
         run: |
           set -e
-          mkdir -p build/app
-          git archive HEAD | tar -x -C build/app
-          cd build/app
-          composer install --no-dev --optimize-autoloader --no-interaction --quiet
-          find vendor -name .git -type d -prune -exec rm -rf {} +
-          find vendor -mindepth 3 -maxdepth 3 -type d \( -name tests -o -name Tests -o -name docs -o -name .github \) -prune -exec rm -rf {} +
-          rm -rf tests deploy .github .env database/*.sqlite* AGENTS.md CLAUDE.md storage bootstrap/cache
-          echo "$GITHUB_SHA" > .deploy_version
-          mv public ../public
-          # index.php sama dengan yang dipasang installer (mencari folder ../mauku)
-          cat > ../public/index.php <<'PHP'
-          <?php
-
-          use Illuminate\Http\Request;
-
-          define('LARAVEL_START', microtime(true));
-
-          $base = is_file(__DIR__.'/../mauku/artisan') ? __DIR__.'/../mauku' : __DIR__.'/../../mauku';
-
-          if (file_exists($maintenance = $base.'/storage/framework/maintenance.php')) {
-              require $maintenance;
+          put() { # put <file lokal> <tujuan di hosting>: kirim sebagai .part lalu ganti nama (tidak pernah setengah jadi)
+            curl -sS --fail --ssl-reqd --insecure --ftp-create-dirs --retry 3 --user "$FTP_USER:$FTP_PASS" \
+              -T "$1" "ftp://$FTP_SERVER/$2.part" -Q "-*DELE ${2##*/}" -Q "-RNFR ${2##*/}.part" -Q "-RNTO ${2##*/}"
           }
-
-          require $base.'/vendor/autoload.php';
-
-          $app = require_once $base.'/bootstrap/app.php';
-          $app->usePublicPath(__DIR__);
-          $app->handleRequest(Request::capture());
-          PHP
-          echo "Jumlah file: $(find . -type f | wc -l) aplikasi, $(find ../public -type f | wc -l) publik"
-
-      - name: Kirim aplikasi
-        if: env.FTP_SERVER != ''
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          security: loose
-          local-dir: build/app/
-          server-dir: ${{ env.APP_DIR }}
-          state-name: .deploy-sync-state.json
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .env
-            .public_path
-            storage/**
-            bootstrap/cache/**
-
-      - name: Kirim file publik
-        if: env.FTP_SERVER != ''
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          security: loose
-          local-dir: build/public/
-          server-dir: ${{ env.PUBLIC_DIR }}
-          state-name: .deploy-sync-state.json
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .htaccess
-            storage/**
-            install.php
-            update.php
-            pasang.php
-            .well-known/**
-            cgi-bin/**
+          put build/public/index.php "$PUBLIC_DIR/index.php"   # pembongkar ZIP otomatis
+          if [ -f out/app.zip ]; then put out/app.zip "$APP_DIR/.deploy/app.zip"; fi
+          if [ -f out/public.zip ]; then put out/public.zip "$APP_DIR/.deploy/public.zip"; fi
+          echo "Terkirim. Website memasang update saat dikunjungi."
+          curl -s -o /dev/null -w "Kunjungan pertama: HTTP %{http_code}\n" --max-time 120 "$SITE_URL/" || true

@@ -63,3 +63,11 @@ Ganti password admin kapan saja dengan `php artisan mauku:admin email@anda.com`.
 ```bash
 git pull && composer install --no-dev -o && php artisan migrate --force && php artisan optimize
 ```
+
+## Update otomatis (GitHub → hosting)
+
+Setiap push ke `main`, GitHub Actions (`.github/workflows/deploy.yml`) membuat ZIP berisi file yang berubah
+(`deploy/ci-package.sh`) dan mengirimnya lewat FTP ke `mauku/.deploy/`. Pengunjung pertama memicu pembongkaran
+(`deploy/index.php`), lalu migrasi + cache dijalankan otomatis (`App\Http\Middleware\FinishDeploy`).
+Secret yang dibutuhkan: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` (akun FTP cPanel dengan folder `/`).
+Kirim ulang semua file: tab **Actions → Update website → Run workflow**.

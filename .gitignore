@@ -31,3 +31,5 @@ Thumbs.db
 /mauku-deploy.zip
 /.public_path
 /.deploy_version
+/build
+/out
