@@ -31,6 +31,8 @@ return [
         'star' => 'Bintang',
         'stone' => 'Batu (hot stone)',
         'user' => 'Orang',
+        'wallet' => 'Dompet (bayar)',
+        'calendar' => 'Kalender (jadwal)',
     ],
 
     'fonts' => [

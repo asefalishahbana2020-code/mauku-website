@@ -14,6 +14,8 @@ $paths = [
     'phone' => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
     'flag' => '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
     'car' => '<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 19v1M17 19v1"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/>',
+    'wallet' => '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 14.5h2"/><path d="M6 6l9-3 1.5 3"/>',
+    'calendar' => '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9.5 14.5l2 2 3.5-3.5"/>',
     'motor' => '<circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h7.5l1.5-5.5"/><path d="M14 5.5h2.2l2.3 9"/><path d="M3 14.5c.8-2 2.6-3 5-3h5l1 5.5"/>',
     'check' => '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     'arrow-up' => '<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',

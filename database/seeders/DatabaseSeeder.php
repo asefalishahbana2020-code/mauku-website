@@ -36,6 +36,8 @@ class DatabaseSeeder extends Seeder
             ['title' => 'Khusus wanita & anak', 'subtitle' => 'Terapis wanita terlatih', 'icon' => 'heart'],
             ['title' => 'Peralatan lengkap', 'subtitle' => 'Bersih & higienis', 'icon' => 'shield'],
             ['title' => 'Buka setiap hari', 'subtitle' => 'Booking via WhatsApp', 'icon' => 'clock'],
+            ['title' => 'Tanpa biaya booking', 'subtitle' => 'Bayar setelah treatment', 'icon' => 'wallet'],
+            ['title' => 'Gratis reschedule', 'subtitle' => 'Hingga H-1', 'icon' => 'calendar'],
         ]);
 
         $this->fill(Faq::class, [
