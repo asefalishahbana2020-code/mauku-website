@@ -123,6 +123,32 @@
     hi.style.cursor = 'pointer';
   }
   if (waBtn) waBtn.addEventListener('click', function () { ss('mauku_hi', '1'); closeHi(); });
+  // Bunyi "ting" lembut (dibuat browser, tanpa file). Hanya bisa bunyi setelah pengunjung pernah mengetuk halaman.
+  var actx = null;
+  var unlock = function () {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+  };
+  ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { window.addEventListener(ev, unlock, { passive: true }); });
+  var ting = function () {
+    if (!actx || actx.state !== 'running') return;
+    try {
+      var t = actx.currentTime;
+      [[1318.5, 0], [1760, 0.12]].forEach(function (n) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'sine'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t + n[1]);
+        g.gain.exponentialRampToValueAtTime(0.18, t + n[1] + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.55);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t + n[1]); o.stop(t + n[1] + 0.6);
+      });
+    } catch (e) {}
+  };
   var greet = function () {
     var max = document.documentElement.scrollHeight - window.innerHeight;
     if (max <= 0 || !waBtn) return;
@@ -136,7 +162,7 @@
       greeted = true;
       hi.hidden = false;
       hi.classList.add('is-typing');
-      setTimeout(function () { hi.classList.remove('is-typing'); }, reduce ? 0 : 1300);
+      setTimeout(function () { hi.classList.remove('is-typing'); ting(); }, reduce ? 0 : 1300);
       waBtn.classList.remove('is-wave'); void waBtn.offsetWidth; waBtn.classList.add('is-wave');
       setTimeout(function () { waBtn.classList.remove('is-wave'); }, 3400);
     }
