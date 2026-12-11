@@ -30,7 +30,20 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->brandName('Mauku Admin')
             ->colors([
-                'primary' => Color::hex('#535E33'),
+                // Palet hijau zaitun Mauku (#535E33 = shade 600, dipakai tombol)
+                'primary' => [
+                    50 => 'oklch(0.975 0.012 120.76)',
+                    100 => 'oklch(0.95 0.022 120.76)',
+                    200 => 'oklch(0.9 0.035 120.76)',
+                    300 => 'oklch(0.82 0.05 120.76)',
+                    400 => 'oklch(0.68 0.062 120.76)',
+                    500 => 'oklch(0.56 0.066 120.76)',
+                    600 => 'oklch(0.461 0.065 120.76)',
+                    700 => 'oklch(0.4 0.058 120.76)',
+                    800 => 'oklch(0.34 0.05 120.76)',
+                    900 => 'oklch(0.29 0.042 120.76)',
+                    950 => 'oklch(0.21 0.03 120.76)',
+                ],
                 'gray' => Color::Stone,
             ])
             ->font('Inter')

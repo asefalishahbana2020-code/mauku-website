@@ -41,7 +41,7 @@ class ServiceResource extends Resource
             TextInput::make('duration')->label('Durasi')->placeholder('mis. 90–120 menit')->maxLength(40),
             Textarea::make('description')->label('Deskripsi singkat')->rows(3)->maxLength(220)->columnSpanFull(),
             FileUpload::make('image')->label('Foto')->image()->disk('public')->directory('layanan')
-                ->imageEditor()->maxSize(8192)->helperText('JPG/PNG/WebP, maks 8 MB. Foto otomatis diperkecil.')->columnSpanFull(),
+                ->imageEditor()->maxSize(8192)->automaticallyResizeImagesMode('contain')->automaticallyResizeImagesToWidth('1200')->automaticallyResizeImagesToHeight('1200')->helperText('JPG/PNG/WebP, maks 8 MB. Foto otomatis diperkecil.')->columnSpanFull(),
             Toggle::make('home_care')->label('Bisa home care')->helperText('Mati = hanya di store')->default(true),
 
             Toggle::make('is_active')->label('Tampilkan di website')->default(true),

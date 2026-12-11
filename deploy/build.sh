@@ -42,9 +42,17 @@ if [ -n "${PHP_HANDLER:-}" ]; then
   { printf '# PHP khusus website ini (tidak mengubah website lain di akun)\n<FilesMatch "\\.(php|phtml)$">\n    SetHandler %s\n</FilesMatch>\n\n' "$PHP_HANDLER"; cat "$TMP/$PUB/.htaccess"; } > "$TMP/htaccess.new"
   mv "$TMP/htaccess.new" "$TMP/$PUB/.htaccess"
 fi
-KEY="$(openssl rand -hex 12)"
-sed "s/__INSTALL_KEY__/$KEY/" "$ROOT/deploy/install.php" > "$TMP/$PUB/install.php"
+KEY="${INSTALL_KEY:-$(openssl rand -hex 12)}"
+if [ -n "${UPDATE:-}" ]; then
+  # Paket update: tanpa installer & tanpa folder storage (data, foto, .env di hosting tidak tersentuh)
+  rm -rf "$TMP/mauku/storage"
+  sed "s/__INSTALL_KEY__/$KEY/" "$ROOT/deploy/update.php" > "$TMP/$PUB/update.php"
+  LINK="update.php"
+else
+  sed "s/__INSTALL_KEY__/$KEY/" "$ROOT/deploy/install.php" > "$TMP/$PUB/install.php"
+  LINK="install.php"
+fi
 
 rm -f "$OUT"; (cd "$TMP" && zip -qr -X "$OUT" mauku "$PUB")
 echo "ZIP: $OUT ($(du -h "$OUT" | cut -f1))"
-echo "Kunci instalasi: $KEY  →  https://DOMAIN/install.php?key=$KEY"
+echo "Kunci: $KEY  →  https://DOMAIN/$LINK?key=$KEY"
