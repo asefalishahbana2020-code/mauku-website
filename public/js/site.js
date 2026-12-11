@@ -21,6 +21,7 @@
   if (vid) {
     vid.muted = true;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) vid.pause();
+    else { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
   }
   if (vid && vbtn) {
     vbtn.addEventListener('click', function () {

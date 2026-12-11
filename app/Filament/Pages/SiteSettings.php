@@ -95,7 +95,6 @@ class SiteSettings extends Page
                             TextInput::make('phone')->label('Nomor telepon (tampil)')->maxLength(30),
                             TextInput::make('hours')->label('Jam buka store')->maxLength(30),
                             Textarea::make('address')->label('Alamat store')->rows(2)->columnSpanFull(),
-                            TextInput::make('landmark')->label('Patokan')->maxLength(100),
                             TextInput::make('parking')->label('Info parkir')->maxLength(60),
                             TextInput::make('maps_url')->label('Link Google Maps')->url()->columnSpanFull()
                                 ->helperText('Di Google Maps: Bagikan → Salin link.'),

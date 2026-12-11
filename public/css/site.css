@@ -208,7 +208,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
 .ft__contact li{display:flex;gap:12px;align-items:flex-start;line-height:1.5}
 .ft__contact .ic{margin-top:2px;color:color-mix(in srgb,var(--c2) 55%,white)}
 .ft__bottom{padding-top:24px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:rgba(255,255,255,.5)}
-.ft__mark{margin-top:48px;text-align:center;font-family:var(--fh);font-size:clamp(80px,12vw,190px);font-weight:600;line-height:.9;letter-spacing:-2px;color:rgba(255,255,255,.06);white-space:nowrap;overflow:hidden}
 
 /* Tombol WhatsApp melayang + kembali ke atas */
 .bar{position:sticky;bottom:0;z-index:50;display:flex;justify-content:flex-end;padding:0 32px 28px;margin-top:-84px;pointer-events:none}

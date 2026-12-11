@@ -4,7 +4,7 @@
     <div class="loc">
       <div class="loc__card">
         <address>
-          @foreach ([['pin','Alamat','address'],['flag','Patokan','landmark'],['clock','Jam buka','hours'],['phone','Telepon','phone'],['car','Parkir','parking']] as [$ic, $lb, $k])
+          @foreach ([['pin','Alamat','address'],['clock','Jam buka','hours'],['phone','Telepon','phone'],['car','Parkir','parking']] as [$ic, $lb, $k])
             @if ($site->get($k))
             <div class="loc__row"><span class="loc__ic">@include('site.partials.icon', ['name' => $ic])</span><span><small>{{ $lb }}</small>{{ $k === 'hours' ? 'Setiap hari '.$site->get($k) : $site->get($k) }}</span></div>
             @endif

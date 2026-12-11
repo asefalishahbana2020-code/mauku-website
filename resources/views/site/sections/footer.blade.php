@@ -24,6 +24,5 @@
       </ul></div>
     </div>
     <div class="ft__bottom">© {{ date('Y') }} {{ $site->get('brand_name') }}. Hak cipta dilindungi.</div>
-    <div class="ft__mark d-only" aria-hidden="true">{{ $site->get('brand_name') }}</div>
   </div>
 </footer>
