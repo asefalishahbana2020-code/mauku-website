@@ -17,10 +17,11 @@
 <header class="hdr" id="hdr">
   <div class="wrap hdr__in">
     <a href="#top" class="brand" aria-label="{{ $site->get('brand_name') }}, ke atas">
-      <span class="brand__logo">
-        @if ($site->get('logo'))<img src="{{ $site->img($site->get('logo')) }}" alt="Logo {{ $site->get('brand_name') }}" width="46" height="46">@else{{ mb_substr($site->get('brand_name'), 0, 1) }}@endif
-      </span>
-      <span class="brand__txt"><strong>{{ $site->get('brand_name') }}</strong><small>{{ $site->get('tagline') }}</small></span>
+      @if ($site->get('logo'))
+        <img class="brand__img" src="{{ $site->img($site->get('logo')) }}" alt="Logo {{ $site->get('brand_name') }}">
+      @else
+        <span class="brand__txt"><strong>{{ $site->get('brand_name') }}</strong><small>{{ $site->get('tagline') }}</small></span>
+      @endif
     </a>
     <nav class="nav d-only" aria-label="Menu utama">
       @foreach ([['care','Home care'],['services','Layanan'],['gallery','Galeri'],['reviews','Ulasan'],['location','Lokasi']] as [$k, $l])

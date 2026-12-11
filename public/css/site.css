@@ -30,8 +30,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
 .hdr{position:sticky;top:0;z-index:40;padding:10px 16px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid rgba(0,0,0,.06);box-shadow:0 6px 24px rgba(0,0,0,.05)}
 .hdr__in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;min-width:0}
-.brand__logo{width:46px;height:46px;flex-shrink:0;border-radius:14px;background:var(--c1);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:24px;font-weight:600;overflow:hidden}
-.brand__logo img{width:100%;height:100%;object-fit:contain}
+.brand__img{display:block;height:58px;width:auto;max-width:220px;object-fit:contain}
 .brand__txt{display:flex;flex-direction:column;line-height:1.1;min-width:0}
 .brand__txt strong{font-family:var(--fh);font-size:28px;font-weight:600;white-space:nowrap}
 .brand__txt small{font-size:11px;letter-spacing:3px;text-transform:uppercase;opacity:.7;margin-top:3px}
@@ -233,6 +232,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
   .hero__in{padding:96px 20px 40px}
   .hero__side{align-items:flex-start}
   .brand__txt strong{font-size:24px}
+  .brand__img{height:48px;max-width:170px}
   .care__card,.loc__card,.loc__map{flex-basis:100%}
   .care__body,.loc__card{padding:24px}
   .gal{grid-template-columns:repeat(2,minmax(0,1fr))}
