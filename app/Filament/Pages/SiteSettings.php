@@ -239,6 +239,14 @@ class SiteSettings extends Page
                             TextInput::make('meta_capi_token')->label('Conversions API – access token (opsional)')->password()->revealable()->columnSpanFull()
                                 ->helperText('Jika diisi, server ikut mengirim ke Meta: klik WA (Contact), kunjungan berkualitas (QualityVisit), dan booking (Purchase + nilai rupiah) dari menu Leads WhatsApp. Lebih akurat, tidak terblokir ad-blocker.'),
                         ]),
+                        Section::make('Analis iklan AI (laporan mingguan)')->description('Setiap Senin pagi AI membaca statistik website seminggu terakhir lalu menulis laporan dan saran iklan di menu Laporan AI. Yang dikirim ke AI hanya angka statistik, tanpa IP atau data pribadi.')->columns(2)->schema([
+                            Select::make('ai_provider')->label('Penyedia AI')->options(\App\Services\AiAnalyst::PROVIDERS)->placeholder('Pilih'),
+                            TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-2.5-flash')->maxLength(60)
+                                ->helperText('Kosongkan untuk memakai model standar.'),
+                            TextInput::make('ai_api_key')->label('API key')->password()->revealable()->columnSpanFull()
+                                ->helperText('DeepSeek: platform.deepseek.com › API keys. Gemini: aistudio.google.com › Get API key. Jangan kirim key ke chat siapa pun.'),
+                            Toggle::make('ai_weekly')->label('Buat laporan otomatis setiap Senin pagi')->default(true),
+                        ]),
                         Section::make('Kode tambahan')->collapsed()->schema([
                             Textarea::make('custom_head')->label('Kode tambahan di <head>')->rows(5)
                                 ->helperText('Untuk tag lain (mis. TikTok Pixel). Hanya tempel kode dari sumber resmi.'),
