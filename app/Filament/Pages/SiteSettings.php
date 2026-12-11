@@ -66,7 +66,7 @@ class SiteSettings extends Page
 
     private static function image(string $name, string $label, string $dir = 'situs'): FileUpload
     {
-        return FileUpload::make($name)->label($label)->image()->disk('public')->directory($dir)->maxSize(8192)->imageEditor()->automaticallyResizeImagesMode('contain')->automaticallyResizeImagesToWidth('1920')->automaticallyResizeImagesToHeight('1920');
+        return FileUpload::make($name)->label($label)->image()->disk('public')->directory($dir)->maxSize(40960)->imageEditor()->automaticallyResizeImagesMode('contain')->automaticallyResizeImagesToWidth('1920')->automaticallyResizeImagesToHeight('1920');
     }
 
     public function form(Schema $schema): Schema

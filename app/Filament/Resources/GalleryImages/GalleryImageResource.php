@@ -38,7 +38,7 @@ class GalleryImageResource extends Resource
     {
         return $schema->components([
             FileUpload::make('image')->label('Foto')->image()->disk('public')->directory('galeri')->required()
-                ->imageEditor()->maxSize(8192)->automaticallyResizeImagesMode('contain')->automaticallyResizeImagesToWidth('1920')->automaticallyResizeImagesToHeight('1920')->helperText('JPG/PNG/WebP, maks 8 MB. Foto otomatis diperkecil.')->columnSpanFull(),
+                ->imageEditor()->maxSize(40960)->automaticallyResizeImagesMode('contain')->automaticallyResizeImagesToWidth('1920')->automaticallyResizeImagesToHeight('1920')->helperText('JPG/PNG/WebP, maks 40 MB. Foto otomatis diperkecil.')->columnSpanFull(),
             TextInput::make('caption')->label('Keterangan foto (untuk Google)')->maxLength(120),
 
             Toggle::make('is_active')->label('Tampilkan di website')->default(true),
