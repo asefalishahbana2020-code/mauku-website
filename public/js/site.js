@@ -9,8 +9,14 @@
     var setOpen = function (open) {
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       btn.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+      if (open) {
+        var h = document.getElementById('hdr');
+        if (h) menu.style.setProperty('--mtop', Math.max(0, h.getBoundingClientRect().bottom) + 'px');
+      }
       menu.hidden = !open;
+      document.body.classList.toggle('menu-open', open);
     };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) setOpen(false); });
     btn.addEventListener('click', function () { setOpen(menu.hidden); });
     menu.querySelectorAll('[data-close]').forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
   }

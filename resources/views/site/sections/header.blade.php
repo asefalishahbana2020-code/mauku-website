@@ -29,18 +29,32 @@
     </nav>
     <div class="hdr__act">
       @if ($site->get('phone'))<a class="hdr__call d-only" href="{{ $site->telUrl() }}" aria-label="Telepon {{ $site->get('phone') }}"><span class="hdr__call-ic">@include('site.partials.icon', ['name' => 'phone', 'size' => 18])</span><span class="hdr__call-tx"><small>Hubungi kami</small><strong>{{ $site->get('phone') }}</strong></span></a>@endif
-      <button class="icon-btn m-only" type="button" aria-expanded="false" aria-controls="mmenu" data-menu aria-label="Buka menu">
-        <span class="i-open">@include('site.partials.icon', ['name' => 'menu', 'size' => 22])</span><span class="i-close">@include('site.partials.icon', ['name' => 'close', 'size' => 22])</span>
+      <button class="mbtn m-only" type="button" aria-expanded="false" aria-controls="mmenu" data-menu aria-label="Buka menu">
+        <span class="mbtn__tx"><span class="mbtn__o">Menu</span><span class="mbtn__c">Tutup</span></span>
+        <span class="mbtn__ic" aria-hidden="true"><i></i><i></i></span>
       </button>
     </div>
   </div>
+</header>
   <nav class="mmenu" id="mmenu" aria-label="Menu mobile" hidden>
-    @foreach ([['care','Home care'],['services','Layanan'],['gallery','Galeri'],['faq','FAQ'],['reviews','Ulasan'],['location','Lokasi']] as [$k, $l])
-      @if (in_array($k, $site->sections()))<a href="#{{ $k }}" data-close>{{ $l }} @include('site.partials.icon', ['name' => 'chevron', 'size' => 18])</a>@endif
-    @endforeach
-    <div class="mmenu__info">
-      <span class="ib">@include('site.partials.icon', ['name' => 'clock', 'size' => 15]) Setiap hari {{ $site->get('hours') }}</span>
-      <span class="ib">@include('site.partials.icon', ['name' => 'pin', 'size' => 15]) {{ $site->get('address') }}</span>
+    <div class="mmenu__in">
+      <p class="mmenu__eye">Jelajahi</p>
+      <ol class="mmenu__list">
+        @php $n = 0; @endphp
+        @foreach ([['care','Home care'],['services','Layanan'],['gallery','Galeri'],['faq','FAQ'],['reviews','Ulasan'],['location','Lokasi']] as [$k, $l])
+          @if (in_array($k, $site->sections()))
+            @php $n++; @endphp
+            <li style="--d:{{ $n }}"><a href="#{{ $k }}" data-close><span class="mmenu__n">{{ str_pad($n, 2, '0', STR_PAD_LEFT) }}</span><span class="mmenu__l">{{ $l }}</span><span class="mmenu__ar">@include('site.partials.icon', ['name' => 'arrow-right', 'size' => 18])</span></a></li>
+          @endif
+        @endforeach
+      </ol>
+      <div class="mmenu__card" style="--d:{{ $n + 1 }}">
+        <span class="ib">@include('site.partials.icon', ['name' => 'clock', 'size' => 16]) Buka setiap hari {{ $site->get('hours') }}</span>
+        <span class="ib">@include('site.partials.icon', ['name' => 'pin', 'size' => 16]) {{ $site->get('address') }}</span>
+        <div class="mmenu__row">
+          @if ($site->get('phone'))<a class="mmenu__call" href="{{ $site->telUrl() }}">@include('site.partials.icon', ['name' => 'phone', 'size' => 16]) {{ $site->get('phone') }}</a>@endif
+          @if ($site->handle('instagram'))<a class="mmenu__soc" href="https://instagram.com/{{ $site->handle('instagram') }}" aria-label="Instagram">@include('site.partials.icon', ['name' => 'instagram', 'size' => 18])</a>@endif
+        </div>
+      </div>
     </div>
   </nav>
-</header>
