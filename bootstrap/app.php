@@ -5,7 +5,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
@@ -19,3 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
     })->create();
+
+// Di shared hosting (cPanel), file publik ada di ../public_html, bukan di folder public/.
+if (! is_dir(__DIR__.'/../public') && is_dir(__DIR__.'/../../public_html')) {
+    $app->usePublicPath(realpath(__DIR__.'/../../public_html'));
+}
+
+return $app;
