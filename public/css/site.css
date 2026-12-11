@@ -355,5 +355,9 @@ body.menu-open .hdr{z-index:41}
   .btn-wa{flex:1;box-shadow:none}
   .to-top{right:16px;bottom:calc(100% + 12px)}
   .wa-hi{right:86px;bottom:calc(100% + 12px);width:auto;left:16px}
+  .wa-hi{padding:12px 14px 12px 12px;gap:10px}
+  .wa-hi__av{width:36px;height:36px;font-size:17px}
+  .wa-hi__body strong{font-size:13px;white-space:nowrap}
+  .wa-hi__txt{font-size:13px;line-height:1.45}
   .btn-wa__hand{left:6px;top:-20px}
 }
