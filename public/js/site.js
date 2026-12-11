@@ -61,7 +61,7 @@
     // Kalau berhenti/terjeda sendiri (ikon play YouTube), sembunyikan lagi supaya yang terlihat foto latar.
     if (st === 1) { clearTimeout(p.t); p.t = setTimeout(function () { p.box.classList.add('is-on'); }, p.shown ? 0 : 1000); p.shown = true; }
     else if ((st === 2 && !p.hold) || st === -1 || st === 5) { clearTimeout(p.t); p.box.classList.remove('is-on'); }
-    var info = d && typeof d.info === 'object' ? d.info : {};
+    var info = d && d.info && typeof d.info === 'object' ? d.info : {};
     if (info.duration) p.dur = info.duration;
     var stop = p.end || (p.dur ? p.dur - 0.8 : 0);
     if ((st === 0 || (stop && info.currentTime >= stop)) && Date.now() > p.wait) {
@@ -117,7 +117,7 @@
   var waBtn = document.querySelector('.bar .btn-wa');
   var hi = document.querySelector('.wa-hi');
   var ss = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
-  var waved = false, greeted = ss('mauku_hi') === '1';
+  var waved = false, greeted = false;
   var closeHi = function () {
     if (!hi || hi.hidden) return;
     hi.classList.add('is-out');
