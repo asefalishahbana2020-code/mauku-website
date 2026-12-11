@@ -84,6 +84,28 @@ class AdAnalytics extends Page
             return (object) ['date' => $d, 'now' => $byMonth[$d->format('Y-m')] ?? null, 'prev' => $byMonth[$d->copy()->subYear()->format('Y-m')] ?? null];
         });
 
+        // Grafik tren: harian (≤90 hari, minimal 14 hari) atau bulanan (1–2 tahun)
+        if ($this->days() <= 90) {
+            $span = max(14, $this->days());
+            $dExpr = DB::getDriverName() === 'sqlite' ? 'date(created_at)' : 'DATE(created_at)';
+            $rows = Visit::query()->where('created_at', '>=', now()->subDays($span - 1)->startOfDay())
+                ->selectRaw($dExpr.' AS k, COUNT(*) AS visits, SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) AS wa')
+                ->groupBy(DB::raw($dExpr))->get()->keyBy('k');
+            $trend = collect(range($span - 1, 0))->map(function ($i) use ($rows) {
+                $d = now()->subDays($i);
+                $r = $rows[$d->toDateString()] ?? null;
+
+                return ['label' => $d->translatedFormat('d M'), 'visits' => (int) ($r->visits ?? 0), 'wa' => (int) ($r->wa ?? 0)];
+            })->values();
+        } else {
+            $trend = collect(range($this->days() > 365 ? 23 : 11, 0))->map(function ($i) use ($byMonth) {
+                $d = now()->startOfMonth()->subMonths($i);
+                $r = $byMonth[$d->format('Y-m')] ?? null;
+
+                return ['label' => $d->translatedFormat('M y'), 'visits' => (int) ($r->visits ?? 0), 'wa' => (int) ($r->wa ?? 0)];
+            })->values();
+        }
+
         $group = fn (string $col) => $this->base()->selectRaw($col.' AS k, '.self::AGG)->groupBy($col)->orderByDesc('visits')->limit(15)->get();
 
         $channels = $group('channel')->map(function ($r) { $r->label = Visit::CHANNELS[$r->k] ?? $r->k; return $r; });
@@ -132,6 +154,6 @@ class AdAnalytics extends Page
             ->groupBy('ip')->havingRaw('COUNT(*) >= 3 AND SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) = 0')
             ->orderByDesc('n')->limit(50)->get();
 
-        return compact('t', 'ly', 'months', 'locations', 'suspicious', 'channels', 'campaigns', 'contents', 'terms', 'chat', 'chatVisits', 'devices', 'sections', 'daily', 'hours') + ['ranges' => self::RANGES];
+        return compact('t', 'ly', 'months', 'trend', 'locations', 'suspicious', 'channels', 'campaigns', 'contents', 'terms', 'chat', 'chatVisits', 'devices', 'sections', 'daily', 'hours') + ['ranges' => self::RANGES];
     }
 }

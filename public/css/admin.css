@@ -1,0 +1,69 @@
+/* ===== Mauku Admin: tema premium (zaitun gelap + emas + krem) ===== */
+:root{--mk-ink:#1c2116;--mk-ink2:#283021;--mk-olive:#535E33;--mk-sage:#8E9A6B;--mk-gold:#C9A86A;--mk-gold2:#A8823F;--mk-cream:#F6F3EC;
+  --mk-line:rgba(83,94,51,.12);--mk-shadow:0 1px 2px rgba(28,33,22,.04),0 14px 36px -16px rgba(28,33,22,.18);--mk-serif:'Cormorant Garamond',Georgia,serif}
+
+/* Latar */
+.fi-body:not(.dark *){background:radial-gradient(1200px 500px at 85% -10%,rgba(201,168,106,.10),transparent 60%),radial-gradient(900px 500px at 10% 0%,rgba(142,154,107,.10),transparent 60%),var(--mk-cream)}
+html:not(.dark) .fi-body{background-color:var(--mk-cream)}
+
+/* Topbar gelap */
+.fi-topbar-ctn .fi-topbar{background:linear-gradient(90deg,var(--mk-ink),var(--mk-ink2));border-bottom:1px solid rgba(201,168,106,.18);box-shadow:0 8px 30px -18px rgba(0,0,0,.5)}
+.fi-topbar .fi-icon-btn,.fi-topbar .fi-icon-btn .fi-icon{color:rgba(246,243,236,.75)}
+.fi-topbar .fi-icon-btn:hover{background:rgba(255,255,255,.08)}
+.fi-topbar .fi-user-avatar{box-shadow:0 0 0 2px rgba(201,168,106,.6)}
+
+/* Sidebar gelap */
+.fi-main-sidebar{background:linear-gradient(180deg,var(--mk-ink2),var(--mk-ink) 70%)!important;border-right:1px solid rgba(201,168,106,.12)}
+.fi-sidebar-header{background:var(--mk-ink)!important;border-color:rgba(201,168,106,.15)!important}
+.fi-sidebar-nav{padding-top:18px}
+.fi-sidebar-item-btn{border-radius:12px!important;position:relative;transition:background .2s}
+.fi-sidebar-item-label{color:rgba(246,243,236,.72)!important;font-weight:500;letter-spacing:.01em}
+.fi-sidebar-item-icon{color:rgba(246,243,236,.45)!important}
+.fi-sidebar-item-btn:hover{background:rgba(255,255,255,.06)!important}
+.fi-sidebar-item-btn:hover .fi-sidebar-item-label{color:#fff!important}
+.fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:linear-gradient(90deg,rgba(201,168,106,.22),rgba(201,168,106,.05))!important;box-shadow:inset 0 0 0 1px rgba(201,168,106,.25)}
+.fi-sidebar-item.fi-active .fi-sidebar-item-btn::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--mk-gold)}
+.fi-sidebar-item.fi-active .fi-sidebar-item-label{color:#fff!important;font-weight:600}
+.fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:var(--mk-gold)!important}
+.fi-sidebar .fi-badge{background:var(--mk-gold)!important;color:var(--mk-ink)!important;box-shadow:none!important;font-weight:700}
+
+/* Judul halaman */
+.fi-header-heading{font-family:var(--mk-serif)!important;font-weight:600!important;font-size:2.6rem!important;line-height:1.05!important;letter-spacing:-.01em;color:var(--mk-ink)}
+.dark .fi-header-heading{color:#F6F3EC}
+.fi-header-subheading{max-width:680px;font-size:.95rem!important;opacity:.75}
+.fi-breadcrumbs{opacity:.6}
+
+/* Kartu: section, tabel, widget */
+.fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-stats-overview-stat,.fi-wi-chart,.fi-sc-tabs.fi-contained{border-radius:20px!important;box-shadow:var(--mk-shadow)!important;--tw-ring-color:var(--mk-line)!important}
+html:not(.dark) .fi-section:not(.fi-section-not-contained),html:not(.dark) .fi-ta-ctn,html:not(.dark) .fi-wi-stats-overview-stat,html:not(.dark) .fi-wi-chart{background:rgba(255,255,255,.88)!important}
+.fi-section-header-heading{font-family:var(--mk-serif);font-size:1.35rem!important;font-weight:600!important}
+.fi-wi-stats-overview-stat-value{font-family:var(--mk-serif);font-size:2.4rem!important;font-weight:600!important}
+.fi-wi-stats-overview-stat-label{text-transform:uppercase;letter-spacing:.12em;font-size:.7rem!important;font-weight:600!important;opacity:.7}
+
+/* Tabel */
+html:not(.dark) .fi-ta-header-cell{background:rgba(246,243,236,.7)}
+.fi-ta-header-cell{text-transform:uppercase;letter-spacing:.08em;font-size:.68rem!important}
+html:not(.dark) .fi-ta-row:hover{background:rgba(201,168,106,.06)!important}
+
+/* Tombol utama */
+.fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-link){background:linear-gradient(135deg,#5f6b3a,#3f4826)!important;box-shadow:0 8px 20px -10px rgba(63,72,38,.8),inset 0 1px 0 rgba(255,255,255,.15)!important;border-radius:12px!important}
+.fi-btn{border-radius:12px!important}
+
+/* Tab */
+.fi-tabs{border-radius:16px!important}
+.fi-tabs-item.fi-active{background:var(--mk-olive)!important}
+.fi-tabs-item.fi-active .fi-tabs-item-label,.fi-tabs-item.fi-active .fi-icon{color:#fff!important}
+
+/* Halaman login */
+.fi-simple-layout{background:radial-gradient(800px 400px at 50% -10%,rgba(201,168,106,.18),transparent 70%),linear-gradient(180deg,var(--mk-ink2),var(--mk-ink))!important}
+.fi-simple-main{border-radius:24px!important;box-shadow:0 30px 80px -30px rgba(0,0,0,.6)!important}
+.fi-simple-header-heading{font-family:var(--mk-serif);font-size:2rem!important;font-weight:600!important}
+
+/* Logo */
+.mk-logo{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.mk-logo b{font-family:var(--mk-serif);font-weight:600;font-size:26px;letter-spacing:.01em;color:#F6F3EC}
+.mk-logo b i{color:var(--mk-gold);font-style:normal}
+.mk-logo span{font-size:9.5px;letter-spacing:.32em;font-weight:600;color:var(--mk-gold)}
+.fi-simple-layout .mk-logo{justify-content:center}
+.fi-simple-layout .mk-logo b{color:var(--mk-ink)}
+.dark .fi-simple-layout .mk-logo b{color:#F6F3EC}
