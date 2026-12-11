@@ -161,16 +161,16 @@
     var r = window.scrollY / max;
     if (!waved && r >= 0.5) {
       waved = true;
-      waBtn.classList.add('is-tap');
-      setTimeout(function () { waBtn.classList.remove('is-tap'); }, 3200);
+      waBtn.classList.add('is-wave');
+      setTimeout(function () { waBtn.classList.remove('is-wave'); }, 3400);
     }
     if (!greeted && hi && r >= 0.9) {
       greeted = true;
       hi.hidden = false;
       hi.classList.add('is-typing');
       setTimeout(function () { hi.classList.remove('is-typing'); ting(); }, reduce ? 0 : 1300);
-      waBtn.classList.remove('is-wave'); void waBtn.offsetWidth; waBtn.classList.add('is-wave');
-      setTimeout(function () { waBtn.classList.remove('is-wave'); }, 3400);
+      waBtn.classList.remove('is-wave', 'is-tap'); void waBtn.offsetWidth; waBtn.classList.add('is-tap');
+      setTimeout(function () { waBtn.classList.remove('is-tap'); }, 3200);
     }
   };
   window.addEventListener('scroll', greet, { passive: true });
