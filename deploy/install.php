@@ -64,10 +64,34 @@ if ($ok && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? preg_replace("/^#?\s*$k=.*$/m", "$k=".str_replace(['\\', '$'], ['\\\\', '\\$'], $v), $env, 1)
                 : $env."\n$k=$v";
         }
+        // Folder foto: symlink bila diizinkan server, kalau tidak simpan langsung di folder publik
+        $link = __DIR__.'/storage';
+        $useSymlink = function_exists('symlink') && ! is_dir($link) && @symlink(realpath(APP_DIR.'/storage/app/public'), $link);
+        if (! $useSymlink && ! is_link($link)) {
+            if (! is_dir($link) && ! @mkdir($link, 0755, true)) {
+                throw new RuntimeException('Folder foto tidak bisa dibuat di '.$link);
+            }
+            $env .= "\nPUBLIC_STORAGE_IN_PUBLIC=true\n";
+            // Paket lama: pastikan config/filesystems.php sudah mendukung opsi ini
+            $fs = APP_DIR.'/config/filesystems.php';
+            $cfg = file_get_contents($fs);
+            if (! str_contains($cfg, 'PUBLIC_STORAGE_IN_PUBLIC')) {
+                $cfg = str_replace("'root' => storage_path('app/public'),", "'root' => env('PUBLIC_STORAGE_IN_PUBLIC', false) ? public_path('storage') : storage_path('app/public'),", $cfg);
+                file_put_contents($fs, $cfg);
+            }
+        }
+        file_put_contents(APP_DIR.'/.public_path', __DIR__);
         file_put_contents(APP_DIR.'/.env', $env);
         $log[] = 'File konfigurasi (.env) dibuat.';
+        $log[] = 'Folder foto siap'.($useSymlink ? ' (symlink).' : ' (langsung di folder website).');
 
         // 3. Jalankan Laravel: migrasi, data awal, akun admin, cache
+        // Buang cache konfigurasi dari percobaan sebelumnya
+        foreach (glob(APP_DIR.'/bootstrap/cache/*.php') as $f) {
+            if (! in_array(basename($f), ['packages.php', 'services.php'], true)) {
+                @unlink($f);
+            }
+        }
         require APP_DIR.'/vendor/autoload.php';
         $app = require APP_DIR.'/bootstrap/app.php';
         $app->usePublicPath(__DIR__);
@@ -83,17 +107,6 @@ if ($ok && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $log[] = "Selesai: $cmd";
         }
 
-        // 4. Folder foto (storage)
-        $link = __DIR__.'/storage';
-        $target = realpath(APP_DIR.'/storage/app/public');
-        if (! file_exists($link)) {
-            if (! @symlink($target, $link)) {
-                throw new RuntimeException('Tidak bisa membuat symlink public_html/storage. Hubungi support hosting untuk mengizinkan fungsi symlink().');
-            }
-        }
-        $log[] = 'Folder foto tersambung.';
-
-        file_put_contents(APP_DIR.'/.public_path', __DIR__);
         file_put_contents(APP_DIR.'/storage/installed', date('c'));
         @unlink(__FILE__);
         $done = true;
