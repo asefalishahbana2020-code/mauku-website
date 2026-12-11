@@ -25,13 +25,24 @@ class AdAnalytics extends Page
 
     public string $range = '7';
 
-    public const RANGES = ['1' => 'Hari ini', '7' => '7 hari', '30' => '30 hari', '90' => '90 hari'];
+    public const RANGES = ['1' => 'Hari ini', '7' => '7 hari', '30' => '30 hari', '90' => '90 hari', '365' => '1 tahun', '730' => '2 tahun'];
+
+    private function days(): int
+    {
+        return (int) (array_key_exists($this->range, self::RANGES) ? $this->range : 7);
+    }
 
     private function base(): Builder
     {
-        $days = (int) (array_key_exists($this->range, self::RANGES) ? $this->range : 7);
+        return Visit::query()->where('created_at', '>=', now()->subDays($this->days() - 1)->startOfDay());
+    }
 
-        return Visit::query()->where('created_at', '>=', now()->subDays($days - 1)->startOfDay());
+    /** Periode yang sama tahun lalu (untuk perbandingan tahun ke tahun). */
+    private function lastYear(): Builder
+    {
+        $from = now()->subDays($this->days() - 1)->startOfDay()->subYear();
+
+        return Visit::query()->where('created_at', '>=', $from)->where('created_at', '<=', now()->subYear());
     }
 
     /** Agregat standar untuk satu kelompok kunjungan. */
@@ -43,10 +54,14 @@ class AdAnalytics extends Page
         SUM(CASE WHEN scroll >= 50 AND engaged_sec >= 30 THEN 1 ELSE 0 END) AS quality,
         SUM(CASE WHEN scroll < 25 AND engaged_sec < 10 THEN 1 ELSE 0 END) AS bounce,
         SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) AS wa,
+        SUM(CASE WHEN booked_at IS NOT NULL THEN 1 ELSE 0 END) AS bk,
+        SUM(COALESCE(booked_value, 0)) AS bk_val,
         AVG(scroll) AS avg_scroll, AVG(engaged_sec) AS avg_sec';
 
     protected function getViewData(): array
     {
+        Visit::purgeOld();
+
         $t = $this->base()->selectRaw(self::AGG.',
             SUM(CASE WHEN is_returning = 1 THEN 1 ELSE 0 END) AS ret_n,
             SUM(phone_clicks) AS phone, SUM(direction_clicks) AS dir, SUM(social_clicks) AS social,
@@ -54,6 +69,20 @@ class AdAnalytics extends Page
             SUM(CASE WHEN greeting_shown = 1 THEN 1 ELSE 0 END) AS hi,
             SUM(CASE WHEN greeting_closed = 1 THEN 1 ELSE 0 END) AS hix,
             SUM(CASE WHEN greeting_shown = 1 AND wa_click = 1 THEN 1 ELSE 0 END) AS hi_wa')->first();
+
+        $ly = $this->lastYear()->selectRaw(self::AGG)->first();
+
+        // Per bulan, 12 bulan terakhir vs bulan yang sama tahun lalu
+        $monthExpr = DB::getDriverName() === 'sqlite' ? "strftime('%Y-%m', created_at)" : "DATE_FORMAT(created_at, '%Y-%m')";
+        $byMonth = Visit::query()->where('created_at', '>=', now()->startOfMonth()->subMonths(23))
+            ->selectRaw($monthExpr.' AS m, COUNT(*) AS visits, SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) AS wa,
+                SUM(CASE WHEN booked_at IS NOT NULL THEN 1 ELSE 0 END) AS bk, SUM(COALESCE(booked_value, 0)) AS bk_val')
+            ->groupBy(DB::raw($monthExpr))->get()->keyBy('m');
+        $months = collect(range(0, 11))->map(function ($i) use ($byMonth) {
+            $d = now()->startOfMonth()->subMonths($i);
+
+            return (object) ['date' => $d, 'now' => $byMonth[$d->format('Y-m')] ?? null, 'prev' => $byMonth[$d->copy()->subYear()->format('Y-m')] ?? null];
+        });
 
         $group = fn (string $col) => $this->base()->selectRaw($col.' AS k, '.self::AGG)->groupBy($col)->orderByDesc('visits')->limit(15)->get();
 
@@ -92,6 +121,17 @@ class AdAnalytics extends Page
         $hours = $this->base()->where('wa_click', true)->get(['created_at'])
             ->countBy(fn ($v) => (int) $v->created_at->timezone(config('app.timezone'))->format('G'))->sortKeys();
 
-        return compact('t', 'channels', 'campaigns', 'contents', 'terms', 'chat', 'chatVisits', 'devices', 'sections', 'daily', 'hours') + ['ranges' => self::RANGES];
+        // Perkiraan lokasi (dari IP)
+        $locations = $this->base()->selectRaw("COALESCE(region, '') AS region, COALESCE(city, '') AS city, ".self::AGG)
+            ->groupBy('region', 'city')->orderByDesc('visits')->limit(20)->get()
+            ->map(function ($r) { $r->label = $r->city ? $r->city.($r->region ? ', '.$r->region : '') : ($r->region ?: 'Tidak diketahui / luar Indonesia'); return $r; });
+
+        // IP mencurigakan: berkali-kali datang dari klik iklan tapi tidak pernah chat
+        $suspicious = $this->base()->whereIn('channel', ['google-ads', 'meta-ads', 'tiktok-ads'])->whereNotNull('ip')
+            ->selectRaw('ip, COUNT(*) AS n, SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) AS wa, MAX(created_at) AS last_at, MAX(city) AS city, MAX(channel) AS channel, AVG(engaged_sec) AS avg_sec')
+            ->groupBy('ip')->havingRaw('COUNT(*) >= 3 AND SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) = 0')
+            ->orderByDesc('n')->limit(50)->get();
+
+        return compact('t', 'ly', 'months', 'locations', 'suspicious', 'channels', 'campaigns', 'contents', 'terms', 'chat', 'chatVisits', 'devices', 'sections', 'daily', 'hours') + ['ranges' => self::RANGES];
     }
 }

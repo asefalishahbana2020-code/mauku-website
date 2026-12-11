@@ -10,8 +10,81 @@ class Visit extends Model
 
     protected $casts = [
         'is_returning' => 'boolean', 'is_mobile' => 'boolean', 'greeting_shown' => 'boolean',
-        'greeting_closed' => 'boolean', 'wa_click' => 'boolean',
+        'greeting_closed' => 'boolean', 'wa_click' => 'boolean', 'meta_qv_sent' => 'boolean',
+        'wa_at' => 'datetime', 'booked_at' => 'datetime', 'meta_booking_sent_at' => 'datetime', 'booked_value' => 'integer',
     ];
+
+    /** Kode lead di pesan WhatsApp, mis. MK-7F3K2 (tanpa huruf/angka yang mirip: 0 O 1 I L). */
+    public const LEAD_RE = '/^MK-[2-9A-HJKMNP-Z]{5}$/';
+
+    /** IP & data browser disimpan maksimal sekian hari (UU PDP: seperlunya). */
+    public const IP_DAYS = 90;
+
+    /** Statistik kunjungan (tanpa IP) disimpan ±2 tahun agar bisa dibandingkan tahun ke tahun. */
+    public const KEEP_DAYS = 800;
+
+    /** Hapus IP/browser lama (90 hari) dan kunjungan lebih dari ±2 tahun. */
+    public static function purgeOld(): void
+    {
+        static::query()->where('created_at', '<', now()->subDays(self::IP_DAYS))
+            ->where(fn ($q) => $q->whereNotNull('ip')->orWhereNotNull('ua'))
+            ->update(['ip' => null, 'ua' => null]);
+        static::query()->where('created_at', '<', now()->subDays(self::KEEP_DAYS))->delete();
+    }
+
+    /** Nomor HP → format internasional 62xxxx lalu SHA-256 (nomor asli tidak disimpan). */
+    public static function hashPhone(?string $phone): ?string
+    {
+        $d = preg_replace('/\D/', '', (string) $phone);
+        if ($d === '') {
+            return null;
+        }
+        if (str_starts_with($d, '0')) {
+            $d = '62'.substr($d, 1);
+        } elseif (str_starts_with($d, '8')) {
+            $d = '62'.$d;
+        }
+
+        return strlen($d) >= 9 ? hash('sha256', $d) : null;
+    }
+
+    /** Tandai lead jadi booking; kirim Purchase ke Meta (bila Conversions API aktif). Mengembalikan status kirim Meta. */
+    public function markBooked(?int $value, ?string $note = null, ?string $phone = null): ?bool
+    {
+        $this->booked_at = $this->booked_at ?? now();
+        $this->booked_value = $value ?: null;
+        $this->booking_note = $note ? mb_substr(strip_tags($note), 0, 190) : null;
+        if ($hash = self::hashPhone($phone)) {
+            $this->phone_hash = $hash;
+        }
+        $this->save();
+
+        if (! \App\Services\MetaConversions::enabled()) {
+            return null;
+        }
+        $ok = \App\Services\MetaConversions::send('Purchase', 'bk-'.$this->pv, \App\Services\MetaConversions::userData($this),
+            ['currency' => 'IDR', 'value' => (int) $this->booked_value, 'content_name' => $this->booking_note ?: 'Booking',
+                'order_id' => $this->lead_code ?: $this->pv], null, url($this->landing ?: '/'));
+        if ($ok) {
+            $this->forceFill(['meta_booking_sent_at' => now()])->save();
+        }
+
+        return $ok;
+    }
+
+    public function channelLabel(): string
+    {
+        return self::CHANNELS[$this->channel] ?? (string) $this->channel;
+    }
+
+    public function locationLabel(): string
+    {
+        if (! $this->city && ! $this->region) {
+            return $this->country === 'ID' ? 'Indonesia' : ($this->ip ? 'Luar Indonesia / tak diketahui' : '–');
+        }
+
+        return trim(($this->city ?: '').($this->city && $this->region ? ', ' : '').($this->region ?: ''));
+    }
 
     public const CHANNELS = [
         'google-ads' => 'Google Ads',

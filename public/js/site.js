@@ -195,7 +195,8 @@
   document.querySelectorAll('[data-wa]').forEach(function (a) {
     a.addEventListener('click', function () {
       var source = a.getAttribute('data-wa') || 'lainnya';
-      var eventId = uid();
+      var V = window.MAUKU_VISIT;
+      var eventId = V ? 'ct-' + V.pv : uid();
 
       // 1. Google Tag Manager / dataLayer
       window.dataLayer = window.dataLayer || [];
@@ -218,6 +219,7 @@
         var fd = new FormData();
         fd.append('source', source);
         fd.append('event_id', eventId);
+        if (V) fd.append('pv', V.pv);
         fd.append('page', location.href);
         fd.append('ref', document.referrer);
         fd.append('utm_source', params.get('utm_source') || (params.get('gclid') ? 'google-ads' : (params.get('fbclid') ? 'meta-ads' : '')));
@@ -241,6 +243,29 @@
     if (!vid) { vid = 'v' + rnd(); store('mk_vid', vid); }
     var pv = 'p' + rnd();
     var q = new URLSearchParams(location.search);
+    var cookie = function (n) { var m = document.cookie.match('(?:^|; )' + n + '=([^;]*)'); return m ? decodeURIComponent(m[1]) : ''; };
+    window.MAUKU_VISIT = { pv: pv, vid: vid };
+
+    // Kode lead: ikut di pesan WhatsApp agar chat bisa dicocokkan dengan iklan asalnya (menu Leads WhatsApp di admin)
+    var code = '';
+    var leadCode = function () {
+      if (code) return code;
+      var abc = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', r = '';
+      var buf = (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(new Uint8Array(5)) : null;
+      for (var i = 0; i < 5; i++) r += abc[(buf ? buf[i] : Math.floor(Math.random() * 256)) % abc.length];
+      return (code = 'MK-' + r);
+    };
+    var withCode = function (a) {
+      try {
+        var orig = a.getAttribute('data-href0') || a.getAttribute('href');
+        a.setAttribute('data-href0', orig);
+        var u = new URL(orig, location.href);
+        if (!/(^|\.)wa\.me$|whatsapp\.com$/.test(u.hostname)) return;
+        var t = u.searchParams.get('text') || '';
+        u.search = '?text=' + encodeURIComponent((t ? t + '\n\n' : '') + 'Kode web: ' + leadCode());
+        a.setAttribute('href', u.toString());
+      } catch (e) {}
+    };
     var M = { scroll: 0, sec: 0, faq: 0, menu: 0, phone: 0, dir: 0, social: 0, hi: 0, hix: 0, wa: 0, seen: {} };
     var first = true, lastSent = 0, timer = null;
 
@@ -250,11 +275,13 @@
       fd.append('pv', pv); fd.append('vid', vid);
       if (first) {
         fd.append('ret', ret ? 1 : 0); fd.append('page', location.href); fd.append('ref', document.referrer);
-        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid', 'ttclid'].forEach(function (k) { if (q.get(k)) fd.append(k, q.get(k)); });
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'ttclid'].forEach(function (k) { if (q.get(k)) fd.append(k, q.get(k)); });
         first = false;
       }
       ['scroll', 'sec', 'faq', 'menu', 'phone', 'dir', 'social', 'hi', 'hix', 'wa'].forEach(function (k) { fd.append(k, M[k]); });
       fd.append('sec_seen', Object.keys(M.seen).join(','));
+      if (code) fd.append('code', code);
+      fd.append('fbp', cookie('_fbp')); fd.append('fbc', cookie('_fbc'));
       navigator.sendBeacon(EP, fd);
     };
     var soon = function () { if (!timer) timer = setTimeout(send, Math.max(0, 2500 - (Date.now() - lastSent))); };
@@ -266,13 +293,14 @@
       window.dataLayer.push(o);
       if (typeof window.gtag === 'function') window.gtag('event', name, params);
       if (meta && typeof window.fbq === 'function') {
-        if (meta.std) window.fbq('track', meta.std, meta.p || {}); else window.fbq('trackCustom', meta.c, meta.p || params);
+        var opt = meta.id ? { eventID: meta.id } : undefined;
+        if (meta.std) window.fbq('track', meta.std, meta.p || {}, opt); else window.fbq('trackCustom', meta.c, meta.p || params, opt);
       }
     };
 
     var quality = false;
     var checkQuality = function () {
-      if (!quality && M.scroll >= 50 && M.sec >= 30) { quality = true; ad('quality_visit', { scroll_percent: M.scroll, engaged_seconds: M.sec }, { c: 'QualityVisit' }); }
+      if (!quality && M.scroll >= 50 && M.sec >= 30) { quality = true; ad('quality_visit', { scroll_percent: M.scroll, engaged_seconds: M.sec }, { c: 'QualityVisit', id: 'qv-' + pv }); }
     };
 
     // Kedalaman gulir
@@ -324,7 +352,7 @@
       var a = e.target.closest('a, button');
       if (!a) return;
       var href = a.getAttribute('href') || '';
-      if (a.hasAttribute('data-wa')) { M.wa = 1; send(); return; }
+      if (a.hasAttribute('data-wa')) { withCode(a); M.wa = 1; send(); return; }
       if (href.indexOf('tel:') === 0) { M.phone++; ad('click_phone', {}, { c: 'ClickPhone' }); send(); return; }
       if (a.getAttribute('data-ev') === 'dir' || /google\.[^/]+\/maps|maps\.app\.goo|goo\.gl\/maps|maps\.google|g\.page/.test(href)) { M.dir++; ad('click_directions', {}, { std: 'FindLocation' }); send(); return; }
       if (/instagram\.com|tiktok\.com|facebook\.com/.test(href)) { M.social++; ad('click_social', { network: (href.match(/instagram|tiktok|facebook/) || [''])[0] }, null); send(); return; }

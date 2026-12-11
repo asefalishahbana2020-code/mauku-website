@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Visit;
 use App\Models\WaClick;
 use App\Services\MetaConversions;
 use Illuminate\Http\Request;
@@ -35,7 +36,9 @@ class WaClickController extends Controller
         ]);
 
         $eventId = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $request->input('event_id')) ?: (string) Str::uuid();
-        app()->terminating(fn () => MetaConversions::sendContact($request, $eventId, $source));
+        $pv = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $request->input('pv'));
+        $visit = strlen($pv) >= 8 ? Visit::query()->where('pv', $pv)->first() : null;
+        app()->terminating(fn () => MetaConversions::sendContact($request, $eventId, $source, $visit));
 
         return response()->noContent();
     }

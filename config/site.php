@@ -160,6 +160,7 @@ return [
         'ga4_id' => null,
         'gads_id' => null,
         'gads_label' => null,
+        'gads_offline_name' => null,
         'gtm_id' => null,
         'meta_pixel_id' => null,
         'meta_capi_token' => null,

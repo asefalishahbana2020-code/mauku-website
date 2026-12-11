@@ -23,6 +23,6 @@
         <li>@include('site.partials.icon', ['name' => 'home', 'size' => 18])<span>Free transport home care: {{ $site->get('home_care_area') }}</span></li>
       </ul></div>
     </div>
-    <div class="ft__bottom">© {{ date('Y') }} {{ $site->get('brand_name') }}. Hak cipta dilindungi.</div>
+    <div class="ft__bottom">© {{ date('Y') }} {{ $site->get('brand_name') }}. Hak cipta dilindungi. · <a href="{{ route('privacy') }}">Kebijakan privasi</a></div>
   </div>
 </footer>

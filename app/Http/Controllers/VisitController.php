@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Visit;
+use App\Services\GeoIp;
+use App\Services\MetaConversions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
@@ -32,8 +34,17 @@ class VisitController extends Controller
             if ($refHost && $refHost === $request->getHost()) {
                 $refHost = null;
             }
-            $p = $request->only(['utm_source', 'utm_medium', 'gclid', 'fbclid', 'ttclid']);
-            $visit = new Visit([
+            $p = $request->only(['utm_source', 'utm_medium', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'ttclid']);
+            $clickId = fn ($k) => ($v = preg_replace('/[^A-Za-z0-9_.\-]/', '', (string) $request->input($k))) !== '' ? substr($v, 0, 200) : null;
+            $fbclid = $clickId('fbclid');
+            $ip = $request->ip();
+            $visit = new Visit(GeoIp::lookup($ip) + [
+                'ip' => $ip,
+                'ua' => $clip($ua, 400),
+                'gclid' => $clickId('gclid'),
+                'gbraid' => $clickId('gbraid'),
+                'wbraid' => $clickId('wbraid'),
+                'fbc' => $fbclid ? 'fb.1.'.round(microtime(true) * 1000).'.'.$fbclid : null,
                 'pv' => $pv,
                 'vid' => $vid,
                 'is_returning' => $request->boolean('ret'),
@@ -47,9 +58,9 @@ class VisitController extends Controller
                 'landing' => $clip(parse_url((string) $request->input('page'), PHP_URL_PATH) ?: '/', 190),
                 'is_mobile' => (bool) preg_match('/Mobile|Android|iPhone/i', $ua),
             ]);
-            // Bersihkan data lama sesekali (lebih dari 400 hari)
+            // Sesekali: hapus IP lebih dari 90 hari & kunjungan lebih dari ±2 tahun
             if (random_int(1, 200) === 1) {
-                Visit::query()->where('created_at', '<', now()->subDays(400))->delete();
+                Visit::purgeOld();
             }
         }
 
@@ -61,11 +72,38 @@ class VisitController extends Controller
         foreach (['greeting_shown' => 'hi', 'greeting_closed' => 'hix', 'wa_click' => 'wa'] as $col => $k) {
             $visit->{$col} = (bool) $visit->{$col} || $request->boolean($k);
         }
+        if ($visit->wa_click && ! $visit->wa_at) {
+            $visit->wa_at = now();
+        }
+        // Kode lead yang ikut di pesan WhatsApp
+        $code = strtoupper((string) $request->input('code'));
+        if (! $visit->lead_code && preg_match(Visit::LEAD_RE, $code) && ! Visit::query()->where('lead_code', $code)->exists()) {
+            $visit->lead_code = $code;
+        }
+        // Cookie Meta (diisi Pixel setelah halaman dimuat)
+        foreach (['fbp' => 100, 'fbc' => 300] as $k => $n) {
+            $v = preg_replace('/[^A-Za-z0-9_.\-]/', '', (string) $request->input($k));
+            if (! $visit->{$k} && preg_match('/^fb\.\d\.\d+\./', $v)) {
+                $visit->{$k} = substr($v, 0, $n);
+            }
+        }
         $seen = array_filter(explode(',', (string) $visit->sections));
         $new = array_intersect(explode(',', (string) $request->input('sec_seen')), Visit::SECTIONS);
         $visit->sections = implode(',', array_values(array_unique(array_merge($seen, $new)))) ?: null;
 
+        // Kunjungan berkualitas (gulir ≥50% & aktif ≥30 detik) → Meta Conversions API, sekali per kunjungan
+        $sendQv = ! $visit->meta_qv_sent && $visit->scroll >= 50 && $visit->engaged_sec >= 30 && MetaConversions::enabled();
+        if ($sendQv) {
+            $visit->meta_qv_sent = true;
+        }
+
         $visit->save();
+
+        if ($sendQv) {
+            $page = (string) $request->input('page') ?: url('/');
+            app()->terminating(fn () => MetaConversions::send('QualityVisit', 'qv-'.$pv, MetaConversions::userData($visit, $request),
+                ['scroll_percent' => $visit->scroll, 'engaged_seconds' => $visit->engaged_sec], null, $page));
+        }
 
         return response()->noContent();
     }
