@@ -29,7 +29,12 @@ NEO Web Hosting mendukung PHP 8.3, tapi tidak punya SSH/Terminal. Karena itu Com
 5. Buka `https://domainanda/install.php?key=KUNCI`, isi formulir → **Pasang sekarang**. Halaman ini menghapus dirinya sendiri setelah berhasil.
 6. Login di `https://domainanda/admin`.
 
-Update kode berikutnya: buat ZIP baru, upload, extract (timpa). File `.env` dan foto tidak ikut tertimpa. Jika update mengubah struktur database, paket update akan disertai langkah migrasinya.
+**Update saat website sudah jalan (tanpa SSH):**
+1. Buat paket update: `UPDATE=1 PUBLIC_DIR=namadomain deploy/build.sh mauku-update.zip` (tanpa `PHP_HANDLER` bila PHP akun sudah 8.3).
+2. Upload ke folder home cPanel → **Extract** (timpa file lama).
+3. Buka `https://namadomain/update.php?key=KUNCI` → migrasi database + cache disegarkan, lalu file ini terhapus sendiri.
+
+Paket update tidak berisi `.env`, folder `storage` (foto), maupun installer, jadi data, foto, dan pengaturan admin tetap aman.
 
 ## Pasang di hosting (shared hosting dengan SSH)
 Syarat: PHP 8.3+, MySQL, Composer, akses SSH.
