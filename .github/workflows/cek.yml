@@ -1,0 +1,11 @@
+name: Cek file (sementara)
+on: workflow_dispatch
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for d in maukusalonspa.id/storage/ maukusalonspa.id/storage/video/ maukusalonspa.id/storage/situs/ maukusalonspa.id/; do
+            echo "== $d"; curl -s --ssl-reqd --insecure --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" "ftp://${{ secrets.FTP_SERVER }}/$d" | head -20
+          done
+          echo "== .htaccess"; curl -s --ssl-reqd --insecure --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" "ftp://${{ secrets.FTP_SERVER }}/maukusalonspa.id/.htaccess"
