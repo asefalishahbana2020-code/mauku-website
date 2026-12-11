@@ -44,6 +44,7 @@ class VisitController extends Controller
                 'gclid' => $clickId('gclid'),
                 'gbraid' => $clickId('gbraid'),
                 'wbraid' => $clickId('wbraid'),
+                'ttclid' => $clickId('ttclid'),
                 'fbc' => $fbclid ? 'fb.1.'.round(microtime(true) * 1000).'.'.$fbclid : null,
                 'pv' => $pv,
                 'vid' => $vid,
@@ -86,6 +87,11 @@ class VisitController extends Controller
             if (! $visit->{$k} && preg_match('/^fb\.\d\.\d+\./', $v)) {
                 $visit->{$k} = substr($v, 0, $n);
             }
+        }
+        // Cookie TikTok (_ttp, diisi TikTok Pixel)
+        $ttp = preg_replace('/[^A-Za-z0-9_.\-]/', '', (string) $request->input('ttp'));
+        if (! $visit->ttp && strlen($ttp) >= 10) {
+            $visit->ttp = substr($ttp, 0, 100);
         }
         $seen = array_filter(explode(',', (string) $visit->sections));
         $new = array_intersect(explode(',', (string) $request->input('sec_seen')), Visit::SECTIONS);

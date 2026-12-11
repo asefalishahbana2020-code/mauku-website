@@ -24,3 +24,15 @@ Route::get('/gads/{token}/konversi.csv', \App\Http\Controllers\GoogleAdsFeedCont
     ->name('gads.feed');
 
 Route::get('/kebijakan-privasi', fn () => view('site.privacy', ['site' => new \App\Support\Site(\App\Models\Setting::all_())]))->name('privacy');
+
+// Link bio media sosial: pengunjung tercatat sesuai sumbernya (IG/TikTok sering menyembunyikan asal kunjungan)
+foreach ([
+    'ig' => ['instagram', 'bio'], 'instagram' => ['instagram', 'bio'],
+    'tiktok' => ['tiktok', 'bio'], 'tt' => ['tiktok', 'bio'],
+    'fb' => ['facebook', 'bio'], 'maps' => ['google-maps', 'maps'],
+] as $path => [$src, $med]) {
+    Route::get('/'.$path, fn () => redirect('/?'.http_build_query(array_merge(
+        ['utm_source' => $src, 'utm_medium' => $med, 'utm_campaign' => $med === 'maps' ? 'profil-google' : 'link-bio'],
+        array_filter(request()->only(['utm_content'])),
+    )), 302)->header('Cache-Control', 'no-store'))->name('go.'.$path);
+}

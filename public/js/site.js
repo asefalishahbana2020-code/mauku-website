@@ -214,6 +214,11 @@
         window.fbq('track', 'Contact', { content_name: 'WhatsApp', content_category: source }, { eventID: eventId });
       }
 
+      // 3b. TikTok Pixel (event standar Contact, event_id sama dengan server)
+      if (window.ttq && typeof window.ttq.track === 'function') {
+        window.ttq.track('Contact', { content_name: 'WhatsApp', description: source }, { event_id: eventId });
+      }
+
       // 4. Statistik di dashboard + Meta Conversions API (server)
       if (T.endpoint && navigator.sendBeacon) {
         var fd = new FormData();
@@ -281,7 +286,7 @@
       ['scroll', 'sec', 'faq', 'menu', 'phone', 'dir', 'social', 'hi', 'hix', 'wa'].forEach(function (k) { fd.append(k, M[k]); });
       fd.append('sec_seen', Object.keys(M.seen).join(','));
       if (code) fd.append('code', code);
-      fd.append('fbp', cookie('_fbp')); fd.append('fbc', cookie('_fbc'));
+      fd.append('fbp', cookie('_fbp')); fd.append('fbc', cookie('_fbc')); fd.append('ttp', cookie('_ttp'));
       navigator.sendBeacon(EP, fd);
     };
     var soon = function () { if (!timer) timer = setTimeout(send, Math.max(0, 2500 - (Date.now() - lastSent))); };
@@ -295,6 +300,10 @@
       if (meta && typeof window.fbq === 'function') {
         var opt = meta.id ? { eventID: meta.id } : undefined;
         if (meta.std) window.fbq('track', meta.std, meta.p || {}, opt); else window.fbq('trackCustom', meta.c, meta.p || params, opt);
+      }
+      // TikTok: hanya event standar (ViewContent, FindLocation)
+      if (meta && meta.std && window.ttq && typeof window.ttq.track === 'function') {
+        window.ttq.track(meta.std, {}, meta.id ? { event_id: meta.id } : undefined);
       }
     };
 

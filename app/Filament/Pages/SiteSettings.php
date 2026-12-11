@@ -239,6 +239,13 @@ class SiteSettings extends Page
                             TextInput::make('meta_capi_token')->label('Conversions API – access token (opsional)')->password()->revealable()->columnSpanFull()
                                 ->helperText('Jika diisi, server ikut mengirim ke Meta: klik WA (Contact), kunjungan berkualitas (QualityVisit), dan booking (Purchase + nilai rupiah) dari menu Leads WhatsApp. Lebih akurat, tidak terblokir ad-blocker.'),
                         ]),
+                        Section::make('TikTok Ads')->description('TikTok Pixel mengirim kunjungan, Contact saat tombol WhatsApp diklik, serta ViewContent dan FindLocation. Booking dikirim sebagai Purchase + nilai rupiah.')->columns(2)->schema([
+                            TextInput::make('tiktok_pixel_id')->label('TikTok Pixel ID')->placeholder('C1ABCDEF2GHIJKLMN3OP')->regex('/^[A-Z0-9]{10,30}$/'),
+                            TextInput::make('tiktok_test_event_code')->label('Test event code (opsional)')->placeholder('TEST12345')->maxLength(20)
+                                ->helperText('Isi hanya saat menguji di TikTok Events Manager, lalu kosongkan lagi.'),
+                            TextInput::make('tiktok_events_token')->label('Events API – access token (opsional)')->password()->revealable()->columnSpanFull()
+                                ->helperText('Jika diisi, klik WA dan booking juga dikirim dari server ke TikTok (lebih akurat).'),
+                        ]),
                         Section::make('Analis iklan AI (laporan mingguan)')->description('Setiap Senin pagi AI membaca statistik website seminggu terakhir lalu menulis laporan dan saran iklan di menu Laporan AI. Yang dikirim ke AI hanya angka statistik, tanpa IP atau data pribadi.')->columns(2)->schema([
                             Select::make('ai_provider')->label('Penyedia AI')->options(\App\Services\AiAnalyst::PROVIDERS)->placeholder('Pilih'),
                             TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-2.5-flash')->maxLength(60)

@@ -30,7 +30,7 @@
         <div class="st-i"><span class="{{ $ok ? 'ok' : 'no' }}">{{ $ok ? '✓' : '!' }}</span>{{ $l }}</div>
       @endforeach
     </div>
-    @if ($testCode)<div class="tip">⚠️ <b>Test event code</b> Meta masih terisi. Kosongkan lagi setelah selesai menguji.</div>@endif
+    @if ($testCode)<div class="tip">⚠️ <b>Test event code</b> Meta/TikTok masih terisi. Kosongkan lagi setelah selesai menguji.</div>@endif
     <a class="btn" href="{{ $settingsUrl }}">Buka Pengaturan situs › Tracking & iklan →</a>
   </div>
 
@@ -81,6 +81,38 @@
         <code class="cp" x-on:click="copy">{{ $feed }}</code></li>
     </ol>
     <div class="tip">💡 Awalnya jadikan <b>Klik WhatsApp</b> sebagai konversi <b>Utama</b>. Setelah booking rutin masuk, jadikan <b>{{ $offlineName }}</b> Utama dan Klik WhatsApp <b>Sekunder</b>, supaya Google mengejar orang yang benar-benar booking.</div>
+  </div>
+  </div>
+
+  <div class="two">
+  <div class="gd-card">
+    <div class="gd-eye">Bagian C</div>
+    <h2>Link bio Instagram, TikTok &amp; Google Maps</h2>
+    <p class="lead">Aplikasi IG dan TikTok menyembunyikan asal kunjungan, sehingga pengunjung dari bio sering tercatat "Langsung". Pakai link khusus ini supaya chat dari media sosial terhitung benar di Analitik.</p>
+    <ol class="st">
+      @foreach ($bio as $l => $u)
+        <li><b>{{ $l }}</b>: ganti link website dengan
+          <code class="cp" x-on:click="copy">{{ $u }}</code></li>
+      @endforeach
+    </ol>
+    <div class="tip">💡 Untuk link di postingan/story tertentu, tambahkan nama konten, mis. <code>{{ url('/ig') }}?utm_content=reels-hotstone</code>, supaya terlihat konten mana yang mendatangkan chat (tabel "Per iklan / materi").</div>
+  </div>
+
+  <div class="gd-card">
+    <div class="gd-eye">Bagian D</div>
+    <h2>TikTok Pixel (TikTok Ads)</h2>
+    <p class="lead">Butuh akun TikTok Ads Manager (ads.tiktok.com).</p>
+    <ol class="st">
+      <li>Buka <b class="p">Tools</b> › <b class="p">Events Manager</b> › <b class="p">Connect data source</b> › <b class="p">Web</b>. Masukkan domain:
+        <code class="cp" x-on:click="copy">{{ $host }}</code></li>
+      <li>Pilih <b>Manual setup</b> › <b>TikTok Pixel + Events API</b>. Tidak perlu menempel kode, kodenya sudah ada di website.</li>
+      <li>Salin <b>Pixel ID</b> (huruf + angka, mis. C1ABC…) ke <b class="p">Pengaturan situs › Tracking › TikTok Pixel ID</b>.</li>
+      <li>Di Pixel tersebut › <b class="p">Settings</b> › <b class="p">Events API</b> › <b class="p">Generate access token</b>. Salin ke kolom <b>Events API – access token</b>. Simpan.</li>
+      <li><b>Uji</b>: tab <b class="p">Test events</b>, salin kodenya ke <b>Test event code</b>, buka website dan klik tombol WhatsApp. Harus muncul <b>Contact</b> (Browser + Server). Lalu kosongkan lagi.</li>
+      <li><b>Saat membuat iklan</b>: tujuan <b>Lead generation</b> atau <b>Website conversions</b>, event optimasi <b>Contact</b>. Di level iklan, isi <b>URL parameters</b>:
+        <code class="cp" x-on:click="copy">utm_source=tiktok&amp;utm_medium=paid&amp;utm_campaign=__CAMPAIGN_NAME__&amp;utm_term=__AID_NAME__&amp;utm_content=__CID_NAME__</code></li>
+    </ol>
+    <div class="tip">💡 Booking yang ditandai di menu Leads WhatsApp otomatis dikirim ke TikTok sebagai <b>Purchase</b> + nilai rupiah. Setelah booking rutin masuk, ganti event optimasi ke Purchase.</div>
   </div>
   </div>
 

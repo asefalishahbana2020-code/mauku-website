@@ -11,7 +11,7 @@ class Visit extends Model
     protected $casts = [
         'is_returning' => 'boolean', 'is_mobile' => 'boolean', 'greeting_shown' => 'boolean',
         'greeting_closed' => 'boolean', 'wa_click' => 'boolean', 'meta_qv_sent' => 'boolean',
-        'wa_at' => 'datetime', 'booked_at' => 'datetime', 'meta_booking_sent_at' => 'datetime', 'booked_value' => 'integer',
+        'wa_at' => 'datetime', 'booked_at' => 'datetime', 'meta_booking_sent_at' => 'datetime', 'tiktok_booking_sent_at' => 'datetime', 'booked_value' => 'integer',
     ];
 
     /** Kode lead di pesan WhatsApp, mis. MK-7F3K2 (tanpa huruf/angka yang mirip: 0 O 1 I L). */
@@ -58,6 +58,15 @@ class Visit extends Model
             $this->phone_hash = $hash;
         }
         $this->save();
+
+        if (\App\Services\TikTokEvents::enabled() && ! $this->tiktok_booking_sent_at) {
+            $tt = \App\Services\TikTokEvents::send('Purchase', 'bk-'.$this->pv, $this, null,
+                ['currency' => 'IDR', 'value' => (int) $this->booked_value, 'content_type' => 'product', 'description' => $this->booking_note ?: 'Booking'],
+                url($this->landing ?: '/'));
+            if ($tt) {
+                $this->forceFill(['tiktok_booking_sent_at' => now()])->save();
+            }
+        }
 
         if (! \App\Services\MetaConversions::enabled()) {
             return null;
@@ -114,6 +123,12 @@ class Visit extends Model
         if (! empty($p['gclid']) || ($paid && str_contains($src, 'google'))) return 'google-ads';
         if (! empty($p['ttclid']) || ($paid && str_contains($src, 'tiktok'))) return 'tiktok-ads';
         if (! empty($p['fbclid']) && $paid || ($paid && preg_match('/facebook|fb|instagram|ig|meta/', $src))) return 'meta-ads';
+        // Link bio / postingan organik (mis. /ig, /tiktok) memakai UTM non-berbayar
+        if (preg_match('/^(instagram|ig)$/', $src)) return 'instagram';
+        if ($src === 'tiktok') return 'tiktok';
+        if (preg_match('/^(facebook|fb)$/', $src)) return 'facebook';
+        if ($src === 'whatsapp' || $src === 'wa') return 'whatsapp';
+        if ($med === 'maps' || $src === 'google-maps' || $src === 'gbp') return 'maps';
         if ($src !== '') return 'campaign';
         if (str_contains($ref, 'maps.google') || str_contains($ref, 'maps.app')) return 'maps';
         if (preg_match('/(^|\.)google\./', $ref)) return 'google';
