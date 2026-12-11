@@ -23,6 +23,12 @@
 <meta name="twitter:card" content="summary_large_image">
 @if ($fav)<link rel="icon" href="{{ $fav }}">@endif
 <meta name="theme-color" content="{{ $site->get('color_primary') }}">
+@if ($site->youtubeId())
+<link rel="preconnect" href="https://www.youtube-nocookie.com">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="preconnect" href="https://www.google.com">
+@endif
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{{ $site->fontsUrl() }}">

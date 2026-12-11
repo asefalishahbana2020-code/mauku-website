@@ -36,14 +36,15 @@
   var yt = document.querySelector('[data-yt]');
   if (yt) {
     var ytCmd = function (f, a) { yt.contentWindow && yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a || [] }), '*'); };
-    var ytStart = +yt.getAttribute('data-start') || 0, ytEnd = +yt.getAttribute('data-end') || 0, ytDur = 0, ytShown = false, ytWait = 0;
+    var ytStart = +yt.getAttribute('data-start') || 0, ytEnd = +yt.getAttribute('data-end') || 0, ytDur = 0, ytShown = false, ytWait = 0, ytVert = yt.parentNode.classList.contains('hero__yt--v');
     // Tampilkan hanya setelah YouTube benar-benar memutar (playerState 1); kalau gagal, foto tetap tampil
     window.addEventListener('message', function (e) {
       if (!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\/(www\.)?/, ''))) return;
       var d; try { d = JSON.parse(e.data); } catch (x) { return; }
       var st = d && (typeof d.info === 'number' ? d.info : d.info && d.info.playerState);
-      // Tampil 2,5 detik setelah mulai berputar: judul/logo YouTube di awal sudah hilang
-      if (st === 1 && !ytShown) { ytShown = true; setTimeout(function () { yt.parentNode.classList.add('is-on'); }, 2500); }
+      // Horizontal: tampil 1 detik setelah berputar supaya judul/logo YouTube di awal tidak terlihat
+      // Vertikal: judul/logo YouTube di bagian atas sudah terpotong, jadi langsung tampil
+      if (st === 1 && !ytShown) { ytShown = true; setTimeout(function () { yt.parentNode.classList.add('is-on'); }, ytVert ? 0 : 1000); }
       var info = d && typeof d.info === 'object' ? d.info : {};
       if (info.duration) ytDur = info.duration;
       // Ulang dari detik mulai sebelum detik berhenti / sebelum video habis (layar akhir YouTube tidak sempat muncul)
