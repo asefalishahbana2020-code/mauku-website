@@ -1,0 +1,115 @@
+# Update otomatis: setiap ada perubahan di branch main, website di hosting ikut diperbarui lewat FTP.
+# Butuh 3 secret di GitHub (Settings → Secrets and variables → Actions):
+#   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD  — akun FTP cPanel dengan folder "/" (folder home)
+# Hanya file yang berubah yang dikirim. .env, foto (storage), dan .htaccess di hosting tidak disentuh.
+name: Update website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      APP_DIR: ${{ vars.APP_DIR || 'mauku/' }}
+      PUBLIC_DIR: ${{ vars.PUBLIC_DIR || 'maukusalonspa.id/' }}
+    steps:
+      - name: Cek akun FTP
+        if: env.FTP_SERVER == ''
+        run: echo "::warning::Secret FTP_SERVER belum diisi, website tidak diperbarui." && exit 0
+
+      - uses: actions/checkout@v4
+        if: env.FTP_SERVER != ''
+
+      - uses: shivammathur/setup-php@v2
+        if: env.FTP_SERVER != ''
+        with:
+          php-version: '8.3'
+          tools: composer
+
+      - name: Siapkan file
+        if: env.FTP_SERVER != ''
+        run: |
+          set -e
+          mkdir -p build/app
+          git archive HEAD | tar -x -C build/app
+          cd build/app
+          composer install --no-dev --optimize-autoloader --no-interaction --quiet
+          find vendor -name .git -type d -prune -exec rm -rf {} +
+          find vendor -mindepth 3 -maxdepth 3 -type d \( -name tests -o -name Tests -o -name docs -o -name .github \) -prune -exec rm -rf {} +
+          rm -rf tests deploy .github .env database/*.sqlite* AGENTS.md CLAUDE.md storage bootstrap/cache
+          echo "$GITHUB_SHA" > .deploy_version
+          mv public ../public
+          # index.php sama dengan yang dipasang installer (mencari folder ../mauku)
+          cat > ../public/index.php <<'PHP'
+          <?php
+
+          use Illuminate\Http\Request;
+
+          define('LARAVEL_START', microtime(true));
+
+          $base = is_file(__DIR__.'/../mauku/artisan') ? __DIR__.'/../mauku' : __DIR__.'/../../mauku';
+
+          if (file_exists($maintenance = $base.'/storage/framework/maintenance.php')) {
+              require $maintenance;
+          }
+
+          require $base.'/vendor/autoload.php';
+
+          $app = require_once $base.'/bootstrap/app.php';
+          $app->usePublicPath(__DIR__);
+          $app->handleRequest(Request::capture());
+          PHP
+          echo "Jumlah file: $(find . -type f | wc -l) aplikasi, $(find ../public -type f | wc -l) publik"
+
+      - name: Kirim aplikasi
+        if: env.FTP_SERVER != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
+          local-dir: build/app/
+          server-dir: ${{ env.APP_DIR }}
+          state-name: .deploy-sync-state.json
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .env
+            .public_path
+            storage/**
+            bootstrap/cache/**
+
+      - name: Kirim file publik
+        if: env.FTP_SERVER != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
+          local-dir: build/public/
+          server-dir: ${{ env.PUBLIC_DIR }}
+          state-name: .deploy-sync-state.json
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .htaccess
+            storage/**
+            install.php
+            update.php
+            pasang.php
+            .well-known/**
+            cgi-bin/**
