@@ -37,6 +37,11 @@ $app = require_once $base.'/bootstrap/app.php';
 $app->usePublicPath(__DIR__);
 $app->handleRequest(Request::capture());
 PHP
+# Versi PHP khusus folder ini (cPanel CloudLinux/LiteSpeed), mis. PHP_HANDLER=application/x-httpd-alt-php83___lsphp
+if [ -n "${PHP_HANDLER:-}" ]; then
+  { printf '# PHP khusus website ini (tidak mengubah website lain di akun)\n<FilesMatch "\\.(php|phtml)$">\n    SetHandler %s\n</FilesMatch>\n\n' "$PHP_HANDLER"; cat "$TMP/$PUB/.htaccess"; } > "$TMP/htaccess.new"
+  mv "$TMP/htaccess.new" "$TMP/$PUB/.htaccess"
+fi
 KEY="$(openssl rand -hex 12)"
 sed "s/__INSTALL_KEY__/$KEY/" "$ROOT/deploy/install.php" > "$TMP/$PUB/install.php"
 

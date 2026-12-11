@@ -21,6 +21,7 @@ Di GA4, tandai `generate_lead` (atau `whatsapp_click`) sebagai *key event*. Di G
 ## Pasang di Biznet NEO Web Hosting (tanpa SSH)
 NEO Web Hosting mendukung PHP 8.3, tapi tidak punya SSH/Terminal. Karena itu Composer dijalankan saat membuat paket ZIP.
 
+1. (Jagoan/CloudLinux, PHP akun bukan 8.3) tambahkan `PHP_HANDLER=application/x-httpd-alt-php83___lsphp` agar hanya folder ini memakai PHP 8.3.
 1. Buat paket: `deploy/build.sh` (domain utama) atau `PUBLIC_DIR=namadomain deploy/build.sh` (addon domain, folder publiknya `~/namadomain`, jangan di dalam `public_html`) → menghasilkan `mauku-deploy.zip` + kunci instalasi.
 2. cPanel → **Select PHP Version** → pilih **8.3**.
 3. cPanel → **MySQL® Databases**: buat database, buat user, lalu tambahkan user ke database dengan centang **ALL PRIVILEGES**.
