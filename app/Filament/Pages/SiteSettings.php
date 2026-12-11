@@ -118,9 +118,13 @@ class SiteSettings extends Page
                                 ->helperText('Bungkus kata dengan *bintang* untuk huruf miring, mis. Me time, *cara Mauku*.'),
                             Textarea::make('hero_text')->label('Teks di bawah judul')->rows(3)->maxLength(260)->columnSpanFull(),
                             self::image('hero_image', 'Foto latar')->helperText('Foto lebar (landscape), min. 1600 px. Juga dipakai sebagai cadangan video.'),
-                            FileUpload::make('hero_video')->label('Video latar (tanpa suara)')->disk('public')->directory('video')
-                                ->acceptedFileTypes(['video/mp4', 'video/webm'])->maxSize(30720)
-                                ->helperText('MP4, maks 30 MB, 10–20 detik. Kosongkan untuk memakai foto.'),
+                            TextInput::make('hero_video_url')->label('Video latar (link YouTube)')->url()->maxLength(300)
+                                ->placeholder('https://youtu.be/xxxxxxxxxxx')
+                                ->helperText('Upload video ke YouTube (boleh Unlisted), lalu tempel link-nya di sini. Diputar tanpa suara & berulang. Kosongkan untuk memakai foto.'),
+                            TextInput::make('hero_video_start')->label('Video mulai dari detik ke-')->numeric()->minValue(0)->placeholder('0')
+                                ->helperText('Contoh: 5 = mulai dari detik ke-5.'),
+                            TextInput::make('hero_video_end')->label('Video berhenti di detik ke-')->numeric()->minValue(1)->placeholder('sampai habis')
+                                ->helperText('Setelah detik ini, video kembali ke detik mulai. Kosongkan = sampai habis.'),
                         ]),
                     ]),
 

@@ -30,6 +30,31 @@ class Site
         return Storage::disk('public')->url($path);
     }
 
+    /** ID video YouTube dari link apa pun (youtu.be, watch?v=, shorts/, embed/). */
+    public function youtubeId(): ?string
+    {
+        $u = (string) $this->get('hero_video_url');
+
+        return preg_match('~(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([A-Za-z0-9_-]{11})~', $u, $m) ? $m[1] : null;
+    }
+
+    /** Detik mulai/berhenti video latar: [mulai, berhenti|null]. */
+    public function videoRange(): array
+    {
+        $a = max(0, (int) $this->get('hero_video_start', 0));
+        $b = (int) $this->get('hero_video_end', 0);
+
+        return [$a, $b > $a ? $b : null];
+    }
+
+    /** Link langsung file .mp4/.webm di layanan lain (bukan di hosting ini). */
+    public function videoFileUrl(): ?string
+    {
+        $u = trim((string) $this->get('hero_video_url'));
+
+        return preg_match('~^https://\S+\.(mp4|webm)(\?\S*)?$~i', $u) ? $u : null;
+    }
+
     public function waNumber(): string
     {
         return preg_replace('/\D/', '', (string) $this->get('wa_number', '')) ?: '628xxxxxxxxxx';

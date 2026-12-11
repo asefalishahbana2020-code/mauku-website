@@ -20,10 +20,42 @@
   var vbtn = document.querySelector('[data-vidbtn]');
   if (vid) {
     vid.muted = true;
+    var vs = +vid.getAttribute('data-start') || 0, ve = +vid.getAttribute('data-end') || 0;
+    if (vs || ve) {
+      vid.loop = false;
+      vid.addEventListener('loadedmetadata', function () { vid.currentTime = vs; });
+      vid.addEventListener('timeupdate', function () { if (ve && vid.currentTime >= ve) vid.currentTime = vs; });
+      vid.addEventListener('ended', function () { vid.currentTime = vs; vid.play(); });
+    }
     // Video gagal dimuat (mis. diblokir server): sembunyikan, tampilkan foto latar
     vid.addEventListener('error', function () { vid.style.display = 'none'; if (vbtn) vbtn.style.display = 'none'; });
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) vid.pause();
     else { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
+  }
+  // Video latar dari YouTube: muncul pelan setelah siap (foto tetap tampil sambil menunggu), tombol jeda lewat API
+  var yt = document.querySelector('[data-yt]');
+  if (yt) {
+    var ytCmd = function (f, a) { yt.contentWindow && yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a || [] }), '*'); };
+    var ytStart = +yt.getAttribute('data-start') || 0, ytEnd = +yt.getAttribute('data-end') || 0;
+    // Tampilkan hanya setelah YouTube benar-benar memutar (playerState 1); kalau gagal, foto tetap tampil
+    window.addEventListener('message', function (e) {
+      if (!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\/(www\.)?/, ''))) return;
+      var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+      var st = d && (typeof d.info === 'number' ? d.info : d.info && d.info.playerState);
+      if (st === 1) yt.parentNode.classList.add('is-on');
+      // Ulang dari detik mulai saat lewat detik berhenti / video selesai
+      var t = d && d.info && d.info.currentTime;
+      if (st === 0 || (ytEnd && t >= ytEnd)) { ytCmd('seekTo', [ytStart, true]); ytCmd('playVideo'); }
+    });
+    yt.addEventListener('load', function () {
+      yt.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'mauku-hero' }), '*');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { ytCmd('pauseVideo'); if (vbtn) vbtn.classList.add('is-paused'); }
+    });
+    if (vbtn) vbtn.addEventListener('click', function () {
+      var paused = vbtn.classList.toggle('is-paused');
+      ytCmd(paused ? 'pauseVideo' : 'playVideo');
+      vbtn.setAttribute('aria-label', paused ? 'Putar video latar' : 'Jeda video latar');
+    });
   }
   if (vid && vbtn) {
     vbtn.addEventListener('click', function () {
