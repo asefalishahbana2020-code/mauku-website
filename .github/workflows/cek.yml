@@ -5,7 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for d in maukusalonspa.id/storage/ maukusalonspa.id/storage/video/ maukusalonspa.id/storage/situs/ maukusalonspa.id/; do
-            echo "== $d"; curl -s --ssl-reqd --insecure --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" "ftp://${{ secrets.FTP_SERVER }}/$d" | head -20
-          done
-          echo "== .htaccess"; curl -s --ssl-reqd --insecure --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" "ftp://${{ secrets.FTP_SERVER }}/maukusalonspa.id/.htaccess"
+          A="--ssl-reqd --insecure --user ${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}"; F="ftp://${{ secrets.FTP_SERVER }}"
+          echo hello > t.txt; head -c 2000 /dev/urandom > t.bin
+          curl -s $A -T t.bin "$F/maukusalonspa.id/zz-test.mp4"
+          curl -s $A -T t.txt "$F/maukusalonspa.id/storage/video/zz-test.txt"
+          curl -s $A -T t.bin "$F/maukusalonspa.id/storage/situs/zz-test.mp4"
+          curl -s $A -T t.bin "$F/maukusalonspa.id/zz-test.webm"
+          echo "== php.ini"; curl -s $A "$F/maukusalonspa.id/php.ini"
+          echo "== home"; curl -s $A "$F/" | grep -i "htaccess\|php.ini"
+          echo "== home .htaccess"; curl -s $A "$F/.htaccess" | head -40
