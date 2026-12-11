@@ -86,6 +86,7 @@
   </div>
   <a class="btn-wa" href="{{ $site->waUrl() }}" target="_blank" rel="noopener" data-wa="bar_bawah">
     <span class="btn-wa__hand" aria-hidden="true">👋</span>
+    <span class="btn-wa__tap" aria-hidden="true"><i class="btn-wa__ripple"></i><b>👇</b></span>
     <span class="btn-wa__t">{{ $site->get('wa_button_text') }}</span>
     @if ($site->waSubtext())<span class="btn-wa__s">{{ $site->waSubtext() }}</span>@endif
   </a>

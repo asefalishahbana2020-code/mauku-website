@@ -155,8 +155,8 @@
     var r = window.scrollY / max;
     if (!waved && r >= 0.5) {
       waved = true;
-      waBtn.classList.add('is-wave');
-      setTimeout(function () { waBtn.classList.remove('is-wave'); }, 3400);
+      waBtn.classList.add('is-tap');
+      setTimeout(function () { waBtn.classList.remove('is-tap'); }, 3200);
     }
     if (!greeted && hi && r >= 0.9) {
       greeted = true;

@@ -255,6 +255,18 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid cur
 .btn-wa.is-wave{animation:waNudge 1.4s ease both}
 .btn-wa.is-wave .btn-wa__hand{animation:waHand 2.6s ease both}
 .btn-wa.is-wave::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 color-mix(in srgb,var(--wa) 60%,transparent);animation:waRing 1.6s ease-out 2}
+.btn-wa__tap{position:absolute;left:calc(50% - 22px);top:-46px;width:44px;height:44px;pointer-events:none;opacity:0}
+.btn-wa__tap b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.btn-wa__ripple{position:absolute;left:50%;top:100%;width:16px;height:16px;margin:-2px 0 0 -8px;border-radius:999px;background:rgba(255,255,255,.75);opacity:0}
+.btn-wa.is-tap .btn-wa__tap{animation:tapShow 3s ease both}
+.btn-wa.is-tap .btn-wa__tap b{animation:tapMove .75s ease-in-out .35s 3}
+.btn-wa.is-tap .btn-wa__ripple{animation:tapRipple .75s ease-out .35s 3}
+.btn-wa.is-tap{animation:tapPress .75s ease-in-out .35s 3}
+@keyframes tapShow{0%{opacity:0;transform:translateY(-14px)}10%,88%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes tapMove{0%,100%{transform:translateY(0)}45%{transform:translateY(22px) scale(.92)}60%{transform:translateY(22px) scale(.92)}}
+@keyframes tapPress{0%,40%,100%{transform:none}50%,62%{transform:scale(.96)}}
+@keyframes tapRipple{0%,45%{opacity:0;transform:translateY(22px) scale(.3)}55%{opacity:.9;transform:translateY(22px) scale(1)}100%{opacity:0;transform:translateY(22px) scale(4)}}
+@media (prefers-reduced-motion:reduce){.btn-wa.is-tap,.btn-wa.is-tap .btn-wa__tap b,.btn-wa.is-tap .btn-wa__ripple{animation:none}}
 @keyframes waNudge{0%,100%{transform:none}15%{transform:translateY(-8px) rotate(-2deg)}30%{transform:translateY(0) rotate(2deg)}45%{transform:translateY(-5px) rotate(-1.5deg)}60%{transform:rotate(1deg)}75%{transform:translateY(-2px)}}
 @keyframes waHand{0%{opacity:0;transform:scale(.3) rotate(0)}12%{opacity:1;transform:scale(1.1) rotate(0)}22%{transform:scale(1) rotate(22deg)}32%{transform:rotate(-12deg)}42%{transform:rotate(22deg)}52%{transform:rotate(-12deg)}62%{transform:rotate(16deg)}72%{transform:rotate(0)}88%{opacity:1}100%{opacity:0;transform:scale(.6)}}
 @keyframes waRing{to{box-shadow:0 0 0 18px transparent}}
