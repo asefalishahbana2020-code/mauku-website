@@ -121,10 +121,10 @@ class SiteSettings extends Page
                             TextInput::make('hero_video_url')->label('Video latar (link YouTube)')->url()->maxLength(300)
                                 ->placeholder('https://youtu.be/xxxxxxxxxxx')
                                 ->helperText('Upload video ke YouTube (boleh Unlisted), lalu tempel link-nya di sini. Diputar tanpa suara & berulang. Kosongkan untuk memakai foto.'),
-                            TextInput::make('hero_video_start')->label('Video mulai dari detik ke-')->numeric()->minValue(0)->placeholder('0')
-                                ->helperText('Contoh: 5 = mulai dari detik ke-5.'),
-                            TextInput::make('hero_video_end')->label('Video berhenti di detik ke-')->numeric()->minValue(1)->placeholder('sampai habis')
-                                ->helperText('Setelah detik ini, video kembali ke detik mulai. Kosongkan = sampai habis.'),
+                            TextInput::make('hero_video_start')->label('Mulai dari detik ke- (di video YouTube)')->numeric()->minValue(0)->placeholder('0')
+                                ->helperText('Contoh: 10 = diputar mulai detik ke-10 video YouTube-nya.'),
+                            TextInput::make('hero_video_end')->label('Berhenti di detik ke- (di video YouTube)')->numeric()->minValue(1)->placeholder('sampai habis')
+                                ->helperText('Contoh: 25 = sampai detik ke-25, lalu kembali ke detik mulai. Kosongkan = sampai video habis.'),
                         ]),
                     ]),
 
