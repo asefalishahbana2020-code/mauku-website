@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\Setting;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+
+class SiteSettings extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    protected static ?string $navigationLabel = 'Pengaturan situs';
+
+    protected static ?string $title = 'Pengaturan situs';
+
+    protected static ?int $navigationSort = 0;
+
+    protected static ?string $slug = 'pengaturan';
+
+    public ?array $data = [];
+
+    public function mount(): void
+    {
+        $values = Setting::all_();
+        $values['sections'] = self::normalizeSections($values['sections'] ?? []);
+        $this->form->fill($values);
+    }
+
+    /** Pastikan semua bagian ada (bagian baru ditambahkan di akhir). */
+    public static function normalizeSections(array $sections): array
+    {
+        $known = array_keys(config('site.sections'));
+        $out = [];
+        foreach ($sections as $s) {
+            if (in_array($s['key'] ?? null, $known, true) && ! isset($out[$s['key']])) {
+                $out[$s['key']] = ['key' => $s['key'], 'visible' => (bool) ($s['visible'] ?? true)];
+            }
+        }
+        foreach ($known as $k) {
+            $out[$k] ??= ['key' => $k, 'visible' => true];
+        }
+
+        return array_values($out);
+    }
+
+    private static function image(string $name, string $label, string $dir = 'situs'): FileUpload
+    {
+        return FileUpload::make($name)->label($label)->image()->disk('public')->directory($dir)->maxSize(8192)->imageEditor();
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->statePath('data')
+            ->components([
+                Tabs::make('Pengaturan')->persistTabInQueryString()->tabs([
+                    Tab::make('Merek & kontak')->icon(Heroicon::OutlinedBuildingStorefront)->schema([
+                        Section::make('Merek')->columns(2)->schema([
+                            TextInput::make('brand_name')->label('Nama usaha')->required()->maxLength(40),
+                            TextInput::make('tagline')->label('Tagline')->maxLength(40),
+                            TextInput::make('city')->label('Kota')->maxLength(40),
+                            self::image('logo', 'Logo')->helperText('Disarankan PNG transparan, bentuk persegi.'),
+                        ]),
+                        Section::make('Tombol WhatsApp')->description('Satu-satunya tombol WA di website, selalu terlihat di bawah layar.')->columns(2)->schema([
+                            TextInput::make('wa_number')->label('Nomor WhatsApp')->required()->tel()
+                                ->helperText('Format internasional tanpa + dan spasi, mis. 6281234567890'),
+                            TextInput::make('slots_today')->label('Slot hari ini tersisa')->maxLength(10),
+                            TextInput::make('wa_button_text')->label('Teks tombol')->required()->maxLength(40),
+                            TextInput::make('wa_button_subtext')->label('Teks kecil di tombol')->maxLength(60)->helperText('{slot} diganti jumlah slot.'),
+                            Textarea::make('wa_message')->label('Pesan otomatis saat tombol diklik')->rows(6)->columnSpanFull()
+                                ->helperText('{brand} diganti nama usaha. Baris yang diakhiri ": " akan diisi pelanggan.'),
+                        ]),
+                        Section::make('Kontak & lokasi')->columns(2)->schema([
+                            TextInput::make('phone')->label('Nomor telepon (tampil)')->maxLength(30),
+                            TextInput::make('hours')->label('Jam buka store')->maxLength(30),
+                            Textarea::make('address')->label('Alamat store')->rows(2)->columnSpanFull(),
+                            TextInput::make('landmark')->label('Patokan')->maxLength(100),
+                            TextInput::make('parking')->label('Info parkir')->maxLength(60),
+                            TextInput::make('maps_url')->label('Link Google Maps')->url()->columnSpanFull()
+                                ->helperText('Di Google Maps: Bagikan → Salin link.'),
+                            TextInput::make('maps_embed_url')->label('Link sematkan peta (embed)')->url()->columnSpanFull()
+                                ->helperText('Di Google Maps: Bagikan → Sematkan peta → salin isi src="…". Kosongkan untuk peta otomatis dari alamat.'),
+                            TextInput::make('home_care_area')->label('Area free transport home care')->maxLength(60),
+                            TextInput::make('home_care_hours')->label('Jam home care')->maxLength(30),
+                            TextInput::make('instagram')->label('Instagram (tanpa @)')->maxLength(40),
+                            TextInput::make('tiktok')->label('TikTok (tanpa @)')->maxLength(40),
+                        ]),
+                    ]),
+
+                    Tab::make('Bagian pembuka')->icon(Heroicon::OutlinedSparkles)->schema([
+                        Section::make('Bar paling atas')->columns(1)->schema([
+                            Toggle::make('topbar_enabled')->label('Tampilkan bar atas'),
+                            TextInput::make('topbar_text')->label('Teks bar atas')->maxLength(90),
+                        ]),
+                        Section::make('Bagian pembuka (hero)')->columns(2)->schema([
+                            TextInput::make('hero_badge')->label('Label kecil')->maxLength(60),
+                            TextInput::make('hero_title')->label('Judul besar')->required()->maxLength(80)
+                                ->helperText('Bungkus kata dengan *bintang* untuk huruf miring, mis. Me time, *cara Mauku*.'),
+                            Textarea::make('hero_text')->label('Teks di bawah judul')->rows(3)->maxLength(260)->columnSpanFull(),
+                            self::image('hero_image', 'Foto latar')->helperText('Foto lebar (landscape), min. 1600 px. Juga dipakai sebagai cadangan video.'),
+                            FileUpload::make('hero_video')->label('Video latar (tanpa suara)')->disk('public')->directory('video')
+                                ->acceptedFileTypes(['video/mp4', 'video/webm'])->maxSize(30720)
+                                ->helperText('MP4, maks 30 MB, 10–20 detik. Kosongkan untuk memakai foto.'),
+                        ]),
+                    ]),
+
+                    Tab::make('Teks bagian')->icon(Heroicon::OutlinedDocumentText)->schema([
+                        Section::make('Pilihan layanan (store & home care)')->columns(2)->collapsible()->schema([
+                            TextInput::make('care_eyebrow')->label('Label kecil'),
+                            TextInput::make('care_title')->label('Judul'),
+                            Textarea::make('care_text')->label('Teks')->rows(2)->columnSpanFull(),
+                            Grid::make(1)->schema([
+                                Text::make('Kartu store'),
+                                self::image('store_image', 'Foto store'),
+                                TextInput::make('store_badge')->label('Label'),
+                                TextInput::make('store_title')->label('Judul'),
+                                Textarea::make('store_text')->label('Teks')->rows(2),
+                                Repeater::make('store_points')->label('Poin')->simple(TextInput::make('point')->required())->reorderableWithDragAndDrop()->addActionLabel('Tambah poin')->maxItems(6),
+                            ]),
+                            Grid::make(1)->schema([
+                                Text::make('Kartu home care'),
+                                self::image('home_image', 'Foto home care'),
+                                TextInput::make('home_badge')->label('Label'),
+                                TextInput::make('home_title')->label('Judul'),
+                                Textarea::make('home_text')->label('Teks')->rows(2),
+                                Repeater::make('home_points')->label('Poin')->simple(TextInput::make('point')->required())->reorderableWithDragAndDrop()->addActionLabel('Tambah poin')->maxItems(6),
+                            ]),
+                        ]),
+                        Section::make('Judul bagian lain')->columns(2)->collapsible()->schema([
+                            TextInput::make('services_eyebrow')->label('Layanan: label kecil'),
+                            TextInput::make('services_title')->label('Layanan: judul'),
+                            TextInput::make('gallery_eyebrow')->label('Galeri: label kecil'),
+                            TextInput::make('gallery_title')->label('Galeri: judul'),
+                            Textarea::make('gallery_text')->label('Galeri: teks')->rows(2)->columnSpanFull(),
+                            TextInput::make('faq_title')->label('FAQ: judul'),
+                            TextInput::make('location_title')->label('Lokasi: judul'),
+                            TextInput::make('reviews_eyebrow')->label('Ulasan: label kecil'),
+                            TextInput::make('reviews_title')->label('Ulasan: judul'),
+                        ]),
+                        Section::make('Ajakan booking')->columns(2)->collapsible()->schema([
+                            TextInput::make('booking_eyebrow')->label('Label kecil'),
+                            TextInput::make('booking_title')->label('Judul'),
+                            Textarea::make('booking_text')->label('Teks')->rows(2)->columnSpanFull(),
+                            Repeater::make('booking_points')->label('Kotak info')->schema([
+                                TextInput::make('title')->label('Judul')->required(),
+                                TextInput::make('text')->label('Keterangan'),
+                            ])->columns(2)->maxItems(4)->addActionLabel('Tambah kotak')->columnSpanFull(),
+                        ]),
+                        Section::make('Rating Google & footer')->columns(2)->collapsible()->schema([
+                            TextInput::make('rating')->label('Rating Google')->placeholder('mis. 4,9')->maxLength(5),
+                            TextInput::make('review_count')->label('Jumlah ulasan')->placeholder('mis. 120+')->maxLength(10),
+                            TextInput::make('google_reviews_url')->label('Link semua ulasan Google')->url()->columnSpanFull(),
+                            Textarea::make('footer_about')->label('Teks footer')->rows(2)->columnSpanFull(),
+                        ]),
+                    ]),
+
+                    Tab::make('Tampilan')->icon(Heroicon::OutlinedSwatch)->schema([
+                        Section::make('Warna')->columns(3)->schema([
+                            ColorPicker::make('color_primary')->label('Warna utama')->required(),
+                            ColorPicker::make('color_accent')->label('Warna aksen')->required(),
+                            ColorPicker::make('color_bg')->label('Warna latar')->required(),
+                            ColorPicker::make('color_dark')->label('Warna gelap')->required(),
+                            ColorPicker::make('color_wa')->label('Warna tombol WhatsApp')->required(),
+                        ]),
+                        Section::make('Huruf')->columns(2)->schema([
+                            Select::make('font_heading')->label('Huruf judul')->options(array_combine(config('site.fonts.heading'), config('site.fonts.heading')))->required(),
+                            Select::make('font_body')->label('Huruf teks')->options(array_combine(config('site.fonts.body'), config('site.fonts.body')))->required(),
+                        ]),
+                    ]),
+
+                    Tab::make('Susunan halaman')->icon(Heroicon::OutlinedQueueList)->schema([
+                        Repeater::make('sections')->hiddenLabel()
+                            ->schema([
+                                Hidden::make('key'),
+                                Toggle::make('visible')->label('Tampilkan'),
+                            ])
+                            ->itemLabel(fn (array $state): string => config('site.sections')[$state['key'] ?? ''] ?? ($state['key'] ?? ''))
+                            ->addable(false)->deletable(false)->reorderableWithDragAndDrop()->collapsible(false)
+                            ->helperText('Seret untuk mengubah urutan. Header, footer dan tombol WhatsApp selalu tampil.'),
+                    ]),
+
+                    Tab::make('SEO')->icon(Heroicon::OutlinedMagnifyingGlass)->schema([
+                        Section::make()->schema([
+                            TextInput::make('seo_title')->label('Judul di Google')->maxLength(70)->helperText('Maks ±60 karakter.'),
+                            Textarea::make('seo_description')->label('Deskripsi di Google')->rows(3)->maxLength(170)->helperText('Maks ±155 karakter.'),
+                            self::image('og_image', 'Gambar saat link dibagikan (WhatsApp/Facebook)')->helperText('Ukuran ideal 1200 × 630 px.'),
+                            self::image('favicon', 'Ikon tab browser (favicon)')->helperText('Persegi, min. 512 × 512 px.'),
+                        ]),
+                    ]),
+
+                    Tab::make('Tracking & iklan')->icon(Heroicon::OutlinedChartPie)->schema([
+                        Section::make('Google')->description('Setiap klik tombol WhatsApp dikirim sebagai event "whatsapp_click" (GA4/GTM) dan konversi Google Ads.')->columns(2)->schema([
+                            TextInput::make('ga4_id')->label('Google Analytics 4 – Measurement ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]+$/'),
+                            TextInput::make('gtm_id')->label('Google Tag Manager – Container ID (opsional)')->placeholder('GTM-XXXXXXX')->regex('/^GTM-[A-Z0-9]+$/'),
+                            TextInput::make('gads_id')->label('Google Ads – Conversion ID')->placeholder('AW-123456789')->regex('/^AW-\d+$/'),
+                            TextInput::make('gads_label')->label('Google Ads – Conversion label (klik WA)')->placeholder('AbCdEfGhIjKlMnOp')->maxLength(60),
+                        ]),
+                        Section::make('Meta (Facebook & Instagram Ads)')->description('Pixel mengirim PageView di setiap kunjungan dan event standar "Contact" saat tombol WhatsApp diklik.')->columns(2)->schema([
+                            TextInput::make('meta_pixel_id')->label('Meta Pixel ID')->placeholder('123456789012345')->regex('/^\d{10,20}$/'),
+                            TextInput::make('meta_test_event_code')->label('Test event code (opsional)')->placeholder('TEST12345')->maxLength(20)
+                                ->helperText('Isi hanya saat menguji di Events Manager, lalu kosongkan lagi.'),
+                            TextInput::make('meta_capi_token')->label('Conversions API – access token (opsional)')->password()->revealable()->columnSpanFull()
+                                ->helperText('Jika diisi, klik WA juga dikirim dari server ke Meta (lebih akurat, tidak terblokir ad-blocker).'),
+                        ]),
+                        Section::make('Kode tambahan')->collapsed()->schema([
+                            Textarea::make('custom_head')->label('Kode tambahan di <head>')->rows(5)
+                                ->helperText('Untuk tag lain (mis. TikTok Pixel). Hanya tempel kode dari sumber resmi.'),
+                        ]),
+                    ]),
+                ]),
+            ]);
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            Form::make([EmbeddedSchema::make('form')])
+                ->id('form')
+                ->livewireSubmitHandler('save')
+                ->footer([
+                    Actions::make([
+                        Action::make('save')->label('Simpan perubahan')->submit('save')->keyBindings(['mod+s']),
+                        Action::make('view')->label('Lihat website')->color('gray')->url('/', shouldOpenInNewTab: true),
+                    ])->sticky(),
+                ]),
+        ]);
+    }
+
+    public function save(): void
+    {
+        $data = $this->form->getState();
+        $data['sections'] = self::normalizeSections($data['sections'] ?? []);
+        Setting::putMany($data);
+
+        Notification::make()->success()->title('Perubahan disimpan')->body('Website sudah diperbarui.')->send();
+    }
+}

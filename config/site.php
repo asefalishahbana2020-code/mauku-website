@@ -1,0 +1,158 @@
+<?php
+
+/*
+| Default isi website Mauku. Semua nilai ini bisa diubah dari dashboard admin
+| (menu Pengaturan Situs); nilai yang disimpan di database menimpa default ini.
+*/
+
+return [
+    'sections' => [
+        'hero' => 'Bagian pembuka',
+        'marquee' => 'Pita nama layanan',
+        'perks' => 'Keunggulan',
+        'care' => 'Pilihan layanan (store & home care)',
+        'services' => 'Layanan utama',
+        'gallery' => 'Galeri',
+        'stats' => 'Angka pencapaian',
+        'booking' => 'Ajakan booking',
+        'faq' => 'Pertanyaan umum',
+        'location' => 'Lokasi & peta',
+        'reviews' => 'Ulasan Google',
+    ],
+
+    'icons' => [
+        'truck' => 'Mobil / transport',
+        'heart' => 'Hati',
+        'home' => 'Rumah',
+        'sparkle' => 'Kilau',
+        'leaf' => 'Daun',
+        'shield' => 'Perisai (aman)',
+        'clock' => 'Jam',
+        'star' => 'Bintang',
+        'stone' => 'Batu (hot stone)',
+        'user' => 'Orang',
+    ],
+
+    'fonts' => [
+        'heading' => ['Cormorant Garamond', 'Playfair Display', 'Fraunces', 'DM Serif Display'],
+        'body' => ['Inter', 'Manrope', 'Plus Jakarta Sans', 'Poppins'],
+    ],
+
+    'defaults' => [
+        // Merek
+        'brand_name' => 'Mauku',
+        'tagline' => 'Salon & Spa',
+        'logo' => null,
+        'favicon' => null,
+        'city' => 'Bekasi',
+
+        // Bar atas
+        'topbar_enabled' => true,
+        'topbar_text' => 'Free transport area Bekasi · home care khusus wanita & anak',
+
+        // Pembuka
+        'hero_badge' => 'Home care salon & spa di Bekasi',
+        'hero_title' => 'Me time, *cara Mauku*.',
+        'hero_text' => 'Pijat, bekam dan body treatment untuk wanita dan anak, langsung di rumah Anda. Free transport area Bekasi. Tersedia juga salon & spa di store kami.',
+        'hero_image' => null,
+        'hero_video' => null,
+        'hero_video_url' => null,
+        'slots_today' => '3',
+
+        // Tombol WhatsApp
+        'wa_number' => '628xxxxxxxxxx',
+        'wa_button_text' => 'Minta Price List & Booking',
+        'wa_button_subtext' => 'via WhatsApp · Slot hari ini tersisa {slot}',
+        'wa_message' => "Halo {brand}, saya ingin minta price list dan booking.\nHome care / datang ke store: \nLayanan: \nTanggal & jam: \nUntuk (dewasa / anak / bumil): ",
+
+        // Kontak & lokasi
+        'phone' => '0812-xxxx-xxxx',
+        'address' => 'Alamat lengkap, Bekasi',
+        'landmark' => 'Patokan, mis. seberang Taman Kota',
+        'hours' => '10.00–22.00',
+        'parking' => 'Parkir mobil & motor tersedia',
+        'maps_url' => null,
+        'maps_embed_url' => null,
+        'instagram' => 'akun_instagram',
+        'tiktok' => 'akun_tiktok',
+        'home_care_area' => 'Bekasi',
+        'home_care_hours' => '08.00–21.00',
+
+        // Pilihan layanan
+        'care_eyebrow' => 'Pilihan layanan',
+        'care_title' => 'Terapis datang ke rumah, atau Anda datang ke store',
+        'care_text' => 'Home care khusus wanita dan anak dengan free transport area Bekasi. Salon dan spa juga tersedia di store kami.',
+        'store_image' => null,
+        'store_badge' => 'Spa & salon',
+        'store_title' => 'Datang ke store kami',
+        'store_text' => 'Ruang spa yang tenang, dilengkapi layanan salon.',
+        'store_points' => ['Pijat, refleksi, facial, lulur dan rendam bunga', 'Ruang privat yang bersih dan nyaman', 'Pelengkap salon: creambath, hair spa, potong', 'Parkir mobil & motor tersedia'],
+        'home_image' => null,
+        'home_badge' => 'Home care',
+        'home_title' => 'Home care, terapis ke rumah Anda',
+        'home_text' => 'Pijat, bekam, lulur dan totok wajah langsung di rumah Anda.',
+        'home_points' => ['Free transport area Bekasi', 'Khusus wanita dan anak, termasuk ibu hamil', 'Peralatan lengkap: hot stone, infrared dan bekam', 'Layanan salon hanya tersedia di store'],
+
+        // Judul bagian
+        'services_eyebrow' => 'Layanan utama',
+        'services_title' => 'Pilih layanan Anda',
+        'gallery_eyebrow' => 'Galeri',
+        'gallery_title' => 'Suasana kami',
+        'gallery_text' => 'Ruang yang tenang, bersih dan privat, disiapkan untuk setiap tamu.',
+        'booking_eyebrow' => 'Booking via WhatsApp',
+        'booking_title' => 'Amankan jadwal Anda hari ini',
+        'booking_text' => 'Slot akhir pekan cepat penuh. Cukup chat admin kami, jadwal langsung dikonfirmasi.',
+        'booking_points' => [
+            ['title' => 'Tanpa biaya booking', 'text' => 'Bayar setelah treatment'],
+            ['title' => 'Gratis reschedule', 'text' => 'Hingga H-1'],
+        ],
+        'faq_title' => 'Pertanyaan umum',
+        'location_eyebrow' => 'Lokasi',
+        'location_title' => 'Kunjungi kami',
+        'reviews_eyebrow' => 'Ulasan Google',
+        'reviews_title' => 'Kata pelanggan kami',
+        'rating' => '4,9',
+        'review_count' => '500+',
+        'google_reviews_url' => null,
+        'footer_about' => 'Me time, cara Mauku. Home care pijat, bekam dan body treatment untuk wanita dan anak di Bekasi, plus salon & spa di store.',
+
+        // Tampilan
+        'color_primary' => '#535E33',
+        'color_accent' => '#A8823F',
+        'color_bg' => '#F6F1E7',
+        'color_dark' => '#262B1C',
+        'color_wa' => '#25D366',
+        'font_heading' => 'Cormorant Garamond',
+        'font_body' => 'Inter',
+
+        // Susunan halaman
+        'sections' => [
+            ['key' => 'hero', 'visible' => true],
+            ['key' => 'marquee', 'visible' => true],
+            ['key' => 'perks', 'visible' => true],
+            ['key' => 'care', 'visible' => true],
+            ['key' => 'services', 'visible' => true],
+            ['key' => 'gallery', 'visible' => true],
+            ['key' => 'stats', 'visible' => true],
+            ['key' => 'booking', 'visible' => true],
+            ['key' => 'faq', 'visible' => true],
+            ['key' => 'location', 'visible' => true],
+            ['key' => 'reviews', 'visible' => true],
+        ],
+
+        // SEO
+        'seo_title' => 'Mauku Salon & Spa Bekasi · Home Care Pijat, Bekam & Spa',
+        'seo_description' => 'Home care pijat, bekam, pijat ibu hamil dan kids massage di Bekasi. Free transport area Bekasi, khusus wanita & anak. Booking mudah via WhatsApp.',
+        'og_image' => null,
+
+        // Tracking & iklan
+        'ga4_id' => null,
+        'gads_id' => null,
+        'gads_label' => null,
+        'gtm_id' => null,
+        'meta_pixel_id' => null,
+        'meta_capi_token' => null,
+        'meta_test_event_code' => null,
+        'custom_head' => null,
+    ],
+];
