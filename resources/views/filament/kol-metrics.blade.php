@@ -1,0 +1,27 @@
+<div style="font-size:14px;line-height:1.65">
+<style>.kg h4{font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:600;margin:14px 0 4px}.kg h4:first-child{margin-top:0}.kg ul{list-style:disc;padding-left:20px;margin:0}.kg li{margin:3px 0}.kg small{opacity:.65}.kg b{color:#535E33}.dark .kg b{color:#C9D3A8}</style>
+<div class="kg">
+<h4>1. Sebelum deal (seleksi): minta screenshot Insights</h4>
+<ul>
+<li><b>Followers</b></li>
+<li><b>Engagement rate</b> ≥ {{ \App\Models\Kol::MIN_ER }}%: (like + komentar + share + simpan) ÷ followers × 100</li>
+<li><b>% penonton dari kota cabang</b> (mis. Bekasi) ≥ {{ \App\Models\Kol::MIN_LOCAL }}%</li>
+<li><b>% penonton wanita</b> ≥ {{ \App\Models\Kol::MIN_FEMALE }}%</li>
+<li><b>Rata-rata views</b> 5 posting terakhir</li>
+</ul>
+<h4>2. Setelah posting: isi di menu Posting KOL</h4>
+<ul>
+<li><b>Biaya</b>: fee + nilai treatment gratis</li>
+<li><b>Views H+3</b> dan <b>views H+7</b>, <b>reach</b></li>
+<li><b>Likes, komentar, share, simpan</b>, dan <b>klik link/stiker</b></li>
+<li><b>Pelanggan yang menyebut nama KOL</b> saat chat WA langsung</li>
+</ul>
+<h4>3. Dihitung otomatis oleh website</h4>
+<ul>
+<li><b>Kunjungan, chat WA, booking, nilai Rp</b> dari link khusus <code>/k/nama</code> (7 hari sejak posting)</li>
+<li><b>Biaya per 1.000 views (CPM)</b>, <b>biaya per chat</b>, <b>biaya per booking</b></li>
+<li><b>ROAS</b> = nilai booking ÷ biaya. Di atas 1× berarti balik modal, di atas 3× sangat untung</li>
+<li><b>Kenaikan chat web</b>: chat WA 7 hari sesudah posting dibanding 7 hari sebelumnya. Ini menangkap orang yang tidak klik link tapi langsung mencari Mauku.</li>
+</ul>
+<p style="margin-top:12px"><small>Tips: minta KOL menulis "sebut nama saya saat chat Mauku" agar pelanggan yang tidak klik link tetap terlacak. Tandai booking di Leads WhatsApp seperti biasa.</small></p>
+</div></div>

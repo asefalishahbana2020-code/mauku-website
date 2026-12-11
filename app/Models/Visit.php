@@ -97,6 +97,7 @@ class Visit extends Model
 
     public const CHANNELS = [
         'google-ads' => 'Google Ads',
+        'kol' => 'KOL / media lokal',
         'meta-ads' => 'Meta Ads (FB/IG)',
         'tiktok-ads' => 'TikTok Ads',
         'google' => 'Google (organik)',
@@ -123,6 +124,7 @@ class Visit extends Model
         if (! empty($p['gclid']) || ($paid && str_contains($src, 'google'))) return 'google-ads';
         if (! empty($p['ttclid']) || ($paid && str_contains($src, 'tiktok'))) return 'tiktok-ads';
         if (! empty($p['fbclid']) && $paid || ($paid && preg_match('/facebook|fb|instagram|ig|meta/', $src))) return 'meta-ads';
+        if ($src === 'kol') return 'kol';
         // Link bio / postingan organik (mis. /ig, /tiktok) memakai UTM non-berbayar
         if (preg_match('/^(instagram|ig)$/', $src)) return 'instagram';
         if ($src === 'tiktok') return 'tiktok';

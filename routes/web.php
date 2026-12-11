@@ -36,3 +36,11 @@ foreach ([
         array_filter(request()->only(['utm_content'])),
     )), 302)->header('Cache-Control', 'no-store'))->name('go.'.$path);
 }
+
+// Link khusus KOL / media lokal: maukusalonspa.id/k/nama → kunjungan tercatat atas nama KOL itu
+Route::get('/k/{slug}', function (string $slug) {
+    $kol = \App\Models\Kol::query()->where('slug', strtolower($slug))->first();
+    $q = $kol ? ['utm_source' => 'kol', 'utm_medium' => $kol->platform, 'utm_campaign' => $kol->slug, 'utm_content' => \Illuminate\Support\Str::slug($kol->branch)] : [];
+
+    return redirect('/'.($q ? '?'.http_build_query($q) : ''), 302)->header('Cache-Control', 'no-store');
+})->where('slug', '[A-Za-z0-9-]{1,40}')->middleware('throttle:120,1')->name('go.kol');

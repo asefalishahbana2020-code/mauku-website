@@ -103,7 +103,7 @@ Maksimal 3 poin, masing-masing dengan angka.
 ## Yang perlu diperbaiki
 Maksimal 3 poin, masing-masing dengan angka dan kemungkinan penyebab.
 ## Rekomendasi minggu ini
-3–5 tindakan konkret, urut dari paling berdampak. Contoh jenis tindakan: pindahkan budget antar kampanye/sumber, matikan atau perbaiki iklan/materi yang boros, ubah jadwal iklan sesuai jam ramai chat, fokuskan target lokasi, perbaiki bagian halaman yang jarang dilihat, blokir IP mencurigakan, tindak lanjuti chat yang belum booking.
+3–5 tindakan konkret, urut dari paling berdampak. Contoh jenis tindakan: pindahkan budget antar kampanye/sumber, matikan atau perbaiki iklan/materi yang boros, ubah jadwal iklan sesuai jam ramai chat, fokuskan target lokasi, perbaiki bagian halaman yang jarang dilihat, blokir IP mencurigakan, tindak lanjuti chat yang belum booking, lanjutkan KOL yang balik modal dan hentikan yang tidak (jika ada data KOL).
 ## Catatan data
 1–2 kalimat tentang keterbatasan data (mis. sampel kecil, booking belum ditandai, nama kampanye "(tanpa nama)" karena UTM belum dipasang).
 
@@ -114,16 +114,21 @@ TXT;
     /** Panggil penyedia AI yang dipilih. */
     private static function ask(string $system, string $data): string
     {
+        return self::complete($system, "Data periode ini (JSON):\n".$data);
+    }
+
+    /** Kirim satu permintaan teks ke penyedia AI yang dipilih di pengaturan. */
+    public static function complete(string $system, string $user, float $temperature = 0.4): string
+    {
         $key = (string) Setting::get('ai_api_key');
         $model = self::model();
-        $user = "Data periode ini (JSON):\n".$data;
 
         if (self::provider() === 'gemini') {
             $res = Http::timeout(120)->withHeaders(['x-goog-api-key' => $key])
                 ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent', [
                     'systemInstruction' => ['parts' => [['text' => $system]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => $user]]]],
-                    'generationConfig' => ['temperature' => 0.4, 'maxOutputTokens' => 4096],
+                    'generationConfig' => ['temperature' => $temperature, 'maxOutputTokens' => 4096],
                 ]);
             if (! $res->successful()) {
                 throw new RuntimeException('Gemini menolak ('.$res->status().'): '.mb_substr((string) $res->json('error.message', $res->body()), 0, 300));
@@ -133,7 +138,7 @@ TXT;
             $res = Http::timeout(120)->withToken($key)->post('https://api.deepseek.com/chat/completions', [
                 'model' => $model,
                 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]],
-                'temperature' => 0.4,
+                'temperature' => $temperature,
                 'max_tokens' => 2500,
             ]);
             if (! $res->successful()) {
@@ -206,6 +211,7 @@ TXT;
             'bagian_halaman_dilihat_kunjungan' => $sections,
             'chat_belum_ditandai_booking' => $open,
             'jumlah_ip_mencurigakan' => $suspicious,
+            'posting_kol_periode_ini' => rescue(fn () => KolStats::summary($from, $to), [], false),
         ];
     }
 }

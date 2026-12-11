@@ -253,6 +253,8 @@ class SiteSettings extends Page
                             TextInput::make('ai_api_key')->label('API key')->password()->revealable()->columnSpanFull()
                                 ->helperText('DeepSeek: platform.deepseek.com › API keys. Gemini: aistudio.google.com › Get API key. Jangan kirim key ke chat siapa pun.'),
                             Toggle::make('ai_weekly')->label('Buat laporan otomatis setiap Senin pagi')->default(true),
+                            TextInput::make('ai_gemini_key')->label('Token Gemini untuk "Cari KOL AI" (opsional)')->password()->revealable()->columnSpanFull()
+                                ->helperText('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini (token yang sama dipakai).'),
                         ]),
                         Section::make('Kode tambahan')->collapsed()->schema([
                             Textarea::make('custom_head')->label('Kode tambahan di <head>')->rows(5)

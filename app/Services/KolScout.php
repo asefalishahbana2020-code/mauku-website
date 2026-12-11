@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Kol;
+use App\Models\Setting;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Cari KOL & media lokal memakai Gemini + Google Search (grounding),
+ * supaya akun yang muncul benar-benar ada dan bersumber.
+ */
+class KolScout
+{
+    public static function key(): ?string
+    {
+        $own = trim((string) Setting::get('ai_gemini_key'));
+        if ($own !== '') {
+            return $own;
+        }
+
+        return AiAnalyst::provider() === 'gemini' && filled(Setting::get('ai_api_key')) ? (string) Setting::get('ai_api_key') : null;
+    }
+
+    public static function enabled(): bool
+    {
+        return self::key() !== null;
+    }
+
+    public static function model(): string
+    {
+        $m = AiAnalyst::provider() === 'gemini' ? trim((string) Setting::get('ai_model')) : '';
+
+        return $m !== '' && str_starts_with($m, 'gemini') ? $m : 'gemini-2.5-flash';
+    }
+
+    /**
+     * @param  array<string>  $kinds
+     * @return array{added:int, skipped:int, sources:int}
+     */
+    public static function search(string $branch, array $kinds, string $area = '', int $count = 8, string $extra = ''): array
+    {
+        $key = self::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan situs › Tracking & iklan.');
+        @set_time_limit(180);
+
+        $kindLabels = collect($kinds)->map(fn ($k) => Kol::KINDS[$k] ?? $k)->implode(', ');
+        $known = Kol::query()->where('branch', $branch)->get(['name', 'handle'])
+            ->map(fn ($k) => $k->handle ?: $k->name)->filter()->take(80)->implode(', ');
+        $place = trim($area) !== '' ? trim($area).', '.$branch : $branch;
+
+        $prompt = <<<P
+Kamu peneliti pemasaran untuk Mauku Salon & Spa cabang {$branch} (spa & pijat khusus wanita dan anak, bisa datang ke store atau dipanggil ke rumah/home care, transport gratis se-{$branch}).
+Cari dengan Google Search: {$count} KOL/kreator atau media yang BERDOMISILI dan audiensnya di {$place}, tipe: {$kindLabels}.
+Utamakan kreator kecil–menengah (5 ribu–100 ribu pengikut), audiens wanita, aktif 6 bulan terakhir. Untuk media: portal berita lokal, akun info kota, grup komunitas perumahan.
+{$extra}
+ATURAN KERAS:
+- Hanya akun/media yang benar-benar muncul di hasil pencarian. Jangan mengarang nama, handle, atau angka.
+- Jika jumlah pengikut tidak ditemukan, isi null.
+- Jangan masukkan yang sudah ada di daftar ini: {$known}
+Jawab HANYA dengan blok ```json berisi array objek:
+{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "reason": "1 kalimat kenapa cocok untuk Mauku", "source_url": "link sumber temuan"}
+P;
+
+        $res = Http::timeout(150)->withHeaders(['x-goog-api-key' => $key])
+            ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(self::model()).':generateContent', [
+                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                'tools' => [['google_search' => new \stdClass]],
+                'generationConfig' => ['temperature' => 0.2],
+            ]);
+        if (! $res->successful()) {
+            throw new RuntimeException('Gemini menolak ('.$res->status().'): '.mb_substr((string) $res->json('error.message', $res->body()), 0, 300));
+        }
+        $text = collect($res->json('candidates.0.content.parts', []))->pluck('text')->implode('');
+        $sources = collect($res->json('candidates.0.groundingMetadata.groundingChunks', []))->pluck('web.uri')->filter()->values();
+
+        $items = self::parse($text);
+        if (! $items) {
+            throw new RuntimeException('AI belum menemukan hasil yang bisa dipakai. Coba ubah area atau tipe, lalu cari lagi.');
+        }
+
+        $added = $skipped = 0;
+        foreach (array_slice($items, 0, 25) as $it) {
+            $name = trim((string) ($it['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $handle = self::cleanHandle($it['handle'] ?? null);
+            $url = self::cleanUrl($it['url'] ?? null);
+            $dupe = Kol::query()->where('branch', $branch)->where(function ($q) use ($name, $handle, $url) {
+                $q->whereRaw('LOWER(name) = ?', [mb_strtolower($name)]);
+                if ($handle) {
+                    $q->orWhereRaw('LOWER(handle) = ?', [mb_strtolower($handle)]);
+                }
+                if ($url) {
+                    $q->orWhere('url', $url);
+                }
+            })->exists();
+            if ($dupe) {
+                $skipped++;
+
+                continue;
+            }
+            $platform = array_key_exists($it['platform'] ?? '', Kol::PLATFORMS) ? $it['platform'] : 'instagram';
+            $kind = array_key_exists($it['kind'] ?? '', Kol::KINDS) ? $it['kind'] : ($kinds[0] ?? 'lifestyle');
+            Kol::create([
+                'branch' => $branch,
+                'name' => Str::limit($name, 115, ''),
+                'handle' => $handle,
+                'platform' => $platform,
+                'kind' => $kind,
+                'url' => $url,
+                'followers' => is_numeric($it['followers'] ?? null) ? (int) $it['followers'] : null,
+                'status' => 'kandidat',
+                'ai_found' => true,
+                'ai_reason' => Str::limit(trim((string) ($it['reason'] ?? '')), 500, ''),
+                'source_url' => self::cleanUrl($it['source_url'] ?? null) ?? $sources->first(),
+            ]);
+            $added++;
+        }
+
+        return ['added' => $added, 'skipped' => $skipped, 'sources' => $sources->count()];
+    }
+
+    public static function parse(string $text): array
+    {
+        if (preg_match('/```(?:json)?\s*(\[.*?\])\s*```/s', $text, $m)) {
+            $json = $m[1];
+        } elseif (preg_match('/\[\s*\{.*\}\s*\]/s', $text, $m)) {
+            $json = $m[0];
+        } else {
+            return [];
+        }
+        $data = json_decode($json, true);
+
+        return is_array($data) ? array_values(array_filter($data, 'is_array')) : [];
+    }
+
+    private static function cleanHandle($h): ?string
+    {
+        $h = trim((string) $h);
+        if ($h === '' || strtolower($h) === 'null') {
+            return null;
+        }
+
+        return Str::limit(str_starts_with($h, '@') ? $h : '@'.$h, 115, '');
+    }
+
+    private static function cleanUrl($u): ?string
+    {
+        $u = trim((string) $u);
+
+        return preg_match('#^https?://#i', $u) ? Str::limit($u, 295, '') : null;
+    }
+
+    /** Draft pesan ajakan kerja sama (pakai penyedia AI utama). */
+    public static function outreach(Kol $k): string
+    {
+        $system = 'Kamu admin pemasaran Mauku Salon & Spa. Tulis pesan DM/WA ajakan kerja sama yang sopan, hangat, singkat (maks 130 kata), bahasa Indonesia santai-sopan. '
+            .'Isi wajib: perkenalan Mauku (spa & pijat khusus wanita dan anak, store dan home care, transport gratis se-'.$k->branch.'); ajakan mencoba treatment gratis lalu membuat konten; fee bisa dibicarakan; '
+            .'minta screenshot Insights (jumlah pengikut, engagement, % penonton '.$k->branch.', % wanita, rata-rata views); sebut aturan konten singkat: terapis tidak tampil (cukup tangan), tidak menyebut harga, pakai label kolaborasi/paid partnership, dan pakai link khusus. '
+            .'Jangan menjanjikan angka atau harga. Jangan pakai emoji berlebihan (maks 2). Tanpa tanda kurung siku.';
+        $user = 'Untuk: '.$k->name.($k->handle ? ' ('.$k->handle.')' : '').', platform '.(Kol::PLATFORMS[$k->platform] ?? $k->platform).', tipe '.(Kol::KINDS[$k->kind] ?? $k->kind)
+            .'. Link khusus mereka: '.$k->link().($k->platform === 'media' ? '. Ini media berita: tawarkan liputan/advertorial, bukan endorse.' : '');
+
+        return AiAnalyst::complete($system, $user, 0.6);
+    }
+}

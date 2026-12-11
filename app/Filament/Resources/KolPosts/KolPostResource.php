@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Filament\Resources\KolPosts;
+
+use App\Filament\Resources\KolPosts\Pages\ManageKolPosts;
+use App\Filament\Resources\Kols\KolResource;
+use App\Models\KolPost;
+use App\Services\KolStats;
+use BackedEnum;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+class KolPostResource extends Resource
+{
+    protected static ?string $model = KolPost::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFilm;
+
+    protected static ?string $modelLabel = 'posting KOL';
+
+    protected static ?string $pluralModelLabel = 'Posting KOL';
+
+    protected static ?string $navigationLabel = 'Posting KOL';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media';
+
+    protected static ?string $slug = 'kol-posting';
+
+    protected static ?int $navigationSort = 2;
+
+    private static array $memo = [];
+
+    private static function m(KolPost $p): array
+    {
+        return self::$memo[$p->id] ??= KolStats::post($p);
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        try {
+            $n = KolPost::query()->where('posted_at', '<=', now()->subDays(3))->where('posted_at', '>=', now()->subDays(45))->get()
+                ->filter(fn (KolPost $p) => $p->missingMetrics())->count();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Posting yang metrik wajibnya belum diisi';
+    }
+
+    private static function rp(?int $v): string
+    {
+        return $v === null ? '–' : 'Rp '.number_format($v, 0, ',', '.');
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        $n = fn (string $name, string $label) => TextInput::make($name)->label($label)->numeric()->minValue(0);
+
+        return $schema->columns(2)->components([
+            Select::make('kol_id')->label('KOL / media')->relationship('kol', 'name')->searchable()->preload()->required(),
+            DateTimePicker::make('posted_at')->label('Waktu posting')->seconds(false)->required(),
+            Select::make('format')->label('Format')->options(KolPost::FORMATS)->default('reel')->required(),
+            TextInput::make('post_url')->label('Link posting')->url()->maxLength(295),
+            TextInput::make('cost')->label('Fee dibayar (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0)->required(),
+            TextInput::make('barter_value')->label('Nilai treatment gratis (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0),
+            Section::make('Metrik wajib dari Insights KOL')->columnSpanFull()->columns(4)
+                ->description('Minta screenshot Insights ke KOL pada hari ke-3 (H+3) dan hari ke-7 (H+7) setelah posting.')
+                ->schema([
+                    $n('views_d3', 'Views H+3'), $n('views_d7', 'Views H+7'), $n('reach', 'Reach (akun dijangkau)'), $n('link_clicks', 'Klik link / stiker'),
+                    $n('likes', 'Likes'), $n('comments', 'Komentar'), $n('shares', 'Share'), $n('saves', 'Simpan'),
+                ]),
+            Section::make('Pelanggan yang menyebut nama KOL')->columnSpanFull()->columns(3)
+                ->description('Untuk pelanggan yang chat WA langsung tanpa lewat link (mis. "tahu dari kak Rina"). Yang lewat link sudah terhitung otomatis.')
+                ->schema([
+                    $n('mention_chats', 'Chat')->default(0), $n('mention_bookings', 'Booking')->default(0),
+                    TextInput::make('mention_value')->label('Nilai booking (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0),
+                ]),
+            Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('kol'))
+            ->defaultSort('posted_at', 'desc')
+            ->columns([
+                TextColumn::make('kol.name')->label('KOL')->weight('bold')->searchable()
+                    ->description(fn (KolPost $r) => (KolPost::FORMATS[$r->format] ?? $r->format).' · '.$r->kol?->branch)
+                    ->url(fn (KolPost $r) => $r->post_url ?: null, true),
+                TextColumn::make('posted_at')->label('Posting')->dateTime('d M Y')->sortable()
+                    ->description(fn (KolPost $r) => 'Hari ke-'.max(0, (int) $r->posted_at->diffInDays(now()))),
+                TextColumn::make('views_d7')->label('Views')->state(fn (KolPost $r) => $r->views() === null ? '–' : number_format($r->views(), 0, ',', '.'))
+                    ->description(fn (KolPost $r) => ($e = self::m($r)['er']) !== null ? 'ER '.$e.'%' : null),
+                TextColumn::make('link')->label('Dari link')->state(fn (KolPost $r) => self::m($r)['link_visits'].' kunjungan')
+                    ->description(fn (KolPost $r) => ($c = self::m($r)['ctr']) !== null ? 'CTR '.$c.'%' : null),
+                TextColumn::make('chats')->label('Chat · Booking')->state(fn (KolPost $r) => self::m($r)['chats'].' · '.self::m($r)['bookings'])
+                    ->description(fn (KolPost $r) => self::rp(self::m($r)['value'])),
+                TextColumn::make('cost')->label('Biaya')->state(fn (KolPost $r) => self::rp($r->totalCost()))
+                    ->description(fn (KolPost $r) => ($c = self::m($r)['cost_per_booking']) !== null ? self::rp($c).'/booking' : null),
+                TextColumn::make('roas')->label('Hasil')->badge()
+                    ->state(fn (KolPost $r) => self::m($r)['verdict'][0])
+                    ->color(fn (KolPost $r) => match (self::m($r)['verdict'][1]) { 'up' => 'success', 'down' => 'danger', default => 'gray' })
+                    ->description(fn (KolPost $r) => (($x = self::m($r)['roas']) !== null ? 'ROAS '.$x.'×' : '')
+                        .(($l = self::m($r)['lift']) !== null ? ' · chat web '.($l >= 0 ? '+' : '').$l.'%' : '')),
+                TextColumn::make('missing')->label('Metrik wajib')->badge()
+                    ->state(fn (KolPost $r) => $r->missingMetrics() ? 'Belum: '.implode(', ', array_slice($r->missingMetrics(), 0, 3)).(count($r->missingMetrics()) > 3 ? ' …' : '') : 'Lengkap')
+                    ->color(fn (KolPost $r) => $r->missingMetrics() ? 'warning' : 'success'),
+            ])
+            ->filters([
+                SelectFilter::make('kol_id')->label('KOL')->relationship('kol', 'name')->searchable()->preload(),
+                SelectFilter::make('branch')->label('Cabang')->options(fn () => array_combine(KolResource::branches(), KolResource::branches()))
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('kol', fn ($k) => $k->where('branch', $data['value'])) : $query),
+                SelectFilter::make('format')->label('Format')->options(KolPost::FORMATS),
+            ])
+            ->recordActions([EditAction::make()->label('Isi metrik'), DeleteAction::make()])
+            ->emptyStateHeading('Belum ada posting KOL')
+            ->emptyStateDescription('Catat posting dari menu KOL & media (tombol "Catat posting").');
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ManageKolPosts::route('/')];
+    }
+}
