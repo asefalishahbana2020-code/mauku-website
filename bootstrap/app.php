@@ -20,8 +20,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         );
     })->create();
 
-// Di shared hosting (cPanel), file publik ada di ../public_html, bukan di folder public/.
-if (! is_dir(__DIR__.'/../public') && is_dir(__DIR__.'/../../public_html')) {
+// Di shared hosting (cPanel), folder publik bukan mauku/public. Installer menulis lokasinya ke file .public_path.
+if (is_file($publicPathFile = __DIR__.'/../.public_path') && is_dir($publicPath = trim(file_get_contents($publicPathFile)))) {
+    $app->usePublicPath($publicPath);
+} elseif (! is_dir(__DIR__.'/../public') && is_dir(__DIR__.'/../../public_html')) {
     $app->usePublicPath(realpath(__DIR__.'/../../public_html'));
 }
 

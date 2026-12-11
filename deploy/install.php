@@ -4,7 +4,7 @@
  * Buka: https://domainanda/install.php?key=KUNCI  — file ini menghapus dirinya sendiri setelah berhasil.
  */
 const INSTALL_KEY = '__INSTALL_KEY__';
-const APP_DIR = __DIR__.'/../mauku';
+define('APP_DIR', is_file(__DIR__.'/../mauku/artisan') ? __DIR__.'/../mauku' : __DIR__.'/../../mauku');
 
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
@@ -22,6 +22,7 @@ $h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES);
 $checks = [
     'PHP 8.3 atau lebih baru (sekarang '.PHP_VERSION.')' => version_compare(PHP_VERSION, '8.3.0', '>='),
     'Folder aplikasi "mauku" ditemukan' => is_file(APP_DIR.'/artisan'),
+    'Folder "mauku" tidak berada di dalam folder publik' => ! str_starts_with(realpath(APP_DIR) ?: '', realpath(__DIR__).DIRECTORY_SEPARATOR),
     'Folder mauku/storage bisa ditulis' => is_writable(APP_DIR.'/storage'),
     'Folder mauku/bootstrap/cache bisa ditulis' => is_writable(APP_DIR.'/bootstrap/cache'),
 ];
@@ -92,6 +93,7 @@ if ($ok && $_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $log[] = 'Folder foto tersambung.';
 
+        file_put_contents(APP_DIR.'/.public_path', __DIR__);
         file_put_contents(APP_DIR.'/storage/installed', date('c'));
         @unlink(__FILE__);
         $done = true;

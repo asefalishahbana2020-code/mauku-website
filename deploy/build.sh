@@ -4,6 +4,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/mauku-deploy.zip}"
+PUB="${PUBLIC_DIR:-public_html}"   # folder publik domain, mis. PUBLIC_DIR=mauku.id untuk addon domain
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 git -C "$ROOT" archive HEAD | tar -x -C "$TMP" && mv "$TMP" "$TMP.x" && mkdir -p "$TMP" && mv "$TMP.x" "$TMP/mauku"
@@ -16,15 +17,15 @@ rm -rf tests deploy .github .env database/*.sqlite* AGENTS.md CLAUDE.md
 mkdir -p storage/app/public storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache
 
 # public/ dipindah ke public_html/, index.php diarahkan ke ../mauku
-mv public "$TMP/public_html"
-cat > "$TMP/public_html/index.php" <<'PHP'
+mv public "$TMP/$PUB"
+cat > "$TMP/$PUB/index.php" <<'PHP'
 <?php
 
 use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
-$base = __DIR__.'/../mauku';
+$base = is_file(__DIR__.'/../mauku/artisan') ? __DIR__.'/../mauku' : __DIR__.'/../../mauku';
 
 if (file_exists($maintenance = $base.'/storage/framework/maintenance.php')) {
     require $maintenance;
@@ -37,8 +38,8 @@ $app->usePublicPath(__DIR__);
 $app->handleRequest(Request::capture());
 PHP
 KEY="$(openssl rand -hex 12)"
-sed "s/__INSTALL_KEY__/$KEY/" "$ROOT/deploy/install.php" > "$TMP/public_html/install.php"
+sed "s/__INSTALL_KEY__/$KEY/" "$ROOT/deploy/install.php" > "$TMP/$PUB/install.php"
 
-rm -f "$OUT"; (cd "$TMP" && zip -qr -X "$OUT" mauku public_html)
+rm -f "$OUT"; (cd "$TMP" && zip -qr -X "$OUT" mauku "$PUB")
 echo "ZIP: $OUT ($(du -h "$OUT" | cut -f1))"
 echo "Kunci instalasi: $KEY  →  https://DOMAIN/install.php?key=$KEY"
