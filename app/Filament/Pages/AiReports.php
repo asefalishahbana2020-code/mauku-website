@@ -18,9 +18,11 @@ class AiReports extends Page
 
     protected static ?string $navigationLabel = 'Laporan AI';
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Iklan & Leads';
+
     protected static ?string $title = 'Laporan analis AI';
 
-    protected static ?int $navigationSort = -1;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'laporan-ai';
 

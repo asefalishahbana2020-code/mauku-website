@@ -32,6 +32,8 @@ class FaqResource extends Resource
 
     protected static ?string $navigationLabel = 'FAQ';
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Website';
+
     protected static ?int $navigationSort = 6;
 
     public static function form(Schema $schema): Schema

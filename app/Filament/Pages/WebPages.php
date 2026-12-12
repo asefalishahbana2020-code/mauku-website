@@ -21,11 +21,13 @@ class WebPages extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?string $navigationLabel = 'Website & SEO';
+    protected static ?string $navigationLabel = 'Halaman & SEO';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Website';
 
     protected static ?string $title = 'Website & SEO';
 
-    protected static ?int $navigationSort = 0;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'halaman-website';
 

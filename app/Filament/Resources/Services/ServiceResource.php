@@ -32,7 +32,9 @@ class ServiceResource extends Resource
 
     protected static ?string $navigationLabel = 'Layanan utama';
 
-    protected static ?int $navigationSort = 1;
+    protected static string|\UnitEnum|null $navigationGroup = 'Website';
+
+    protected static ?int $navigationSort = 2;
 
     public static function form(Schema $schema): Schema
     {

@@ -29,9 +29,11 @@ class LeadResource extends Resource
 
     protected static ?string $navigationLabel = 'Leads WhatsApp';
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Iklan & Leads';
+
     protected static ?string $slug = 'leads';
 
-    protected static ?int $navigationSort = 0;
+    protected static ?int $navigationSort = 2;
 
     public static function getEloquentQuery(): Builder
     {

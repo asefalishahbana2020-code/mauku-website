@@ -32,9 +32,11 @@ class SiteSettings extends Page
 
     protected static ?string $navigationLabel = 'Pengaturan situs';
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
+
     protected static ?string $title = 'Pengaturan situs';
 
-    protected static ?int $navigationSort = 0;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'pengaturan';
 
@@ -220,7 +222,7 @@ class SiteSettings extends Page
                             Textarea::make('seo_description')->label('Deskripsi di Google')->rows(3)->maxLength(170)->helperText('Maks ±155 karakter.'),
                             TextInput::make('gsc_verification')->label('Kode verifikasi Google (Search Console)')->maxLength(300)
                                 ->placeholder('<meta name="google-site-verification" content="..." />')
-                                ->helperText('Tempel tag HTML dari Google Search Console (boleh seluruh tag atau kodenya saja). Lihat menu Website & SEO untuk langkahnya.')
+                                ->helperText('Tempel tag HTML dari Google Search Console (boleh seluruh tag atau kodenya saja). Lihat menu Website → Halaman & SEO untuk langkahnya.')
                                 ->dehydrateStateUsing(fn ($state) => filled($state) ? (preg_match('/content=["\']([^"\']+)["\']/', $state, $m) ? $m[1] : preg_replace('/[^A-Za-z0-9_\-]/', '', $state)) : null),
                             self::image('og_image', 'Gambar saat link dibagikan (WhatsApp/Facebook)')->helperText('Ukuran ideal 1200 × 630 px.'),
                             self::image('favicon', 'Ikon tab browser (favicon)')->helperText('Persegi, min. 512 × 512 px.'),

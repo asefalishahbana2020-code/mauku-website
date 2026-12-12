@@ -14,11 +14,11 @@ class ListSeoPages extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Halaman khusus per area untuk merebut kata kunci lokal di Google. Ringkasan semua halaman & datanya ada di menu Website & SEO.';
+        return 'Halaman khusus per area untuk merebut kata kunci lokal di Google. Ringkasan semua halaman & datanya ada di menu Website → Halaman & SEO.';
     }
 
     protected function getHeaderActions(): array
     {
-        return [Action::make('back')->label('Ke Website & SEO')->color('gray')->url(WebPages::getUrl()), CreateSeoPageAction::make()];
+        return [Action::make('back')->label('Ke Halaman & SEO')->color('gray')->url(WebPages::getUrl()), CreateSeoPageAction::make()];
     }
 }

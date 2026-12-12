@@ -10,6 +10,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
@@ -62,7 +63,14 @@ class AdminPanelProvider extends PanelProvider
                 NavigationItem::make('Lihat website')
                     ->url('/', shouldOpenInNewTab: true)
                     ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->group('Website')
                     ->sort(99),
+            ])
+            ->navigationGroups([
+                NavigationGroup::make('Iklan & Leads')->collapsible(),
+                NavigationGroup::make('Website')->collapsible(),
+                NavigationGroup::make('KOL & Media')->collapsible(),
+                NavigationGroup::make('Pengaturan')->collapsible(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

@@ -16,9 +16,11 @@ class AdAnalytics extends Page
 
     protected static ?string $navigationLabel = 'Analitik iklan';
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Iklan & Leads';
+
     protected static ?string $title = 'Analitik iklan';
 
-    protected static ?int $navigationSort = -1;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'analitik';
 
