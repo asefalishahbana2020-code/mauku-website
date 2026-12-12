@@ -19,6 +19,17 @@ class SeoWriter
     }
 
     /** Fakta bisnis yang boleh dipakai AI (tanpa harga). */
+    /** Target pelanggan (wanita) untuk semua tulisan AI. */
+    public static function audience(): string
+    {
+        $t = trim((string) Setting::get('target_audience')) ?: config('site.defaults.target_audience');
+        $staff = Setting::get('female_therapists')
+            ? 'Semua terapis wanita (boleh disebut sebagai keunggulan).'
+            : 'JANGAN menyebut jenis kelamin terapis (belum dipastikan).';
+
+        return "Target pelanggan: {$t}\nGaya bahasa: menyapa wanita (Bunda/Kak/Anda), hangat, sopan, aman, privat; contoh dan situasi selalu dari sudut pandang wanita. {$staff}";
+    }
+
     public static function facts(): string
     {
         $s = new Site(Setting::all_());
@@ -32,6 +43,7 @@ class SeoWriter
             .'Home care: '.$s->get('care_text')."\n"
             .'Aturan layanan: salon hanya di store; spa/pijat tersedia di store dan home care khusus wanita & anak; free transport untuk area '.$s->get('home_care_area').".\n"
             .'Pemesanan: chat WhatsApp (harga diinfokan via WhatsApp).'."\n"
+            .self::audience()."\n"
             ."Layanan:\n".($svc ?: '- (lihat website)');
     }
 

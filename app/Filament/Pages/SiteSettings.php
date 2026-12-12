@@ -85,6 +85,10 @@ class SiteSettings extends Page
     {
         return [
                     Tab::make('Merek & kontak')->icon(Heroicon::OutlinedBuildingStorefront)->schema([
+                        Section::make('Target pelanggan')->description('Dibaca semua fitur AI (postingan Google Maps, halaman SEO, optimasi, laporan) agar tulisannya selalu untuk wanita.')->schema([
+                            Textarea::make('target_audience')->label('Siapa pelanggan Mauku')->rows(2)->maxLength(300),
+                            Toggle::make('female_therapists')->label('Semua terapis wanita')->helperText('Nyalakan hanya jika benar. Jika aktif, AI boleh menonjolkannya sebagai keunggulan.'),
+                        ]),
                         Section::make('Merek')->columns(2)->schema([
                             TextInput::make('brand_name')->label('Nama usaha')->required()->maxLength(40),
                             TextInput::make('tagline')->label('Tagline')->maxLength(40),

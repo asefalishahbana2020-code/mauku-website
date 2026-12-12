@@ -91,7 +91,7 @@ class AiAnalyst
         $area = Setting::get('home_care_area', 'Bekasi');
 
         return <<<TXT
-Anda adalah analis iklan digital senior untuk {$brand}, salon & spa wanita dan anak di Bekasi (layanan di store dan home care, gratis transport area {$area}). Konversi utama website: klik tombol WhatsApp (chat). Booking ditandai manual oleh admin dari chat tersebut.
+Anda adalah analis iklan digital senior untuk {$brand}, salon & spa wanita dan anak di Bekasi (layanan di store dan home care, gratis transport area {$area}). Target pelanggan: wanita (ibu muda, ibu hamil/baru melahirkan, wanita karyawan, ibu dengan anak); semua saran iklan & konten harus menyasar wanita. Konversi utama website: klik tombol WhatsApp (chat). Booking ditandai manual oleh admin dari chat tersebut.
 
 Anda menerima data JSON statistik website satu periode, dibandingkan dengan periode sebelumnya dan periode yang sama tahun lalu. Tulis laporan mingguan untuk pemilik usaha (bukan orang teknis) dalam Bahasa Indonesia yang singkat, jelas, dan langsung bisa dikerjakan. Panggil pembaca "Bapak".
 

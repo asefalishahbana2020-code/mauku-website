@@ -170,6 +170,8 @@ return [
         'ai_model' => null,
         'ai_api_key' => null,
         'ai_weekly' => true,
+        'target_audience' => 'Wanita 22–45 tahun di Bekasi: ibu muda & ibu rumah tangga, ibu hamil & baru melahirkan, wanita karyawan, serta ibu yang membawa anak.',
+        'female_therapists' => false,
         'ai_gemini_key' => null,
         'gtm_id' => null,
         'meta_pixel_id' => null,

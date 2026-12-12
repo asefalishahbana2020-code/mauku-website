@@ -16,11 +16,10 @@ class Setting extends Model
     /** All settings as key => value, merged over defaults. */
     public static function all_(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, function () {
-            $stored = static::query()->get()->pluck('value', 'key')->all();
+        // Hanya nilai tersimpan yang di-cache; bawaan dari config selalu ikut (pengaturan baru langsung muncul)
+        $stored = Cache::rememberForever(self::CACHE_KEY.'.stored', fn () => static::query()->get()->pluck('value', 'key')->all());
 
-            return array_replace(config('site.defaults'), $stored);
-        });
+        return array_replace(config('site.defaults'), $stored);
     }
 
     public static function get(string $key, mixed $default = null): mixed
@@ -33,12 +32,12 @@ class Setting extends Model
         foreach ($values as $key => $value) {
             static::query()->updateOrCreate(['key' => $key], ['value' => $value]);
         }
-        Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::CACHE_KEY.'.stored');
     }
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget(self::CACHE_KEY));
-        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+        static::saved(fn () => Cache::forget(self::CACHE_KEY.'.stored'));
+        static::deleted(fn () => Cache::forget(self::CACHE_KEY.'.stored'));
     }
 }

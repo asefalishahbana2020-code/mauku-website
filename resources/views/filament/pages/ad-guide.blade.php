@@ -23,6 +23,19 @@
 <div class="gd" x-data="{ copy(e) { navigator.clipboard.writeText(e.target.innerText.trim()); $tooltip('Disalin', { timeout: 1200 }) } }">
 
   <div class="gd-card">
+    <div class="gd-eye">Wajib di semua iklan</div>
+    <h2>Target: wanita di sekitar Bekasi</h2>
+    <p class="lead">Pelanggan Mauku wanita (dan anak lewat ibunya). Iklan ke pria membuang budget.</p>
+    <ol class="st">
+      <li><b>Jenis kelamin</b>: <b class="p">Wanita</b> saja. Di Meta, jika memakai Advantage+ audience, tetap atur jenis kelamin di <b>kontrol audiens</b>.</li>
+      <li><b>Usia</b>: <b class="p">22–45</b> (mulai dari sini, lalu lihat usia yang paling banyak booking di laporan).</li>
+      <li><b>Lokasi</b>: radius <b class="p">3–8 km</b> dari store, atau kecamatan sasaran. Pilih <b>orang yang tinggal di lokasi ini</b>, bukan sekadar pernah lewat.</li>
+      <li><b>Minat</b> (opsional): kehamilan, parenting, ibu, spa, kecantikan, perawatan diri.</li>
+      <li><b>Materi iklan</b>: model wanita Asia, suasana tenang & privat, terapis tidak tampil, tanpa harga. Bahasa menyapa wanita (Bunda/Kak).</li>
+    </ol>
+  </div>
+
+  <div class="gd-card">
     <div class="gd-eye">Status</div>
     <h2>Yang sudah terpasang</h2>
     <div class="st-grid" style="margin-top:12px">
