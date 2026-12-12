@@ -87,6 +87,14 @@ class KolResource extends Resource
             Select::make('status')->label('Status')->options(Kol::STATUSES)->default('kandidat')->required()->live(),
             TextInput::make('url')->label('Link profil / website')->url()->maxLength(295),
             TextInput::make('contact')->label('Kontak (WA / email manajer)')->maxLength(115),
+            TextInput::make('keyword')->label('Kata kunci')->placeholder('otomatis dari nama, mis. RINA')->maxLength(20)
+                ->dehydrateStateUsing(fn ($state) => filled($state) ? Kol::cleanKeyword($state) : null)
+                ->helperText('Diucapkan KOL di video: "Chat WA Mauku, sebut RINA". Untuk TikTok yang link-nya tidak bisa diklik.')
+                ->rule(fn (?Kol $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                    if (filled($value) && Kol::query()->where('keyword', Kol::cleanKeyword($value))->when($record?->id, fn ($q) => $q->whereKeyNot($record->id))->exists()) {
+                        $fail('Kata kunci ini sudah dipakai KOL lain.');
+                    }
+                }),
             TextInput::make('slug')->label('Nama link')->prefix(preg_replace('#^https?://#', '', rtrim(url('/'), '/')).'/')
                 ->placeholder('otomatis dari nama akun')->maxLength(40)->dehydrateStateUsing(fn ($state) => filled($state) ? strtolower(trim($state)) : null)
                 ->helperText('Huruf kecil, angka, dan tanda minus. Contoh: rina, rinaspa, rina-bekasi.')
@@ -166,7 +174,7 @@ class KolResource extends Resource
                     ->formatStateUsing(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig')
                     ->copyable()->copyableState(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? $r->link() : $r->link('instagram'))
                     ->copyMessage('Link disalin')->color('primary')
-                    ->description(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : 'TikTok: /'.$r->slug.'/tt'),
+                    ->description(fn (Kol $r) => trim((in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'TikTok: /'.$r->slug.'/tt').($r->keyword ? ' · sebut '.$r->keyword : ''), ' ·') ?: null),
                 TextColumn::make('link_tt')->label('Salin TikTok')->state(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : 'Salin')
                     ->copyable()->copyableState(fn (Kol $r) => $r->link('tiktok'))->copyMessage('Link TikTok disalin')->color('gray')->placeholder('–'),
                 TextColumn::make('posts_count')->label('Posting')->counts('posts')->alignCenter(),

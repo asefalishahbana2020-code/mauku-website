@@ -34,6 +34,10 @@ class Kol extends Model
             if (blank($k->slug)) {
                 $k->slug = self::uniqueSlug($k->handle ?: $k->name);
             }
+            $k->keyword = filled($k->keyword) ? self::cleanKeyword($k->keyword) : null;
+            if (blank($k->keyword)) {
+                $k->keyword = self::uniqueKeyword($k->name ?: $k->slug, $k->id);
+            }
             if ($k->isDirty('rate') || $k->isDirty('transport')) {
                 $k->rate_checked_at = $k->rate === null ? null : now();
             }
@@ -63,6 +67,33 @@ class Kol extends Model
         }
 
         return ! static::query()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists();
+    }
+
+    /** Kata kunci yang disebut pelanggan saat chat WA, mis. "sebut RINA". */
+    public static function cleanKeyword(?string $s): string
+    {
+        return mb_substr(strtoupper(preg_replace('/[^A-Za-z0-9]/', '', Str::ascii((string) $s))), 0, 20);
+    }
+
+    public static function uniqueKeyword(?string $from, ?int $ignoreId = null): string
+    {
+        $words = preg_split('/[\s\-_.]+/', ltrim(trim((string) $from), '@')) ?: [];
+        $skip = ['KAK', 'KA', 'MBAK', 'MBA', 'BUNDA', 'BUN', 'MAMA', 'MAMAH', 'IBU', 'BU', 'MOM', 'MOMMY', 'INFO', 'THE', 'SI'];
+        $base = '';
+        foreach ($words as $w) {
+            $c = self::cleanKeyword($w);
+            if (strlen($c) >= 3 && ! in_array($c, $skip, true)) {
+                $base = $c;
+                break;
+            }
+        }
+        $base = mb_substr($base ?: (self::cleanKeyword($from) ?: 'KOL'), 0, 12);
+        $kw = $base;
+        for ($i = 2; static::query()->where('keyword', $kw)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists(); $i++) {
+            $kw = $base.$i;
+        }
+
+        return $kw;
     }
 
     public static function uniqueSlug(string $from): string

@@ -59,7 +59,7 @@
     <small class="e">Hasil KOL & media · {{ \App\Filament\Pages\KolReport::RANGES[$days] }}{{ $branch ? ' · '.$branch : '' }}</small>
     <div class="kr-kpis">
       <div><span>Biaya</span><b>{{ $rp($tot['cost']) }}</b></div>
-      <div><span>Views</span><b>{{ $f($tot['views']) }}</b></div>
+      <div><span>Views</span><b>{{ $f($tot['views']) }}</b>@if($tot['local_views'])<small style="display:block;opacity:.75;font-size:11px">≈ {{ $f($tot['local_views']) }} views {{ $branch ?: 'kota cabang' }}</small>@endif</div>
       <div><span>Chat WA</span><b>{{ $f($tot['chats']) }}</b></div>
       <div><span>Booking</span><b>{{ $f($tot['bookings']) }}</b></div>
       <div><span>Nilai booking</span><b class="gold">{{ $rp($tot['value']) }}</b></div>
@@ -72,10 +72,10 @@
     <h3>Per platform</h3>
     <p class="d">Instagram vs TikTok (dan media lokal): mana yang paling banyak views, interaksi, dan booking.</p>
     <div class="kr-wrap"><table class="kr-t">
-      <thead><tr><th>Platform</th><th>Posting</th><th>Views</th><th>Interaksi (ER)</th><th>Chat</th><th>Booking</th><th>Nilai</th><th>Biaya</th><th>CPM</th><th>ROAS</th></tr></thead>
+      <thead><tr><th>Platform</th><th>Posting</th><th>Views</th><th>Views lokal</th><th>Interaksi (ER)</th><th>Chat</th><th>Booking</th><th>Nilai</th><th>Biaya</th><th>CPM</th><th>ROAS</th></tr></thead>
       <tbody>
       @foreach ($byPlatform as $r)
-        <tr><td><b>{{ $r['label'] }}</b></td><td>{{ $r['posts'] }}</td><td>{{ $f($r['views']) }}</td><td>{{ $r['er'] === null ? '–' : str_replace('.', ',', $r['er']).'%' }}</td>
+        <tr><td><b>{{ $r['label'] }}</b></td><td>{{ $r['posts'] }}</td><td>{{ $f($r['views']) }}</td><td>{{ $r['local_views'] === null ? '–' : $f($r['local_views']) }}</td><td>{{ $r['er'] === null ? '–' : str_replace('.', ',', $r['er']).'%' }}</td>
           <td class="n">{{ $f($r['chats']) }}</td><td class="n">{{ $f($r['bookings']) }}</td><td>{{ $rp($r['value']) }}</td><td>{{ $rp($r['cost']) }}</td><td>{{ $rp($r['cpm']) }}</td>
           <td><b>{{ $r['roas'] === null ? '–' : str_replace('.', ',', $r['roas']).'×' }}</b></td></tr>
       @endforeach
@@ -91,12 +91,12 @@
       <div class="kr-empty"><h3>Belum ada data</h3><p class="d">Tambahkan KOL di menu KOL & media, lalu klik "Catat posting" saat KOL sudah posting.</p></div>
     @else
     <div class="kr-wrap"><table class="kr-t">
-      <thead><tr><th>KOL</th><th>Posting</th><th>Views</th><th>Kunjungan</th><th>Chat</th><th>Booking</th><th>Nilai</th><th>Biaya</th><th>Rp / booking</th><th>CPM</th><th>ROAS</th><th>Hasil</th></tr></thead>
+      <thead><tr><th>KOL</th><th>Posting</th><th>Views</th><th>Views lokal</th><th>Kunjungan</th><th>Chat</th><th>Booking</th><th>Nilai</th><th>Biaya</th><th>Rp / booking</th><th>CPM</th><th>ROAS</th><th>Hasil</th></tr></thead>
       <tbody>
       @foreach ($rank as $i => $r)
         <tr>
           <td><span class="kr-name"><span class="kr-rk {{ $i < 3 ? 'g'.($i + 1) : '' }}">{{ $i + 1 }}</span><span>{{ $r['kol']->name }}<small>{{ $r['kol']->handle }} · {{ $r['kol']->branch }}</small></span></span></td>
-          <td>{{ $r['posts'] }}</td><td>{{ $f($r['views']) }}</td><td>{{ $f($r['link_visits']) }}</td><td class="n">{{ $f($r['chats']) }}</td><td class="n">{{ $f($r['bookings']) }}</td>
+          <td>{{ $r['posts'] }}</td><td>{{ $f($r['views']) }}</td><td>{{ $r['local_views'] === null ? '–' : $f($r['local_views']) }}</td><td>{{ $f($r['link_visits']) }}</td><td class="n">{{ $f($r['chats']) }}</td><td class="n">{{ $f($r['bookings']) }}</td>
           <td>{{ $rp($r['value']) }}</td><td>{{ $rp($r['cost']) }}</td><td>{{ $rp($r['cost_per_booking']) }}</td><td>{{ $rp($r['cpm']) }}</td>
           <td><div class="kr-roas"><i style="width:{{ $r['roas'] ? max(2, min(70, $r['roas'] / $maxRoas * 70)) : 2 }}px"></i><b>{{ $r['roas'] === null ? '–' : str_replace('.', ',', $r['roas']).'×' }}</b></div></td>
           <td><span class="kr-chip {{ $r['verdict'][1] }}">{{ $r['verdict'][0] }}</span></td>
@@ -114,13 +114,13 @@
       <div class="kr-empty"><p class="d">Belum ada posting pada periode ini.</p></div>
     @else
     <div class="kr-wrap"><table class="kr-t">
-      <thead><tr><th>Posting</th><th>Views</th><th>ER</th><th>CTR link</th><th>Chat</th><th>Booking</th><th>Nilai</th><th>Biaya</th><th>Kenaikan chat</th><th>Metrik wajib</th></tr></thead>
+      <thead><tr><th>Posting</th><th>Views</th><th>Views lokal</th><th>ER</th><th>CTR link</th><th>Chat</th><th>Booking</th><th>Nilai</th><th>Biaya</th><th>Kenaikan chat</th><th>Metrik wajib</th></tr></thead>
       <tbody>
       @foreach ($posts as $row)
         @php $p = $row['p']; $m = $row['m']; @endphp
         <tr>
           <td><span class="kr-name"><span>{{ $p->kol->name }}<small>{{ $p->format === 'promote' && $p->sourceKol ? 'Repost konten '.$p->sourceKol->name : (\App\Models\KolPost::FORMATS[$p->format] ?? $p->format) }} · {{ $p->posted_at->translatedFormat('d M Y') }}</small></span></span></td>
-          <td>{{ $f($m['views']) }}</td><td>{{ $m['er'] === null ? '–' : str_replace('.', ',', $m['er']).'%' }}</td><td>{{ $m['ctr'] === null ? '–' : str_replace('.', ',', $m['ctr']).'%' }}</td>
+          <td>{{ $f($m['views']) }}</td><td>{{ $m['local_views'] === null ? '–' : $f($m['local_views']).' ('.$m['local_pct'].'%)' }}</td><td>{{ $m['er'] === null ? '–' : str_replace('.', ',', $m['er']).'%' }}</td><td>{{ $m['ctr'] === null ? '–' : str_replace('.', ',', $m['ctr']).'%' }}</td>
           <td class="n">{{ $m['chats'] }}</td><td class="n">{{ $m['bookings'] }}</td><td>{{ $rp($m['value']) }}</td><td>{{ $rp($m['cost']) }}</td>
           <td>@if ($m['lift'] === null)–@else<span class="kr-chip {{ $m['lift'] >= 0 ? 'up' : 'down' }}">{{ $m['lift'] >= 0 ? '+' : '' }}{{ $m['lift'] }}%</span>@endif</td>
           <td>@if ($m['missing'])<span class="kr-chip warn">Belum: {{ implode(', ', array_slice($m['missing'], 0, 2)) }}{{ count($m['missing']) > 2 ? ' …' : '' }}</span>@else<span class="kr-chip up">Lengkap</span>@endif</td>
@@ -129,7 +129,7 @@
       </tbody>
     </table></div>
     @endif
-    <p class="kr-note">CPM = biaya per 1.000 views. ER = (like + komentar + share + simpan) ÷ reach. CTR link = kunjungan dari link ÷ views. ROAS 1× = balik modal.</p>
+    <p class="kr-note">Views lokal = views × % penonton dari kota cabang (dari screenshot Insights). CPM = biaya per 1.000 views. ER = (like + komentar + share + simpan) ÷ reach. CTR link = kunjungan dari link ÷ views. ROAS 1× = balik modal.</p>
   </div>
 </div>
 </x-filament-panels::page>

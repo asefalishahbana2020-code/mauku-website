@@ -60,6 +60,14 @@ class KolPost extends Model
     }
 
     /** Metrik wajib setelah posting yang belum diisi (sesuai umur posting). */
+    /** Perkiraan views dari orang kota cabang (views × % penonton lokal). */
+    public function localViews(): ?int
+    {
+        $v = $this->views();
+
+        return $v === null || $this->local_viewer_pct === null ? null : (int) round($v * $this->local_viewer_pct / 100);
+    }
+
     public function missingMetrics(): array
     {
         if (! $this->posted_at || $this->posted_at->isFuture()) {
@@ -79,6 +87,9 @@ class KolPost extends Model
                     $miss[] = $l;
                 }
             }
+        }
+        if ($age >= 3 && in_array($this->format, ['reel', 'tiktok'], true) && $this->local_viewer_pct === null) {
+            $miss[] = '% penonton lokal';
         }
 
         return $miss;

@@ -71,6 +71,8 @@ class KolStats
         return [
             'views' => $views,
             'reach' => $p->reach,
+            'local_views' => $p->localViews(),
+            'local_pct' => $p->local_viewer_pct,
             'interactions' => $inter,
             'er' => $base && ($p->likes !== null) ? round($inter / $base * 100, 2) : null,
             'link_visits' => $link['visits'],
@@ -158,6 +160,7 @@ class KolStats
                 'kol' => $k,
                 'posts' => $k->posts->count(),
                 'views' => $views,
+                'local_views' => $rows->contains(fn ($r) => $r['local_views'] !== null) ? $sum('local_views') : null,
                 'link_visits' => $sum('link_visits'),
                 'chats' => $sum('chats'),
                 'bookings' => $bookings,
@@ -179,7 +182,7 @@ class KolStats
             ->map(function (KolPost $p) {
                 $m = self::post($p);
 
-                return ['kol' => $p->kol->name, 'cabang' => $p->kol->branch, 'format' => $p->format, 'views' => $m['views'], 'chat' => $m['chats'],
+                return ['kol' => $p->kol->name, 'cabang' => $p->kol->branch, 'format' => $p->format, 'views' => $m['views'], 'views_kota_cabang' => $m['local_views'], 'chat' => $m['chats'],
                     'booking' => $m['bookings'], 'nilai_rp' => $m['value'], 'biaya_rp' => $m['cost'], 'roas' => $m['roas'], 'kenaikan_chat_persen' => $m['lift']];
             })->values()->all();
     }

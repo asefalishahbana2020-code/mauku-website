@@ -12,7 +12,7 @@ use RuntimeException;
  */
 class KolVision
 {
-    public const POST_FIELDS = ['views', 'reach', 'likes', 'comments', 'shares', 'saves', 'link_clicks'];
+    public const POST_FIELDS = ['views', 'reach', 'likes', 'comments', 'shares', 'saves', 'link_clicks', 'local_viewer_pct'];
 
     public const PROFILE_FIELDS = ['followers', 'engagement_rate', 'audience_local_pct', 'audience_female_pct', 'avg_views'];
 
@@ -25,7 +25,7 @@ class KolVision
         $key = KolScout::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan situs › Tracking & iklan.');
         @set_time_limit(120);
 
-        $parts = [['text' => $mode === 'post' ? self::postPrompt() : self::profilePrompt($branch)]];
+        $parts = [['text' => $mode === 'post' ? self::postPrompt($branch) : self::profilePrompt($branch)]];
         foreach (array_slice($files, 0, 6) as $f) {
             $disk = Storage::disk('local');
             if (! $disk->exists($f)) {
@@ -72,7 +72,7 @@ class KolVision
             if (! is_numeric($v) || $v < 0) {
                 continue;
             }
-            if (in_array($f, ['audience_local_pct', 'audience_female_pct'], true)) {
+            if (in_array($f, ['audience_local_pct', 'audience_female_pct', 'local_viewer_pct'], true)) {
                 if ($v > 100) {
                     continue;
                 }
@@ -114,13 +114,14 @@ class KolVision
         return is_numeric($n) ? (float) $n * $mult : null;
     }
 
-    private static function postPrompt(): string
+    private static function postPrompt(string $branch = 'Bekasi'): string
     {
-        return <<<'P'
+        return <<<P
 Gambar ini screenshot Insights SATU postingan Instagram atau TikTok (bahasa Indonesia atau Inggris). Baca angkanya dengan teliti.
 Padanan istilah: views = Tayangan/Views/Plays/Penayangan/Video views; reach = Akun yang dijangkau/Accounts reached/Reach/Penonton unik; likes = Suka/Likes; comments = Komentar/Comments; shares = Dibagikan/Bagikan/Shares; saves = Disimpan/Simpan/Saves/Favorit; link_clicks = Ketukan tautan/Link taps/Sticker taps/Klik tautan/Kunjungan profil TIDAK termasuk.
+local_viewer_pct = persen penonton dari kota {$branch} pada bagian Lokasi/Kota/Locations/Top cities/Penonton. Jika ada beberapa entri {$branch} (mis. Kota {$branch} dan Kabupaten {$branch}), jumlahkan. Jika yang terlihat hanya negara (mis. Indonesia), isi null.
 Ubah singkatan: "12,5 rb" = 12500, "1.2K" = 1200, "1,2 jt" = 1200000.
-Jawab JSON saja: {"views": angka|null, "reach": angka|null, "likes": angka|null, "comments": angka|null, "shares": angka|null, "saves": angka|null, "link_clicks": angka|null, "note": "catatan singkat jika ada keraguan atau null"}.
+Jawab JSON saja: {"views": angka|null, "reach": angka|null, "likes": angka|null, "comments": angka|null, "shares": angka|null, "saves": angka|null, "link_clicks": angka|null, "local_viewer_pct": angka|null, "note": "catatan singkat jika ada keraguan atau null"}.
 Jika angka tidak terlihat, isi null. Jangan menebak.
 P;
     }

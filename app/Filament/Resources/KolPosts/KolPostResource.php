@@ -15,6 +15,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -90,9 +91,11 @@ class KolPostResource extends Resource
                 ->schema([
                     $n('views_d3', 'Views H+3'), $n('views_d7', 'Views H+7'), $n('reach', 'Reach (akun dijangkau)'), $n('link_clicks', 'Klik link / stiker'),
                     $n('likes', 'Likes'), $n('comments', 'Komentar'), $n('shares', 'Share'), $n('saves', 'Simpan'),
+                    TextInput::make('local_viewer_pct')->label('% penonton kota cabang')->numeric()->minValue(0)->maxValue(100)->suffix('%')
+                        ->helperText('Dari bagian Lokasi / Kota di Insights posting. Contoh: Bekasi 35%.')->columnSpan(2),
                 ]),
             Section::make('Pelanggan yang menyebut nama KOL')->columnSpanFull()->columns(3)
-                ->description('Untuk pelanggan yang chat WA langsung tanpa lewat link (mis. "tahu dari kak Rina"). Yang lewat link sudah terhitung otomatis.')
+                ->description('Untuk pelanggan yang chat WA langsung tanpa lewat link dan menyebut kata kunci KOL (mis. "sebut RINA"). Paling cepat: tombol "+1 Chat" / "+1 Booking" di daftar. Yang lewat link sudah terhitung otomatis.')
                 ->schema([
                     $n('mention_chats', 'Chat')->default(0), $n('mention_bookings', 'Booking')->default(0),
                     TextInput::make('mention_value')->label('Nilai booking (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0),
@@ -113,11 +116,12 @@ class KolPostResource extends Resource
                 TextColumn::make('posted_at')->label('Posting')->dateTime('d M Y')->sortable()
                     ->description(fn (KolPost $r) => 'Hari ke-'.max(0, (int) $r->posted_at->diffInDays(now()))),
                 TextColumn::make('views_d7')->label('Views')->state(fn (KolPost $r) => $r->views() === null ? '–' : number_format($r->views(), 0, ',', '.'))
-                    ->description(fn (KolPost $r) => ($e = self::m($r)['er']) !== null ? 'ER '.$e.'%' : null),
+                    ->description(fn (KolPost $r) => trim((($lv = $r->localViews()) !== null ? '≈'.number_format($lv, 0, ',', '.').' '.($r->kol?->branch ?? 'lokal').' ('.$r->local_viewer_pct.'%)' : '')
+                        .(($e = self::m($r)['er']) !== null ? ' · ER '.$e.'%' : ''), ' ·') ?: null),
                 TextColumn::make('link')->label('Dari link')->state(fn (KolPost $r) => self::m($r)['link_visits'].' kunjungan')
                     ->description(fn (KolPost $r) => ($c = self::m($r)['ctr']) !== null ? 'CTR '.$c.'%' : null),
                 TextColumn::make('chats')->label('Chat · Booking')->state(fn (KolPost $r) => self::m($r)['chats'].' · '.self::m($r)['bookings'])
-                    ->description(fn (KolPost $r) => self::rp(self::m($r)['value'])),
+                    ->description(fn (KolPost $r) => self::rp(self::m($r)['value']).($r->kol?->keyword ? ' · kata kunci '.$r->kol->keyword : '')),
                 TextColumn::make('cost')->label('Biaya')->state(fn (KolPost $r) => self::rp($r->totalCost()))
                     ->description(fn (KolPost $r) => ($c = self::m($r)['cost_per_booking']) !== null ? self::rp($c).'/booking' : null),
                 TextColumn::make('roas')->label('Hasil')->badge()
@@ -136,6 +140,25 @@ class KolPostResource extends Resource
                 SelectFilter::make('format')->label('Format')->options(KolPost::FORMATS),
             ])
             ->recordActions([
+                Action::make('plusChat')->label('+1 Chat')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
+                    ->tooltip('Ada pelanggan chat WA dan menyebut kata kunci KOL ini')
+                    ->action(function (KolPost $r) {
+                        $r->increment('mention_chats');
+                        Notification::make()->success()->title('+1 chat untuk '.$r->kol?->name)->body('Total chat dari sebut nama: '.$r->mention_chats.'.')->send();
+                    }),
+                Action::make('plusBooking')->label('+1 Booking')->icon(Heroicon::OutlinedCalendarDays)->color('success')
+                    ->modalHeading(fn (KolPost $r) => '+1 booking dari '.$r->kol?->name)
+                    ->modalDescription('Pelanggan yang menyebut kata kunci KOL ini jadi booking. Chat-nya ikut tercatat otomatis jika belum.')
+                    ->modalSubmitActionLabel('Simpan')->modalWidth('md')
+                    ->schema([TextInput::make('value')->label('Nilai booking (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0)
+                        ->helperText('Boleh dikosongkan jika belum tahu.')])
+                    ->action(function (KolPost $r, array $data) {
+                        $r->mention_bookings = (int) $r->mention_bookings + 1;
+                        $r->mention_value = (int) $r->mention_value + (int) ($data['value'] ?? 0);
+                        $r->mention_chats = max((int) $r->mention_chats, $r->mention_bookings);
+                        $r->save();
+                        Notification::make()->success()->title('+1 booking untuk '.$r->kol?->name)->body('Total booking dari sebut nama: '.$r->mention_bookings.'.')->send();
+                    }),
                 Action::make('progress')->label('Progres')->icon(Heroicon::OutlinedChartBar)->color('gray')
                     ->modalHeading(fn (KolPost $r) => 'Progres – '.$r->kol?->name.' · '.$r->posted_at->translatedFormat('d M Y'))
                     ->modalWidth('3xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup')

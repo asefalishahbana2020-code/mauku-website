@@ -21,7 +21,7 @@ class ReadInsightsAction
     public const LABELS = [
         'views' => 'Views', 'views_d3' => 'Views H+3', 'views_d7' => 'Views H+7', 'reach' => 'Reach', 'likes' => 'Likes', 'comments' => 'Komentar',
         'shares' => 'Share', 'saves' => 'Simpan', 'link_clicks' => 'Klik link', 'followers' => 'Followers', 'engagement_rate' => 'Engagement',
-        'audience_local_pct' => '% penonton cabang', 'audience_female_pct' => '% wanita', 'avg_views' => 'Rata-rata views',
+        'audience_local_pct' => '% penonton cabang', 'local_viewer_pct' => '% penonton kota cabang', 'audience_female_pct' => '% wanita', 'avg_views' => 'Rata-rata views',
     ];
 
     public static function make(string $mode): Action

@@ -15,7 +15,8 @@
 <li><b>Biaya</b>: fee + nilai treatment gratis</li>
 <li><b>Views H+3</b> dan <b>views H+7</b>, <b>reach</b></li>
 <li><b>Likes, komentar, share, simpan</b>, dan <b>klik link/stiker</b></li>
-<li><b>Pelanggan yang menyebut nama KOL</b> saat chat WA langsung</li>
+<li><b>% penonton kota cabang</b> (bagian Lokasi/Kota di Insights posting) → website menghitung perkiraan <b>views orang lokal</b></li>
+<li><b>Pelanggan yang menyebut kata kunci KOL</b> (mis. "sebut RINA") saat chat WA: klik tombol <b>+1 Chat</b> / <b>+1 Booking</b></li>
 </ul>
 <h4>3. Dihitung otomatis oleh website</h4>
 <ul>
@@ -24,5 +25,5 @@
 <li><b>ROAS</b> = nilai booking ÷ biaya. Di atas 1× berarti balik modal, di atas 3× sangat untung</li>
 <li><b>Kenaikan chat web</b>: chat WA 7 hari sesudah posting dibanding 7 hari sebelumnya. Ini menangkap orang yang tidak klik link tapi langsung mencari Mauku.</li>
 </ul>
-<p style="margin-top:12px"><small>Tips: minta KOL menulis "sebut nama saya saat chat Mauku" agar pelanggan yang tidak klik link tetap terlacak. Tandai booking di Leads WhatsApp seperti biasa.</small></p>
+<p style="margin-top:12px"><small>Tips: minta KOL mengucapkan "Chat WA Mauku, sebut RINA ya" (kata kunci ada di Daftar KOL), terutama di TikTok karena link tidak bisa diklik, agar pelanggan yang tidak klik link tetap terlacak. Tandai booking di Leads WhatsApp seperti biasa.</small></p>
 </div></div>
