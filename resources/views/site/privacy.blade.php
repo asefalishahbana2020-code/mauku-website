@@ -9,6 +9,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kebijakan Privasi · {{ $brand }}</title>
 <meta name="robots" content="noindex, follow">
+<link rel="canonical" href="{{ url('/kebijakan-privasi') }}">
+@if ($site->get('gsc_verification'))<meta name="google-site-verification" content="{{ $site->get('gsc_verification') }}">@endif
+@include('site.partials.tracking-head')
 @if ($fav)<link rel="icon" href="{{ $fav }}">@endif
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,5 +69,6 @@ ul{padding-left:20px}li{margin-bottom:6px}
 
   <p style="margin-top:40px;font-size:12px;opacity:.6">Perkiraan lokasi memakai <a href="https://db-ip.com" rel="noopener" target="_blank">IP Geolocation by DB-IP</a> (CC BY 4.0).</p>
 </main>
+<script src="{{ asset('js/site.js') }}?v={{ filemtime(public_path('js/site.js')) }}" defer></script>
 </body>
 </html>

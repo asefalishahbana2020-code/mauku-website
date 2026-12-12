@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /livewire
+Disallow: /t/
+Disallow: /gads/
+
+Sitemap: https://maukusalonspa.id/sitemap.xml

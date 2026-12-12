@@ -50,7 +50,7 @@ class AdAnalytics extends Page
     }
 
     /** Agregat standar untuk satu kelompok kunjungan. */
-    private const AGG = 'COUNT(*) AS visits, COUNT(DISTINCT vid) AS visitors,
+    public const AGG = 'COUNT(*) AS visits, COUNT(DISTINCT vid) AS visitors,
         SUM(CASE WHEN scroll >= 25 THEN 1 ELSE 0 END) AS s25,
         SUM(CASE WHEN scroll >= 50 THEN 1 ELSE 0 END) AS s50,
         SUM(CASE WHEN scroll >= 75 THEN 1 ELSE 0 END) AS s75,

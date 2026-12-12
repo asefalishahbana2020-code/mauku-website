@@ -153,6 +153,8 @@ return [
 
         // SEO
         'seo_title' => 'Mauku Salon & Spa Bekasi · Home Care Pijat, Bekam & Spa',
+        'seo_pages' => [],
+        'gsc_verification' => null,
         'seo_description' => 'Home care pijat, bekam, pijat ibu hamil dan kids massage di Bekasi. Free transport area Bekasi, khusus wanita & anak. Booking mudah via WhatsApp.',
         'og_image' => null,
 

@@ -13,6 +13,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $desc }}">
+@if ($site->get('gsc_verification'))<meta name="google-site-verification" content="{{ $site->get('gsc_verification') }}">@endif
 <link rel="canonical" href="{{ url('/') }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ $brand }}">

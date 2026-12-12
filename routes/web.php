@@ -23,6 +23,16 @@ Route::get('/gads/{token}/konversi.csv', \App\Http\Controllers\GoogleAdsFeedCont
     ->where('token', '[A-Za-z0-9]{32,64}')
     ->name('gads.feed');
 
+Route::get('/sitemap.xml', function () {
+    $last = collect([\App\Models\Setting::max('updated_at'), \App\Models\Service::max('updated_at'), \App\Models\Faq::max('updated_at'),
+        \App\Models\Review::max('updated_at'), \App\Models\GalleryImage::max('updated_at')])->filter()->max();
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+    foreach (\App\Support\SitePages::indexed() as $path) {
+        $xml .= '<url><loc>'.e(url($path)).'</loc>'.($last ? '<lastmod>'.\Illuminate\Support\Carbon::parse($last)->toAtomString().'</lastmod>' : '').'</url>';
+    }
+
+    return response($xml.'</urlset>', 200, ['Content-Type' => 'application/xml; charset=utf-8', 'Cache-Control' => 'public, max-age=3600']);
+})->name('sitemap');
 Route::get('/kebijakan-privasi', fn () => view('site.privacy', ['site' => new \App\Support\Site(\App\Models\Setting::all_())]))->name('privacy');
 
 // Link bio media sosial: pengunjung tercatat sesuai sumbernya (IG/TikTok sering menyembunyikan asal kunjungan)
