@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\SeoPage;
+use App\Models\Service;
+use App\Models\Setting;
+use App\Support\Site;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/** Agen AI SEO lokal: rekomendasi kata kunci per area, lalu menulis halaman lengkap. */
+class SeoWriter
+{
+    public static function enabled(): bool
+    {
+        return KolScout::enabled() || AiAnalyst::enabled();
+    }
+
+    /** Fakta bisnis yang boleh dipakai AI (tanpa harga). */
+    public static function facts(): string
+    {
+        $s = new Site(Setting::all_());
+        $svc = Service::visible()->get()
+            ->map(fn ($v) => '- '.$v->name.($v->home_care ? ' (store & home care)' : ' (hanya di store)').($v->description ? ': '.Str::limit($v->description, 140) : ''))->implode("\n");
+
+        return 'Nama: '.$s->get('brand_name').' '.$s->get('tagline')."\n"
+            .'Slogan: "Me Time, Cara Mauku."'."\n"
+            .'Kota: '.$s->get('city').'. Jam buka: setiap hari '.$s->get('hours').".\n"
+            .'Ringkasan: '.$s->get('hero_text')."\n"
+            .'Home care: '.$s->get('care_text')."\n"
+            .'Aturan layanan: salon hanya di store; spa/pijat tersedia di store dan home care khusus wanita & anak; free transport untuk area '.$s->get('home_care_area').".\n"
+            .'Pemesanan: chat WhatsApp (harga diinfokan via WhatsApp).'."\n"
+            ."Layanan:\n".($svc ?: '- (lihat website)');
+    }
+
+    /** @return array<int,array{keyword:string,intent:string,reason:string,priority:string}> */
+    public static function keywords(string $branch, string $area, string $focus = ''): array
+    {
+        $prompt = "Kamu konsultan SEO lokal Indonesia. Bisnis:\n".self::facts()."\n\n"
+            ."Rekomendasikan 10 kata kunci lokal yang paling mungkin dicari orang di Google untuk area \"{$area}\" (cabang {$branch})"
+            .($focus ? ", fokus layanan: {$focus}" : '').'. '
+            .'Pilih campuran: kata kunci layanan + area (mis. "pijat panggilan '.$area.'"), kata kunci kebutuhan (mis. ibu hamil, anak), dan kata kunci "terdekat". '
+            .'Utamakan yang sesuai layanan yang benar-benar ada. Jangan memasukkan kata kunci harga/murah/promo. '
+            .'Jangan mengarang angka volume pencarian. priority: "tinggi", "sedang", atau "rendah" berdasarkan perkiraan peluang menang dan niat booking. '
+            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat", "priority": "tinggi|sedang|rendah"}.';
+
+        $text = self::ask($prompt, true, 0.3);
+        $taken = SeoPage::query()->pluck('keyword')->map(fn ($k) => mb_strtolower($k))->all();
+
+        return collect(KolScout::parse($text))->map(fn ($r) => [
+            'keyword' => Str::limit(mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) ($r['keyword'] ?? '')))), 70, ''),
+            'intent' => (string) ($r['intent'] ?? ''), 'reason' => Str::limit((string) ($r['reason'] ?? ''), 200),
+            'priority' => in_array($r['priority'] ?? '', ['tinggi', 'sedang', 'rendah'], true) ? $r['priority'] : 'sedang',
+        ])->filter(fn ($r) => $r['keyword'] !== '' && ! preg_match('/murah|harga|promo|diskon/u', $r['keyword']))
+            ->reject(fn ($r) => in_array($r['keyword'], $taken, true))
+            ->unique('keyword')->sortBy(fn ($r) => ['tinggi' => 0, 'sedang' => 1, 'rendah' => 2][$r['priority']])->values()->all();
+    }
+
+    /** Tulis halaman lengkap dan simpan sebagai SeoPage. */
+    public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false): SeoPage
+    {
+        $others = SeoPage::query()->published()->get(['slug', 'h1'])->map(fn ($p) => $p->h1.' (/'.$p->slug.')')->implode('; ');
+        $prompt = "Kamu penulis konten SEO lokal berbahasa Indonesia untuk bisnis berikut:\n".self::facts()."\n\n"
+            ."Tulis SATU halaman website untuk kata kunci utama \"{$keyword}\" (area {$area}, cabang {$branch})."
+            .($alt ? ' Kata kunci pendukung: '.implode(', ', $alt).'.' : '')
+            .($notes ? ' Catatan pemilik: '.$notes.'.' : '')."\n"
+            ."ATURAN WAJIB:\n"
+            ."- Hanya pakai fakta di atas. Jangan mengarang alamat, nomor, jumlah pelanggan, tahun berdiri, sertifikat, penghargaan, testimoni, atau nama terapis.\n"
+            ."- JANGAN menyebut harga, tarif, diskon, atau promo. Untuk harga: 'info harga via WhatsApp'.\n"
+            ."- Jangan menjanjikan hasil medis/penyembuhan. Bahasa sopan, hangat, mudah dibaca, kalimat pendek (maks 20 kata).\n"
+            ."- Salon hanya di store; home care hanya untuk wanita & anak. Sebut free transport hanya untuk area {$branch}.\n"
+            ."- Kata kunci utama muncul di title (di awal), meta_description, h1, kalimat pertama intro, minimal 1 subjudul, dan 3–6 kali alami di isi.\n"
+            ."- title maks 60 huruf, meta_description 120–155 huruf, h1 maks 70 huruf.\n"
+            ."- intro 2 paragraf. sections 4–5 bagian (h2 + body 1–3 paragraf, pisahkan paragraf dengan baris kosong). faqs 4–5 tanya-jawab khas area {$area}.\n"
+            ."- Total 650–900 kata. Sebut nama area {$area} secara alami (boleh sebut kawasan/perumahan sekitar yang umum dikenal tanpa mengklaim lokasi kantor di sana).\n"
+            .($others ? "- Halaman area lain yang sudah ada (jangan menyalin isinya): {$others}.\n" : '')
+            .'Jawab HANYA dengan blok ```json berisi objek: {"slug": "kata-kunci-dengan-tanda-minus", "title": "...", "meta_description": "...", "h1": "...", "intro": "...", "sections": [{"h2": "...", "body": "..."}], "faqs": [{"q": "...", "a": "..."}]}';
+
+        $text = self::ask($prompt, false, 0.6);
+        $d = self::object($text);
+        if (empty($d['h1']) || empty($d['sections'])) {
+            throw new RuntimeException('AI tidak memberi halaman yang lengkap. Coba lagi.');
+        }
+        $plain = fn ($v, $n) => Str::limit(trim(strip_tags((string) $v)), $n, '');
+        $slug = Str::slug($d['slug'] ?? $keyword) ?: Str::slug($keyword);
+        $base = Str::limit($slug, 70, '');
+        for ($i = 2; ! SeoPage::slugAvailable($slug); $i++) {
+            $slug = $base.'-'.$i;
+        }
+        $clean = fn ($t) => preg_replace('/\n{3,}/', "\n\n", trim(strip_tags((string) $t)));
+
+        return SeoPage::create([
+            'slug' => $slug, 'branch' => $branch, 'area' => $area, 'keyword' => mb_strtolower($keyword), 'keywords_alt' => array_values($alt),
+            'title' => $plain($d['title'] ?? $keyword, 80), 'meta_description' => $plain($d['meta_description'] ?? '', 180), 'h1' => $plain($d['h1'], 120),
+            'intro' => $clean($d['intro'] ?? ''),
+            'sections' => collect($d['sections'])->filter(fn ($s) => is_array($s) && ! empty($s['h2']))->map(fn ($s) => ['h2' => $plain($s['h2'], 120), 'body' => $clean($s['body'] ?? '')])->values()->all(),
+            'faqs' => collect($d['faqs'] ?? [])->filter(fn ($f) => is_array($f) && ! empty($f['q']))->map(fn ($f) => ['q' => $plain($f['q'], 200), 'a' => $clean($f['a'] ?? '')])->values()->all(),
+            'status' => $publish ? 'published' : 'draft', 'ai_generated' => true,
+        ]);
+    }
+
+    /** Gemini (dengan Google Search jika diminta) atau AI utama di Pengaturan situs. */
+    private static function ask(string $prompt, bool $search, float $temp): string
+    {
+        @set_time_limit(180);
+        if ($key = KolScout::key()) {
+            $body = ['contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]], 'generationConfig' => ['temperature' => $temp, 'maxOutputTokens' => 8192]];
+            if ($search) {
+                $body['tools'] = [['google_search' => new \stdClass]];
+            }
+            $res = Http::timeout(150)->withHeaders(['x-goog-api-key' => $key])
+                ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(KolScout::model()).':generateContent', $body);
+            if (! $res->successful()) {
+                throw new RuntimeException('Gemini menolak ('.$res->status().'): '.mb_substr((string) $res->json('error.message', $res->body()), 0, 300));
+            }
+            $text = collect($res->json('candidates.0.content.parts', []))->pluck('text')->implode('');
+            if (trim($text) === '') {
+                throw new RuntimeException('AI tidak memberi jawaban. Coba lagi.');
+            }
+
+            return $text;
+        }
+        if (! AiAnalyst::enabled()) {
+            throw new RuntimeException('Token AI belum diisi. Isi di Pengaturan situs → AI.');
+        }
+
+        return AiAnalyst::complete('Kamu konsultan dan penulis SEO lokal Indonesia. Ikuti format jawaban persis.', $prompt, $temp);
+    }
+
+    public static function object(string $text): array
+    {
+        if (preg_match('/```(?:json)?\s*(\{.*\})\s*```/s', $text, $m) || preg_match('/(\{.*\})/s', $text, $m)) {
+            $d = json_decode($m[1], true);
+
+            return is_array($d) ? $d : [];
+        }
+
+        return [];
+    }
+}

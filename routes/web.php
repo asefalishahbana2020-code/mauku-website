@@ -60,6 +60,19 @@ Route::get('/k/{slug}/{via?}', $kolRedirect)->where(['slug' => '[A-Za-z0-9-]{1,4
 // Hanya dipakai jika alamat itu bukan halaman lain (halaman yang ada selalu didahulukan).
 Route::fallback(function () use ($kolRedirect) {
     $parts = explode('/', trim(request()->path(), '/'));
+    // Halaman SEO per area (dibuat agen AI di admin)
+    if (count($parts) === 1 && preg_match('/^[a-z0-9-]{3,80}$/', $parts[0]) && \Illuminate\Support\Facades\Schema::hasTable('seo_pages')) {
+        $page = \App\Models\SeoPage::query()->where('slug', $parts[0])->first();
+        if ($page && ($page->status === 'published' || auth()->check())) {
+            $s = \App\Models\Setting::all_();
+
+            return response()->view('site.area', [
+                'page' => $page, 's' => $s, 'site' => new \App\Support\Site($s),
+                'services' => \App\Models\Service::visible()->get(),
+                'others' => \App\Models\SeoPage::query()->published()->whereKeyNot($page->id)->orderByDesc('published_at')->limit(8)->get(),
+            ])->header('Cache-Control', $page->status === 'published' ? 'public, max-age=300' : 'no-store');
+        }
+    }
     if (count($parts) <= 2 && preg_match('/^[a-z0-9-]{2,40}$/i', $parts[0] ?? '')
         && (! isset($parts[1]) || in_array(strtolower($parts[1]), ['ig', 'tt', 'fb', 'yt'], true))
         && \App\Models\Kol::query()->where('slug', strtolower($parts[0]))->exists()) {

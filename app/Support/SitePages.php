@@ -20,7 +20,24 @@ class SitePages
                 'render' => fn () => (new \App\Http\Controllers\HomeController)()->render()],
             '/kebijakan-privasi' => ['name' => 'Kebijakan privasi', 'title' => 'Kebijakan Privasi · '.$brand, 'desc' => '', 'index' => false, 'keyword' => null,
                 'render' => fn () => view('site.privacy', ['site' => $s])->render()],
-        ];
+        ] + self::areaPages($s);
+    }
+
+    /** Halaman SEO per area yang sudah terbit. */
+    private static function areaPages(Site $s): array
+    {
+        try {
+            $pages = \App\Models\SeoPage::query()->published()->orderBy('published_at')->get();
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return $pages->mapWithKeys(fn ($p) => [$p->path() => [
+            'name' => $p->h1, 'title' => $p->title, 'desc' => (string) $p->meta_description, 'index' => true, 'keyword' => $p->keyword,
+            'edit_url' => \App\Filament\Resources\SeoPages\SeoPageResource::getUrl('edit', ['record' => $p]),
+            'render' => fn () => view('site.area', ['page' => $p, 's' => Setting::all_(), 'site' => $s, 'services' => \App\Models\Service::visible()->get(),
+                'others' => \App\Models\SeoPage::query()->published()->whereKeyNot($p->id)->limit(8)->get()])->render(),
+        ]])->all();
     }
 
     /** Halaman yang boleh tampil di Google (untuk sitemap.xml). */

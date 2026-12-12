@@ -83,9 +83,9 @@ class Site
         return str_replace('{brand}', $this->get('brand_name', ''), (string) $this->get('wa_message', ''));
     }
 
-    public function waUrl(): string
+    public function waUrl(?string $text = null): string
     {
-        return 'https://wa.me/'.$this->waNumber().'?text='.rawurlencode($this->waMessage());
+        return 'https://wa.me/'.$this->waNumber().'?text='.rawurlencode($text ?: $this->waMessage());
     }
 
     public function telUrl(): string

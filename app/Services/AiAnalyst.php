@@ -139,7 +139,7 @@ TXT;
                 'model' => $model,
                 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]],
                 'temperature' => $temperature,
-                'max_tokens' => 2500,
+                'max_tokens' => 4000,
             ]);
             if (! $res->successful()) {
                 throw new RuntimeException('DeepSeek menolak ('.$res->status().'): '.mb_substr((string) $res->json('error.message', $res->body()), 0, 300));

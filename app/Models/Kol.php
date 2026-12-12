@@ -66,6 +66,10 @@ class Kol extends Model
             // tidak ada rute: aman
         }
 
+        if (\Illuminate\Support\Facades\Schema::hasTable('seo_pages') && SeoPage::query()->where('slug', $slug)->exists()) {
+            return false;
+        }
+
         return ! static::query()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists();
     }
 

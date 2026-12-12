@@ -15,7 +15,7 @@
 @endif
 <header class="hdr" id="hdr">
   <div class="wrap hdr__in">
-    <a href="#top" class="brand" aria-label="{{ $site->get('brand_name') }}, ke atas">
+    <a href="{{ $anchorBase ?? '' }}#top" class="brand" aria-label="{{ $site->get('brand_name') }}, ke atas">
       @if ($site->get('logo'))
         <img class="brand__img" src="{{ $site->img($site->get('logo')) }}" alt="Logo {{ $site->get('brand_name') }}">
       @else
@@ -24,7 +24,7 @@
     </a>
     <nav class="nav d-only" aria-label="Menu utama">
       @foreach ([['care','Home care'],['services','Layanan'],['gallery','Galeri'],['faq','FAQ'],['reviews','Ulasan'],['location','Lokasi']] as [$k, $l])
-        @if (in_array($k, $site->sections()))<a href="#{{ $k }}" data-spy="{{ $k }}">{{ $l }}</a>@endif
+        @if (in_array($k, $site->sections()))<a href="{{ $anchorBase ?? '' }}#{{ $k }}" data-spy="{{ $k }}">{{ $l }}</a>@endif
       @endforeach
     </nav>
     <div class="hdr__act">
@@ -44,7 +44,7 @@
         @foreach ([['care','Home care'],['services','Layanan'],['gallery','Galeri'],['faq','FAQ'],['reviews','Ulasan'],['location','Lokasi']] as [$k, $l])
           @if (in_array($k, $site->sections()))
             @php $n++; @endphp
-            <li style="--d:{{ $n }}"><a href="#{{ $k }}" data-close><span class="mmenu__n">{{ str_pad($n, 2, '0', STR_PAD_LEFT) }}</span><span class="mmenu__l">{{ $l }}</span><span class="mmenu__ar">@include('site.partials.icon', ['name' => 'arrow-right', 'size' => 18])</span></a></li>
+            <li style="--d:{{ $n }}"><a href="{{ $anchorBase ?? '' }}#{{ $k }}" data-close><span class="mmenu__n">{{ str_pad($n, 2, '0', STR_PAD_LEFT) }}</span><span class="mmenu__l">{{ $l }}</span><span class="mmenu__ar">@include('site.partials.icon', ['name' => 'arrow-right', 'size' => 18])</span></a></li>
           @endif
         @endforeach
       </ol>
