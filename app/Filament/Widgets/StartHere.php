@@ -82,6 +82,7 @@ class StartHere extends Widget
             ['icon' => 'heroicon-o-magnifying-glass', 'title' => 'Naikkan ranking Google', 'text' => 'Cek nilai SEO, buat halaman untuk area baru dengan AI.', 'url' => WebPages::getUrl()],
             ['icon' => 'heroicon-o-user-group', 'title' => 'Kerja sama KOL lokal', 'text' => 'Cari influencer lokal, beri link & kode voucher.', 'url' => KolResource::getUrl('index')],
             ['icon' => 'heroicon-o-newspaper', 'title' => 'Promosi di media lokal', 'text' => 'Akun info kota, media berita, grup komunitas.', 'url' => MediaResource::getUrl('index')],
+            ['icon' => 'heroicon-o-map-pin', 'title' => 'Posting di Google Maps', 'text' => 'AI menulis postingan mingguan, Bapak tinggal salin.', 'url' => \App\Filament\Resources\GbpPosts\GbpPostResource::getUrl('index')],
             ['icon' => 'heroicon-o-video-camera', 'title' => 'Catat hasil posting KOL', 'text' => 'Isi views, tekan +1 Chat / +1 Booking.', 'url' => KolPostResource::getUrl('index')],
             ['icon' => 'heroicon-o-sparkles', 'title' => 'Baca saran AI', 'text' => 'Ringkasan mingguan: apa yang jalan, apa yang perlu diubah.', 'url' => AiReports::getUrl()],
         ];
@@ -103,6 +104,7 @@ class StartHere extends Widget
         'CPM / CPC' => 'Biaya iklan per 1.000 tayangan / per klik.',
         'ROAS' => 'Pendapatan dibagi biaya iklan. 3x artinya Rp1 iklan menghasilkan Rp3.',
         'Pixel' => 'Kode kecil dari Google/Meta/TikTok agar iklan belajar mencari pelanggan yang tepat.',
+        'Google Business / Google Maps' => 'Profil Mauku di Google Maps. Postingan & ulasan di sana membantu muncul di pencarian sekitar.',
         'Draft' => 'Halaman belum tampil untuk umum, hanya admin yang bisa lihat.',
     ];
 

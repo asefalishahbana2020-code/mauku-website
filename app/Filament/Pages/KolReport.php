@@ -19,7 +19,7 @@ class KolReport extends Page
 
     protected static ?string $title = 'Laporan KOL & media';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $slug = 'laporan-kol';
 
