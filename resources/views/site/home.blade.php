@@ -51,9 +51,11 @@
     'telephone' => $site->get('phone'),
     'address' => ['@type' => 'PostalAddress', 'streetAddress' => $site->get('address'), 'addressLocality' => $site->get('city'), 'addressCountry' => 'ID'],
     'areaServed' => $site->get('home_care_area'),
+    'hasMap' => $site->get('maps_url') ?: null,
     'sameAs' => array_values(array_filter([
         $site->handle('instagram') ? 'https://instagram.com/'.$site->handle('instagram') : null,
         $site->handle('tiktok') ? 'https://www.tiktok.com/@'.$site->handle('tiktok') : null,
+        $site->get('maps_url') ?: null,
     ])),
 ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @include('site.partials.tracking-head')

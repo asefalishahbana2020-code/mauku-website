@@ -108,7 +108,10 @@ class Site
 
     public function handle(string $key): string
     {
-        return ltrim((string) $this->get($key, ''), '@');
+        $h = ltrim(trim((string) $this->get($key, '')), '@');
+
+        // Contoh bawaan (mis. "akun_tiktok") dianggap belum diisi
+        return preg_match('/^akun_/i', $h) ? '' : $h;
     }
 
     /** Judul hero: *kata* jadi huruf miring. */
