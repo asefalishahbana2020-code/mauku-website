@@ -25,5 +25,10 @@ class AiWeeklyReport
         } catch (Throwable) {
             // jangan ganggu pengunjung
         }
+        try {
+            \App\Services\RankTracker::maybeRunWeekly();
+        } catch (Throwable) {
+            // jangan ganggu pengunjung
+        }
     }
 }

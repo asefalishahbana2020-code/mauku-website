@@ -42,7 +42,7 @@ class KolPostResource extends Resource
 
     protected static ?string $slug = 'kol-posting';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     private static array $memo = [];
 

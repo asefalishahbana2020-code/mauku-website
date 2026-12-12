@@ -279,6 +279,15 @@ class SiteSettings extends Page
                                 ->helperText('Untuk tag lain (mis. TikTok Pixel). Hanya tempel kode dari sumber resmi.'),
                         ]),
                     ]),
+                    Tab::make('Pantau Google Maps')->icon(Heroicon::OutlinedMapPin)->schema([
+                        Section::make('Posisi di Google Maps')->description('Untuk menu Akuisisi Pelanggan Lokal › Posisi Google Maps. Memakai layanan resmi Serper.dev (berbayar per pencarian, ada kredit gratis untuk mencoba). Tidak memakai akun Google Bapak.')->columns(2)->schema([
+                            TextInput::make('serper_api_key')->label('API key Serper')->password()->revealable()->columnSpanFull()
+                                ->helperText('Daftar di serper.dev › API key › salin, tempel di sini. Jangan kirim key ke chat siapa pun.'),
+                            TextInput::make('rank_match_name')->label('Nama bisnis di Google Maps')->placeholder('mis. Mauku Salon & Spa')->maxLength(120)
+                                ->helperText('Bagian nama yang dicocokkan. Pisahkan dengan koma jika ada beberapa cabang. Kosong = nama usaha.'),
+                            Toggle::make('rank_weekly')->label('Cek otomatis setiap Senin pagi')->default(true),
+                        ]),
+                    ]),
                     Tab::make('Google Search Console')->icon(Heroicon::OutlinedMagnifyingGlass)->schema([
                         Section::make()->schema([
                             TextInput::make('gsc_verification')->label('Kode verifikasi Google (Search Console)')->maxLength(300)
