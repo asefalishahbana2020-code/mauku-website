@@ -19,7 +19,7 @@
 </ul>
 <h4>3. Dihitung otomatis oleh website</h4>
 <ul>
-<li><b>Kunjungan, chat WA, booking, nilai Rp</b> dari link khusus <code>maukusalonspa.id/nama</code> (TikTok: <code>/nama/tt</code>) (7 hari sejak posting)</li>
+<li><b>Kunjungan, chat WA, booking, nilai Rp</b> dari link khusus <code>maukusalonspa.id/nama/ig</code> (Instagram) dan <code>maukusalonspa.id/nama/tt</code> (TikTok) (7 hari sejak posting)</li>
 <li><b>Biaya per 1.000 views (CPM)</b>, <b>biaya per chat</b>, <b>biaya per booking</b></li>
 <li><b>ROAS</b> = nilai booking ÷ biaya. Di atas 1× berarti balik modal, di atas 3× sangat untung</li>
 <li><b>Kenaikan chat web</b>: chat WA 7 hari sesudah posting dibanding 7 hari sebelumnya. Ini menangkap orang yang tidak klik link tapi langsung mencari Mauku.</li>

@@ -112,7 +112,7 @@ class Kol extends Model
     {
         $via = ['instagram' => 'ig', 'tiktok' => 'tt', 'facebook' => 'fb', 'youtube' => 'yt'][$platform ?? ''] ?? null;
 
-        return url('/'.$this->slug.($via && $platform !== $this->platform ? '/'.$via : ''));
+        return url('/'.$this->slug.($via ? '/'.$via : ''));
     }
 
     /** Link per platform, untuk KOL yang posting di IG dan TikTok. */

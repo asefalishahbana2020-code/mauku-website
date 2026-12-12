@@ -162,9 +162,13 @@ class KolResource extends Resource
                     ->color(fn (Kol $r) => match ($r->passesScreening()) { true => 'success', false => 'danger', null => 'warning' })
                     ->description(fn (Kol $r) => $r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
                         : (in_array($r->platform, ['media', 'komunitas'], true) ? null : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')),
-                TextColumn::make('slug')->label('Link khusus')->formatStateUsing(fn (Kol $r) => '/'.$r->slug)->copyable()->copyableState(fn (Kol $r) => $r->link())
+                TextColumn::make('slug')->label('Link khusus')
+                    ->formatStateUsing(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig')
+                    ->copyable()->copyableState(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? $r->link() : $r->link('instagram'))
                     ->copyMessage('Link disalin')->color('primary')
-                    ->description(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : ($r->platform === 'tiktok' ? 'IG: /'.$r->slug.'/ig' : 'TikTok: /'.$r->slug.'/tt')),
+                    ->description(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : 'TikTok: /'.$r->slug.'/tt'),
+                TextColumn::make('link_tt')->label('Salin TikTok')->state(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : 'Salin')
+                    ->copyable()->copyableState(fn (Kol $r) => $r->link('tiktok'))->copyMessage('Link TikTok disalin')->color('gray')->placeholder('–'),
                 TextColumn::make('posts_count')->label('Posting')->counts('posts')->alignCenter(),
             ])
             ->filters([
