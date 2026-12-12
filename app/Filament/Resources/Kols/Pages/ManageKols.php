@@ -25,7 +25,7 @@ class ManageKols extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Daftar KOL dan media lokal per cabang. Setiap KOL punya link khusus (/k/nama) sehingga kunjungan, chat WA, dan booking dari KOL itu tercatat otomatis.';
+        return 'Daftar KOL dan media lokal per cabang. Setiap KOL punya link khusus (mis. maukusalonspa.id/rina) sehingga kunjungan, chat WA, dan booking dari KOL itu tercatat otomatis.';
     }
 
     protected function getHeaderActions(): array

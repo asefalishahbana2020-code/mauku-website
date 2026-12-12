@@ -31,22 +31,46 @@ class Kol extends Model
     protected static function booted(): void
     {
         static::saving(function (Kol $k) {
+            if (blank($k->slug)) {
+                $k->slug = self::uniqueSlug($k->handle ?: $k->name);
+            }
             if ($k->isDirty('rate') || $k->isDirty('transport')) {
                 $k->rate_checked_at = $k->rate === null ? null : now();
             }
         });
-        static::creating(function (Kol $k) {
-            if (blank($k->slug)) {
-                $k->slug = self::uniqueSlug($k->handle ?: $k->name);
+    }
+
+    /** Alamat yang sudah dipakai halaman lain (tidak boleh jadi nama link KOL). */
+    public const RESERVED = ['admin', 'k', 't', 'ig', 'instagram', 'tiktok', 'tt', 'fb', 'maps', 'gads', 'kebijakan-privasi', 'livewire', 'storage', 'css', 'js',
+        'img', 'images', 'fonts', 'build', 'vendor', 'up', 'login', 'logout', 'filament', 'api', 'wa', 'whatsapp', 'mauku', 'home', 'index'];
+
+    public static function slugAvailable(string $slug, ?int $ignoreId = null): bool
+    {
+        $slug = strtolower($slug);
+        if (in_array($slug, self::RESERVED, true) || ! preg_match('/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/', $slug) || strlen($slug) < 2) {
+            return false;
+        }
+        if (is_dir(public_path($slug)) || is_file(public_path($slug))) {
+            return false;
+        }
+        try {
+            $route = app('router')->getRoutes()->match(\Illuminate\Http\Request::create('/'.$slug));
+            if (! $route->isFallback && ! str_starts_with((string) $route->getName(), 'go.kol')) {
+                return false;
             }
-        });
+        } catch (\Throwable) {
+            // tidak ada rute: aman
+        }
+
+        return ! static::query()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists();
     }
 
     public static function uniqueSlug(string $from): string
     {
-        $base = Str::limit(Str::slug(ltrim($from, '@')), 30, '') ?: 'kol';
+        $base = trim(Str::limit(Str::slug(ltrim($from, '@')), 30, ''), '-') ?: 'kol';
+        $base = strlen($base) < 2 ? $base.'-kol' : $base;
         $slug = $base;
-        for ($i = 2; static::query()->where('slug', $slug)->exists(); $i++) {
+        for ($i = 2; ! static::slugAvailable($slug); $i++) {
             $slug = $base.'-'.$i;
         }
 
@@ -88,7 +112,7 @@ class Kol extends Model
     {
         $via = ['instagram' => 'ig', 'tiktok' => 'tt', 'facebook' => 'fb', 'youtube' => 'yt'][$platform ?? ''] ?? null;
 
-        return url('/k/'.$this->slug.($via && $platform !== $this->platform ? '/'.$via : ''));
+        return url('/'.$this->slug.($via && $platform !== $this->platform ? '/'.$via : ''));
     }
 
     /** Link per platform, untuk KOL yang posting di IG dan TikTok. */

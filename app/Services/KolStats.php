@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Hitung dampak KOL: dari link khusus (/k/nama), pelanggan yang menyebut nama KOL,
+ * Hitung dampak KOL: dari link khusus (/nama, /k/nama), pelanggan yang menyebut nama KOL,
  * dan kenaikan chat WA keseluruhan sebelum vs sesudah posting.
  */
 class KolStats

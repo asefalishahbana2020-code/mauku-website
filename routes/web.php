@@ -37,11 +37,23 @@ foreach ([
     )), 302)->header('Cache-Control', 'no-store'))->name('go.'.$path);
 }
 
-// Link khusus KOL / media lokal: maukusalonspa.id/k/nama → kunjungan tercatat atas nama KOL itu
-Route::get('/k/{slug}/{via?}', function (string $slug, ?string $via = null) {
+// Link khusus KOL / media lokal: maukusalonspa.id/rina (TikTok: /rina/tt). /k/rina tetap berfungsi.
+$kolRedirect = function (string $slug, ?string $via = null) {
     $kol = \App\Models\Kol::query()->where('slug', strtolower($slug))->first();
     $medium = ['ig' => 'instagram', 'tt' => 'tiktok', 'fb' => 'facebook', 'yt' => 'youtube'][strtolower((string) $via)] ?? $kol?->platform;
     $q = $kol ? ['utm_source' => 'kol', 'utm_medium' => $medium, 'utm_campaign' => $kol->slug, 'utm_content' => \Illuminate\Support\Str::slug($kol->branch)] : [];
 
     return redirect('/'.($q ? '?'.http_build_query($q) : ''), 302)->header('Cache-Control', 'no-store');
-})->where(['slug' => '[A-Za-z0-9-]{1,40}', 'via' => 'ig|tt|fb|yt'])->middleware('throttle:120,1')->name('go.kol');
+};
+Route::get('/k/{slug}/{via?}', $kolRedirect)->where(['slug' => '[A-Za-z0-9-]{1,40}', 'via' => 'ig|tt|fb|yt'])->middleware('throttle:120,1')->name('go.kol');
+
+// Hanya dipakai jika alamat itu bukan halaman lain (halaman yang ada selalu didahulukan).
+Route::fallback(function () use ($kolRedirect) {
+    $parts = explode('/', trim(request()->path(), '/'));
+    if (count($parts) <= 2 && preg_match('/^[a-z0-9-]{2,40}$/i', $parts[0] ?? '')
+        && (! isset($parts[1]) || in_array(strtolower($parts[1]), ['ig', 'tt', 'fb', 'yt'], true))
+        && \App\Models\Kol::query()->where('slug', strtolower($parts[0]))->exists()) {
+        return $kolRedirect($parts[0], $parts[1] ?? null);
+    }
+    abort(404);
+});

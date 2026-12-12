@@ -87,6 +87,14 @@ class KolResource extends Resource
             Select::make('status')->label('Status')->options(Kol::STATUSES)->default('kandidat')->required()->live(),
             TextInput::make('url')->label('Link profil / website')->url()->maxLength(295),
             TextInput::make('contact')->label('Kontak (WA / email manajer)')->maxLength(115),
+            TextInput::make('slug')->label('Nama link')->prefix(preg_replace('#^https?://#', '', rtrim(url('/'), '/')).'/')
+                ->placeholder('otomatis dari nama akun')->maxLength(40)->dehydrateStateUsing(fn ($state) => filled($state) ? strtolower(trim($state)) : null)
+                ->helperText('Huruf kecil, angka, dan tanda minus. Contoh: rina, rinaspa, rina-bekasi.')
+                ->rule(fn (?Kol $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                    if (filled($value) && ! Kol::slugAvailable(strtolower(trim($value)), $record?->id)) {
+                        $fail('Nama link ini sudah dipakai atau tidak boleh. Coba yang lain.');
+                    }
+                }),
             TextInput::make('found_via')->label('Ditemukan dari')->placeholder('mis. #spabekasi')->maxLength(78),
             Section::make('Ratecard')->columnSpanFull()->columns(4)
                 ->description('Tanyakan lewat DM (tombol "Draft ajakan"). Wajib diisi sebelum status "Deal".')
@@ -154,9 +162,9 @@ class KolResource extends Resource
                     ->color(fn (Kol $r) => match ($r->passesScreening()) { true => 'success', false => 'danger', null => 'warning' })
                     ->description(fn (Kol $r) => $r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
                         : (in_array($r->platform, ['media', 'komunitas'], true) ? null : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')),
-                TextColumn::make('slug')->label('Link khusus')->formatStateUsing(fn (Kol $r) => '/k/'.$r->slug)->copyable()->copyableState(fn (Kol $r) => $r->link())
+                TextColumn::make('slug')->label('Link khusus')->formatStateUsing(fn (Kol $r) => '/'.$r->slug)->copyable()->copyableState(fn (Kol $r) => $r->link())
                     ->copyMessage('Link disalin')->color('primary')
-                    ->description(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : ($r->platform === 'tiktok' ? 'IG: /k/'.$r->slug.'/ig' : 'TikTok: /k/'.$r->slug.'/tt')),
+                    ->description(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : ($r->platform === 'tiktok' ? 'IG: /'.$r->slug.'/ig' : 'TikTok: /'.$r->slug.'/tt')),
                 TextColumn::make('posts_count')->label('Posting')->counts('posts')->alignCenter(),
             ])
             ->filters([
