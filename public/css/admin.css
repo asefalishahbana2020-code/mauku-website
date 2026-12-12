@@ -67,3 +67,10 @@ html:not(.dark) .fi-ta-row:hover{background:rgba(201,168,106,.06)!important}
 .fi-simple-layout .mk-logo{justify-content:center}
 .fi-simple-layout .mk-logo b{color:var(--mk-ink)}
 .dark .fi-simple-layout .mk-logo b{color:#F6F3EC}
+
+/* HP: judul section widget jangan melebar keluar layar */
+.fi-section,.fi-section-header-text-ctn{min-width:0}
+.fi-section-header-text-ctn{flex:1 1 auto}
+.fi-section-header-heading,.fi-section-header-description{white-space:normal;overflow-wrap:anywhere}
+.fi-section>.fi-section-header,.fi-section>.fi-section-content-ctn{max-width:100%;min-width:0}
+.fi-section-header-text-ctn{grid-template-columns:minmax(0,1fr)!important}

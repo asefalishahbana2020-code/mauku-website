@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Filament\Pages\AdAnalytics;
+use App\Filament\Pages\AiReports;
+use App\Filament\Pages\SiteSettings;
+use App\Filament\Pages\WebPages;
+use App\Filament\Resources\GalleryImages\GalleryImageResource;
+use App\Filament\Resources\KolPosts\KolPostResource;
+use App\Filament\Resources\Kols\KolResource;
+use App\Filament\Resources\Leads\LeadResource;
+use App\Filament\Resources\Services\ServiceResource;
+use App\Models\GalleryImage;
+use App\Models\Service;
+use App\Models\Setting;
+use Filament\Widgets\Widget;
+
+/** Panel "Mulai di sini": langkah persiapan + jalan pintas + kamus istilah, untuk admin baru. */
+class StartHere extends Widget
+{
+    protected static ?int $sort = 0;
+
+    protected int|string|array $columnSpan = 'full';
+
+    protected string $view = 'filament.widgets.start-here';
+
+    /** Placeholder bawaan config yang berarti "belum diisi". */
+    private static function isSet(string $key): bool
+    {
+        $v = Setting::get($key);
+        $def = config('site.defaults.'.$key);
+
+        return filled($v) && $v !== $def && ! str_contains((string) json_encode($v), 'xxxx');
+    }
+
+    private static function settings(string $tab): string
+    {
+        return SiteSettings::getUrl(['tab' => $tab.'::data::tab']);
+    }
+
+    public static function steps(): array
+    {
+        return [
+            ['done' => self::isSet('wa_number'), 'title' => 'Isi nomor WhatsApp',
+                'why' => 'Semua tombol "Booking" di website membuka chat ke nomor ini.',
+                'url' => self::settings('merek-kontak'), 'btn' => 'Isi nomor'],
+            ['done' => self::isSet('address') && filled(Setting::get('maps_url')), 'title' => 'Isi alamat & link Google Maps',
+                'why' => 'Supaya pelanggan bisa menemukan store dan Google percaya bisnis ini lokal.',
+                'url' => self::settings('merek-kontak'), 'btn' => 'Isi alamat'],
+            ['done' => Service::query()->exists(), 'title' => 'Tambah layanan',
+                'why' => 'Daftar layanan yang tampil di website (tanpa harga).',
+                'url' => ServiceResource::getUrl('index'), 'btn' => 'Buka layanan'],
+            ['done' => GalleryImage::query()->exists(), 'title' => 'Upload foto galeri',
+                'why' => 'Foto suasana store membuat calon pelanggan lebih yakin.',
+                'url' => GalleryImageResource::getUrl('index'), 'btn' => 'Upload foto'],
+            ['done' => filled(Setting::get('gsc_verification')), 'title' => 'Hubungkan Google Search Console',
+                'why' => 'Agar website cepat muncul di pencarian Google. Sekali saja.',
+                'url' => WebPages::getUrl(), 'btn' => 'Lihat caranya'],
+            ['done' => filled(Setting::get('ai_api_key')) || filled(Setting::get('ai_gemini_key')), 'title' => 'Aktifkan asisten AI',
+                'why' => 'Untuk laporan mingguan, cari KOL dan menulis halaman SEO otomatis.',
+                'url' => self::settings('tracking-iklan'), 'btn' => 'Isi API key'],
+            ['done' => filled(Setting::get('ga4_id')) || filled(Setting::get('meta_pixel_id')) || filled(Setting::get('tiktok_pixel_id')), 'title' => 'Pasang kode iklan (jika beriklan)',
+                'why' => 'Agar Google/Meta/TikTok tahu iklan mana yang menghasilkan chat.',
+                'url' => self::settings('tracking-iklan'), 'btn' => 'Pasang kode', 'optional' => true],
+        ];
+    }
+
+    public static function tasks(): array
+    {
+        return [
+            ['icon' => 'heroicon-o-chart-bar', 'title' => 'Berapa chat masuk?', 'text' => 'Lihat pengunjung & klik WhatsApp, dari mana asalnya.', 'url' => AdAnalytics::getUrl()],
+            ['icon' => 'heroicon-o-check-badge', 'title' => 'Catat booking', 'text' => 'Tandai chat yang jadi booking agar laporan akurat.', 'url' => LeadResource::getUrl('index')],
+            ['icon' => 'heroicon-o-pencil-square', 'title' => 'Ubah teks & foto website', 'text' => 'Judul, foto pembuka, kontak, jam buka.', 'url' => SiteSettings::getUrl()],
+            ['icon' => 'heroicon-o-magnifying-glass', 'title' => 'Naikkan ranking Google', 'text' => 'Cek nilai SEO, buat halaman untuk area baru dengan AI.', 'url' => WebPages::getUrl()],
+            ['icon' => 'heroicon-o-user-group', 'title' => 'Kerja sama KOL', 'text' => 'Cari influencer lokal, beri link & kode voucher.', 'url' => KolResource::getUrl('index')],
+            ['icon' => 'heroicon-o-video-camera', 'title' => 'Catat hasil posting KOL', 'text' => 'Isi views, tekan +1 Chat / +1 Booking.', 'url' => KolPostResource::getUrl('index')],
+            ['icon' => 'heroicon-o-sparkles', 'title' => 'Baca saran AI', 'text' => 'Ringkasan mingguan: apa yang jalan, apa yang perlu diubah.', 'url' => AiReports::getUrl()],
+        ];
+    }
+
+    public const GLOSSARY = [
+        'Leads' => 'Calon pelanggan yang sudah klik tombol WhatsApp.',
+        'Konversi' => 'Pengunjung yang melakukan tindakan penting: chat WA atau booking.',
+        'KOL' => 'Influencer / akun lokal yang diajak promosi.',
+        'Kenalan (TOFU)' => 'Konten KOL untuk dikenal banyak orang. Ukurannya views.',
+        'Ajakan booking (BOFU)' => 'Konten KOL yang mengajak booking pakai kode voucher. Ukurannya booking.',
+        'SEO' => 'Usaha agar website muncul di atas hasil pencarian Google tanpa bayar.',
+        'Kata kunci' => 'Kata yang diketik orang di Google, mis. "pijat panggilan Bekasi".',
+        'Nilai SEO' => 'Skor 0–100 seberapa siap halaman bersaing di Google. Target ≥ 75 (hijau).',
+        'Index' => 'Halaman sudah tersimpan di Google sehingga bisa muncul di pencarian.',
+        'Sitemap' => 'Daftar alamat halaman website untuk Google. Dibuat otomatis.',
+        'UTM' => 'Label di ujung link untuk tahu kunjungan datang dari mana (IG, iklan, KOL).',
+        'CTR' => 'Persentase orang yang klik setelah melihat iklan / hasil Google.',
+        'CPM / CPC' => 'Biaya iklan per 1.000 tayangan / per klik.',
+        'ROAS' => 'Pendapatan dibagi biaya iklan. 3x artinya Rp1 iklan menghasilkan Rp3.',
+        'Pixel' => 'Kode kecil dari Google/Meta/TikTok agar iklan belajar mencari pelanggan yang tepat.',
+        'Draft' => 'Halaman belum tampil untuk umum, hanya admin yang bisa lihat.',
+    ];
+
+    protected function getViewData(): array
+    {
+        $steps = self::steps();
+        $required = array_filter($steps, fn ($s) => empty($s['optional']));
+
+        return [
+            'steps' => $steps,
+            'done' => count(array_filter($required, fn ($s) => $s['done'])),
+            'total' => count($required),
+            'tasks' => self::tasks(),
+            'glossary' => self::GLOSSARY,
+            'name' => explode(' ', (string) auth()->user()?->name)[0] ?: 'Bapak',
+        ];
+    }
+}
