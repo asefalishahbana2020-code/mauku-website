@@ -84,9 +84,25 @@ class Kol extends Model
         return $this->totalRate() !== null && $this->avg_views ? (int) round($this->totalRate() / $this->avg_views * 1000) : null;
     }
 
-    public function link(): string
+    public function link(?string $platform = null): string
     {
-        return url('/k/'.$this->slug);
+        $via = ['instagram' => 'ig', 'tiktok' => 'tt', 'facebook' => 'fb', 'youtube' => 'yt'][$platform ?? ''] ?? null;
+
+        return url('/k/'.$this->slug.($via && $platform !== $this->platform ? '/'.$via : ''));
+    }
+
+    /** Link per platform, untuk KOL yang posting di IG dan TikTok. */
+    public function links(): array
+    {
+        if (in_array($this->platform, ['media', 'komunitas'], true)) {
+            return [Kol::PLATFORMS[$this->platform] => $this->link()];
+        }
+        $out = [];
+        foreach (['instagram', 'tiktok'] as $p) {
+            $out[Kol::PLATFORMS[$p]] = $this->link($p);
+        }
+
+        return $out;
     }
 
     /** Metrik seleksi yang belum diisi. */

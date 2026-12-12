@@ -17,9 +17,10 @@ class KolStats
     /** Lama jendela pengaruh satu posting (hari). */
     public const WINDOW = 7;
 
-    private static function linkAgg(string $slug, ?Carbon $from = null, ?Carbon $to = null): array
+    private static function linkAgg(string $slug, ?Carbon $from = null, ?Carbon $to = null, ?array $mediums = null): array
     {
-        $q = Visit::query()->where('channel', 'kol')->where('utm_campaign', $slug);
+        $q = Visit::query()->where('channel', 'kol')->where('utm_campaign', $slug)
+            ->when($mediums, fn ($q) => $q->whereIn('utm_medium', $mediums));
         if ($from) {
             $q->where('created_at', '>=', $from);
         }
@@ -42,7 +43,15 @@ class KolStats
     {
         $from = $p->posted_at->copy();
         $to = $from->copy()->addDays(self::WINDOW);
-        $link = self::linkAgg($p->kol->slug, $from->copy()->subHours(1), $to);
+        // Posting berikutnya dari KOL yang sama di platform yang sama memotong jendela (agar tidak dihitung dua kali)
+        $plat = $p->platform();
+        $next = KolPost::query()->where('kol_id', $p->kol_id)->whereKeyNot($p->id)->where('posted_at', '>', $from)->where('posted_at', '<', $to)
+            ->orderBy('posted_at')->get()->first(fn (KolPost $o) => $o->setRelation('kol', $p->kol)->platform() === $plat);
+        if ($next) {
+            $to = $next->posted_at->copy();
+        }
+        $mediums = in_array($plat, ['instagram', 'tiktok', 'facebook', 'youtube'], true) ? [$plat] : null;
+        $link = self::linkAgg($p->kol->slug, $from->copy()->subHours(1), $to, $mediums);
 
         $chats = $link['chats'] + (int) $p->mention_chats;
         $bookings = $link['bookings'] + (int) $p->mention_bookings;
@@ -101,6 +110,33 @@ class KolStats
         }
 
         return ['Menunggu data', ''];
+    }
+
+    /** Progres harian sejak posting: kunjungan & chat dari link (otomatis) + views dari screenshot. */
+    public static function progress(KolPost $p, int $days = 14): array
+    {
+        $from = $p->posted_at->copy()->startOfDay();
+        $plat = $p->platform();
+        $rows = Visit::query()->where('channel', 'kol')->where('utm_campaign', $p->kol->slug)
+            ->when(in_array($plat, ['instagram', 'tiktok', 'facebook', 'youtube'], true), fn ($q) => $q->where('utm_medium', $plat))
+            ->where('created_at', '>=', $from)->where('created_at', '<', $from->copy()->addDays($days + 1))
+            ->get(['created_at', 'wa_click', 'booked_at']);
+        $snaps = collect($p->snapshots ?? [])->keyBy('day');
+        $today = max(0, (int) $from->diffInDays(now()->startOfDay()));
+        $out = [];
+        $cum = ['v' => 0, 'c' => 0, 'b' => 0];
+        for ($d = 0; $d <= $days; $d++) {
+            $day = $rows->filter(fn ($r) => (int) $from->diffInDays($r->created_at->copy()->startOfDay()) === $d);
+            $cum['v'] += $day->count();
+            $cum['c'] += $day->where('wa_click', true)->count();
+            $cum['b'] += $day->whereNotNull('booked_at')->count();
+            $out[] = ['day' => $d, 'date' => $from->copy()->addDays($d), 'future' => $d > $today,
+                'visits' => $day->count(), 'chats' => $day->where('wa_click', true)->count(),
+                'cum_visits' => $cum['v'], 'cum_chats' => $cum['c'], 'cum_bookings' => $cum['b'],
+                'views' => $snaps[$d]['views'] ?? null];
+        }
+
+        return $out;
     }
 
     /** Ringkasan per KOL (semua posting dalam periode) untuk peringkat. */

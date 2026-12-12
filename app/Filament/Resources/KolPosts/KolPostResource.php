@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\KolPosts;
 
+use App\Filament\Actions\ReadInsightsAction;
 use App\Filament\Resources\KolPosts\Pages\ManageKolPosts;
 use App\Filament\Resources\Kols\KolResource;
 use App\Models\KolPost;
 use App\Services\KolStats;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -84,7 +86,7 @@ class KolPostResource extends Resource
             TextInput::make('cost')->label('Fee dibayar (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0)->required(),
             TextInput::make('barter_value')->label('Nilai treatment gratis (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0),
             Section::make('Metrik wajib dari Insights KOL')->columnSpanFull()->columns(4)
-                ->description('Minta screenshot Insights ke KOL pada hari ke-3 (H+3) dan hari ke-7 (H+7) setelah posting.')
+                ->description('Minta screenshot Insights ke KOL pada hari ke-3 (H+3) dan hari ke-7 (H+7). Paling cepat: tombol "Baca screenshot" di daftar, angka terisi otomatis.')
                 ->schema([
                     $n('views_d3', 'Views H+3'), $n('views_d7', 'Views H+7'), $n('reach', 'Reach (akun dijangkau)'), $n('link_clicks', 'Klik link / stiker'),
                     $n('likes', 'Likes'), $n('comments', 'Komentar'), $n('shares', 'Share'), $n('saves', 'Simpan'),
@@ -133,7 +135,12 @@ class KolPostResource extends Resource
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('kol', fn ($k) => $k->where('branch', $data['value'])) : $query),
                 SelectFilter::make('format')->label('Format')->options(KolPost::FORMATS),
             ])
-            ->recordActions([EditAction::make()->label('Isi metrik'), DeleteAction::make()])
+            ->recordActions([
+                Action::make('progress')->label('Progres')->icon(Heroicon::OutlinedChartBar)->color('gray')
+                    ->modalHeading(fn (KolPost $r) => 'Progres – '.$r->kol?->name.' · '.$r->posted_at->translatedFormat('d M Y'))
+                    ->modalWidth('3xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup')
+                    ->modalContent(fn (KolPost $r) => view('filament.kol-progress', ['rows' => KolStats::progress($r)])),
+                ReadInsightsAction::make('post'), EditAction::make()->label('Isi metrik'), DeleteAction::make()])
             ->emptyStateHeading('Belum ada posting KOL')
             ->emptyStateDescription('Catat posting dari menu KOL & media (tombol "Catat posting").');
     }

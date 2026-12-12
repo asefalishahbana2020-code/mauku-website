@@ -67,6 +67,23 @@
     </div>
   </div>
 
+  @if ($byPlatform->isNotEmpty())
+  <div class="kr-card">
+    <h3>Per platform</h3>
+    <p class="d">Instagram vs TikTok (dan media lokal): mana yang paling banyak views, interaksi, dan booking.</p>
+    <div class="kr-wrap"><table class="kr-t">
+      <thead><tr><th>Platform</th><th>Posting</th><th>Views</th><th>Interaksi (ER)</th><th>Chat</th><th>Booking</th><th>Nilai</th><th>Biaya</th><th>CPM</th><th>ROAS</th></tr></thead>
+      <tbody>
+      @foreach ($byPlatform as $r)
+        <tr><td><b>{{ $r['label'] }}</b></td><td>{{ $r['posts'] }}</td><td>{{ $f($r['views']) }}</td><td>{{ $r['er'] === null ? '–' : str_replace('.', ',', $r['er']).'%' }}</td>
+          <td class="n">{{ $f($r['chats']) }}</td><td class="n">{{ $f($r['bookings']) }}</td><td>{{ $rp($r['value']) }}</td><td>{{ $rp($r['cost']) }}</td><td>{{ $rp($r['cpm']) }}</td>
+          <td><b>{{ $r['roas'] === null ? '–' : str_replace('.', ',', $r['roas']).'×' }}</b></td></tr>
+      @endforeach
+      </tbody>
+    </table></div>
+  </div>
+  @endif
+
   <div class="kr-card">
     <h3>Peringkat KOL</h3>
     <p class="d">Urut dari ROAS tertinggi (nilai booking ÷ biaya). Lanjutkan yang di atas 1×, evaluasi yang belum menghasilkan booking.</p>

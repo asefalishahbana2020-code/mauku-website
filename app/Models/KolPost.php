@@ -9,7 +9,7 @@ class KolPost extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['posted_at' => 'datetime'];
+    protected $casts = ['posted_at' => 'datetime', 'snapshots' => 'array'];
 
     public const FORMATS = ['promote' => 'Paid promote (repost konten)', 'reel' => 'Reels', 'tiktok' => 'Video TikTok', 'story' => 'Story', 'feed' => 'Foto feed', 'carousel' => 'Karosel', 'live' => 'Live', 'artikel' => 'Artikel berita', 'grup' => 'Posting grup'];
 
@@ -22,6 +22,31 @@ class KolPost extends Model
     public function sourceKol(): BelongsTo
     {
         return $this->belongsTo(Kol::class, 'source_kol_id');
+    }
+
+    /** Simpan catatan angka Insights pada hari ke-n (untuk grafik progres). */
+    public function addSnapshot(array $values): void
+    {
+        $day = $this->posted_at ? max(0, (int) $this->posted_at->diffInDays(now())) : 0;
+        $snaps = collect($this->snapshots ?? [])->reject(fn ($s) => ($s['day'] ?? null) === $day)->values()->all();
+        $snaps[] = ['day' => $day, 'at' => now()->toDateTimeString()] + array_intersect_key($values, array_flip(['views', 'reach', 'likes', 'comments', 'shares', 'saves', 'link_clicks']));
+        usort($snaps, fn ($a, $b) => $a['day'] <=> $b['day']);
+        $this->snapshots = array_slice($snaps, -20);
+        $this->save();
+    }
+
+    /** Platform tempat posting tayang: TikTok, Instagram, atau media/lainnya. */
+    public function platform(): string
+    {
+        $kp = $this->kol?->platform ?? 'lainnya';
+        if ($this->format === 'tiktok') {
+            return 'tiktok';
+        }
+        if (in_array($this->format, ['reel', 'story', 'feed', 'carousel'], true)) {
+            return in_array($kp, ['facebook', 'youtube'], true) ? $kp : 'instagram';
+        }
+
+        return $kp;
     }
 
     public function views(): ?int

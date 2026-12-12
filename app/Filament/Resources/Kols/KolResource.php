@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Kols;
 
+use App\Filament\Actions\ReadInsightsAction;
 use App\Filament\Resources\Kols\Pages\ManageKols;
 use App\Models\Kol;
 use App\Models\KolPost;
@@ -97,7 +98,7 @@ class KolResource extends Resource
                         ->helperText('Wajib ditanyakan sebelum deal.'),
                 ]),
             Section::make('Metrik wajib seleksi')->columnSpanFull()->columns(5)
-                ->description('Minta screenshot Insights dari KOL. Wajib lengkap sebelum status "Deal". Batas lolos: engagement ≥ '.Kol::MIN_ER.'%, penonton lokal ≥ '.Kol::MIN_LOCAL.'%, wanita ≥ '.Kol::MIN_FEMALE.'%.')
+                ->description('Minta screenshot Insights dari KOL, lalu pakai tombol "Baca screenshot" agar terisi otomatis. Wajib lengkap sebelum status "Deal". Batas lolos: engagement ≥ '.Kol::MIN_ER.'%, penonton lokal ≥ '.Kol::MIN_LOCAL.'%, wanita ≥ '.Kol::MIN_FEMALE.'%.')
                 ->schema([
                     TextInput::make('followers')->label('Followers')->numeric()->minValue(0)->required(fn (Get $get) => self::needsScreening($get)),
                     TextInput::make('engagement_rate')->label('Engagement (%)')->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%')
@@ -154,7 +155,8 @@ class KolResource extends Resource
                     ->description(fn (Kol $r) => $r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
                         : (in_array($r->platform, ['media', 'komunitas'], true) ? null : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')),
                 TextColumn::make('slug')->label('Link khusus')->formatStateUsing(fn (Kol $r) => '/k/'.$r->slug)->copyable()->copyableState(fn (Kol $r) => $r->link())
-                    ->copyMessage('Link disalin')->color('primary'),
+                    ->copyMessage('Link disalin')->color('primary')
+                    ->description(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : ($r->platform === 'tiktok' ? 'IG: /k/'.$r->slug.'/ig' : 'TikTok: /k/'.$r->slug.'/tt')),
                 TextColumn::make('posts_count')->label('Posting')->counts('posts')->alignCenter(),
             ])
             ->filters([
@@ -204,6 +206,7 @@ class KolResource extends Resource
                             ->helperText('Boleh diedit. Kosongkan lalu Simpan untuk membuat draft baru dari AI.'),
                     ])
                     ->action(fn (Kol $record, array $data) => $record->update(['outreach_draft' => $data['outreach_draft'] ?: null])),
+                ReadInsightsAction::make('profile'),
                 Action::make('source')->label('Sumber')->icon(Heroicon::OutlinedLink)->color('gray')
                     ->visible(fn (Kol $r) => filled($r->source_url))->url(fn (Kol $r) => $r->source_url, true),
                 EditAction::make()->label('Ubah'),

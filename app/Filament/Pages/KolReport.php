@@ -57,6 +57,21 @@ class KolReport extends Page
         $tot['cpb'] = $tot['bookings'] ? (int) round($tot['cost'] / $tot['bookings']) : null;
         $missing = $posts->filter(fn ($r) => $r['m']['missing'])->count();
 
-        return ['rank' => $rank, 'posts' => $posts, 'tot' => $tot, 'branches' => KolResource::branches(), 'missing' => $missing];
+        $all = KolPost::query()->with('kol')
+            ->when($since, fn ($q) => $q->where('posted_at', '>=', $since))
+            ->when($branch, fn ($q) => $q->whereHas('kol', fn ($k) => $k->where('branch', $branch)))->get();
+        $byPlatform = $all->groupBy(fn (KolPost $p) => $p->platform())->map(function ($g, $plat) {
+            $m = $g->map(fn (KolPost $p) => KolStats::post($p));
+            $cost = $m->sum('cost');
+            $views = $m->sum('views');
+            $base = $g->sum(fn ($p) => $p->reach ?: $p->views());
+            $inter = $g->sum(fn ($p) => ($p->likes ?? 0) + ($p->comments ?? 0) + ($p->shares ?? 0) + ($p->saves ?? 0));
+
+            return ['label' => \App\Models\Kol::PLATFORMS[$plat] ?? ucfirst($plat), 'posts' => $g->count(), 'views' => $views, 'er' => $base && $inter ? round($inter / $base * 100, 2) : null,
+                'chats' => $m->sum('chats'), 'bookings' => $m->sum('bookings'), 'value' => $m->sum('value'), 'cost' => $cost,
+                'cpm' => $views ? (int) round($cost / $views * 1000) : null, 'roas' => $cost ? round($m->sum('value') / $cost, 2) : null];
+        })->sortByDesc('views');
+
+        return ['byPlatform' => $byPlatform, 'rank' => $rank, 'posts' => $posts, 'tot' => $tot, 'branches' => KolResource::branches(), 'missing' => $missing];
     }
 }

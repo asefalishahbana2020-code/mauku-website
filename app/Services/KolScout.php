@@ -168,7 +168,7 @@ P;
             .'minta screenshot Insights (jumlah pengikut, engagement, % penonton '.$k->branch.', % wanita, rata-rata views reels); sebut aturan konten singkat: terapis tidak tampil (cukup tangan), tidak menyebut harga, pakai label kolaborasi/paid partnership, dan pakai link khusus. '
             .'Jangan menjanjikan angka atau harga. Jangan pakai emoji berlebihan (maks 2). Tanpa tanda kurung siku.';
         $user = 'Untuk: '.$k->name.($k->handle ? ' ('.$k->handle.')' : '').', platform '.(Kol::PLATFORMS[$k->platform] ?? $k->platform).', tipe '.(Kol::KINDS[$k->kind] ?? $k->kind)
-            .'. Link khusus mereka: '.$k->link().(in_array($k->platform, ['media', 'komunitas'], true) || $k->kind === 'info' || $k->kind === 'media' ? '. Ini media/akun info lokal: tanyakan ratecard PAID PROMOTE (repost video review Mauku dari kreator, feed/reels/story, durasi tayang), bukan endorse; tidak perlu minta Insights wanita.' : '');
+            .'. Link khusus mereka: '.collect($k->links())->map(fn ($u, $p) => $p.' '.$u)->implode(', ').' (pakai sesuai platform posting)'.(in_array($k->platform, ['media', 'komunitas'], true) || $k->kind === 'info' || $k->kind === 'media' ? '. Ini media/akun info lokal: tanyakan ratecard PAID PROMOTE (repost video review Mauku dari kreator, feed/reels/story, durasi tayang), bukan endorse; tidak perlu minta Insights wanita.' : '');
 
         return AiAnalyst::complete($system, $user, 0.6);
     }

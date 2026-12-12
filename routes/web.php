@@ -38,9 +38,10 @@ foreach ([
 }
 
 // Link khusus KOL / media lokal: maukusalonspa.id/k/nama → kunjungan tercatat atas nama KOL itu
-Route::get('/k/{slug}', function (string $slug) {
+Route::get('/k/{slug}/{via?}', function (string $slug, ?string $via = null) {
     $kol = \App\Models\Kol::query()->where('slug', strtolower($slug))->first();
-    $q = $kol ? ['utm_source' => 'kol', 'utm_medium' => $kol->platform, 'utm_campaign' => $kol->slug, 'utm_content' => \Illuminate\Support\Str::slug($kol->branch)] : [];
+    $medium = ['ig' => 'instagram', 'tt' => 'tiktok', 'fb' => 'facebook', 'yt' => 'youtube'][strtolower((string) $via)] ?? $kol?->platform;
+    $q = $kol ? ['utm_source' => 'kol', 'utm_medium' => $medium, 'utm_campaign' => $kol->slug, 'utm_content' => \Illuminate\Support\Str::slug($kol->branch)] : [];
 
     return redirect('/'.($q ? '?'.http_build_query($q) : ''), 302)->header('Cache-Control', 'no-store');
-})->where('slug', '[A-Za-z0-9-]{1,40}')->middleware('throttle:120,1')->name('go.kol');
+})->where(['slug' => '[A-Za-z0-9-]{1,40}', 'via' => 'ig|tt|fb|yt'])->middleware('throttle:120,1')->name('go.kol');
