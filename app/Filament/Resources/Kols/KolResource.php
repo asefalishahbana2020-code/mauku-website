@@ -44,7 +44,7 @@ class KolResource extends Resource
 
     protected static ?string $navigationLabel = 'Daftar KOL & media';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media';
+    protected static string|\UnitEnum|null $navigationGroup = 'Local Customer Acquisition';
 
     protected static ?string $slug = 'kol';
 

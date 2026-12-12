@@ -15,7 +15,7 @@ class KolReport extends Page
 
     protected static ?string $navigationLabel = 'Laporan KOL';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media';
+    protected static string|\UnitEnum|null $navigationGroup = 'Local Customer Acquisition';
 
     protected static ?string $title = 'Laporan KOL & media';
 
