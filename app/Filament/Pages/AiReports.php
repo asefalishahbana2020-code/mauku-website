@@ -54,7 +54,7 @@ class AiReports extends Page
         return [
             Action::make('run')->label('Buat laporan sekarang')->icon(Heroicon::OutlinedSparkles)
                 ->disabled(! AiAnalyst::enabled())
-                ->tooltip(AiAnalyst::enabled() ? null : 'Isi penyedia AI dan API key di Pengaturan situs › Tracking & iklan')
+                ->tooltip(AiAnalyst::enabled() ? null : 'Isi penyedia AI dan API key di Pengaturan › Token AI')
                 ->schema([
                     Select::make('days')->label('Periode')->options(['7' => '7 hari terakhir', '14' => '14 hari terakhir', '30' => '30 hari terakhir'])->default('7')->required(),
                 ])
@@ -72,7 +72,7 @@ class AiReports extends Page
                     }
                 }),
             Action::make('settings')->label('Pengaturan AI')->color('gray')->icon(Heroicon::OutlinedCog6Tooth)
-                ->url(SiteSettings::getUrl()),
+                ->url(TechSettings::getUrl()),
         ];
     }
 

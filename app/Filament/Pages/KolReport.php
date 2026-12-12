@@ -13,13 +13,13 @@ class KolReport extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
 
-    protected static ?string $navigationLabel = 'Laporan KOL';
+    protected static ?string $navigationLabel = 'Laporan KOL & media';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Local Customer Acquisition';
+    protected static string|\UnitEnum|null $navigationGroup = 'Akuisisi Pelanggan Lokal';
 
     protected static ?string $title = 'Laporan KOL & media';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'laporan-kol';
 

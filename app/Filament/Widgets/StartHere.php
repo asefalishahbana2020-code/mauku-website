@@ -5,10 +5,12 @@ namespace App\Filament\Widgets;
 use App\Filament\Pages\AdAnalytics;
 use App\Filament\Pages\AiReports;
 use App\Filament\Pages\SiteSettings;
+use App\Filament\Pages\TechSettings;
 use App\Filament\Pages\WebPages;
 use App\Filament\Resources\GalleryImages\GalleryImageResource;
 use App\Filament\Resources\KolPosts\KolPostResource;
 use App\Filament\Resources\Kols\KolResource;
+use App\Filament\Resources\Kols\MediaResource;
 use App\Filament\Resources\Leads\LeadResource;
 use App\Filament\Resources\Services\ServiceResource;
 use App\Models\GalleryImage;
@@ -39,6 +41,11 @@ class StartHere extends Widget
         return SiteSettings::getUrl(['tab' => $tab.'::data::tab']);
     }
 
+    private static function tech(string $tab): string
+    {
+        return TechSettings::getUrl(['tab' => $tab.'::data::tab']);
+    }
+
     public static function steps(): array
     {
         return [
@@ -55,14 +62,14 @@ class StartHere extends Widget
                 'why' => 'Foto suasana store membuat calon pelanggan lebih yakin.',
                 'url' => GalleryImageResource::getUrl('index'), 'btn' => 'Upload foto'],
             ['done' => filled(Setting::get('gsc_verification')), 'title' => 'Hubungkan Google Search Console',
-                'why' => 'Agar website cepat muncul di pencarian Google. Sekali saja.',
-                'url' => WebPages::getUrl(), 'btn' => 'Lihat caranya'],
+                'why' => 'Agar website cepat muncul di pencarian Google. Langkahnya ada di menu Halaman & SEO.',
+                'url' => self::tech('google-search-console'), 'btn' => 'Isi kode'],
             ['done' => filled(Setting::get('ai_api_key')) || filled(Setting::get('ai_gemini_key')), 'title' => 'Aktifkan asisten AI',
                 'why' => 'Untuk laporan mingguan, cari KOL dan menulis halaman SEO otomatis.',
-                'url' => self::settings('tracking-iklan'), 'btn' => 'Isi API key'],
+                'url' => self::tech('token-ai'), 'btn' => 'Isi API key'],
             ['done' => filled(Setting::get('ga4_id')) || filled(Setting::get('meta_pixel_id')) || filled(Setting::get('tiktok_pixel_id')), 'title' => 'Pasang kode iklan (jika beriklan)',
                 'why' => 'Agar Google/Meta/TikTok tahu iklan mana yang menghasilkan chat.',
-                'url' => self::settings('tracking-iklan'), 'btn' => 'Pasang kode', 'optional' => true],
+                'url' => self::tech('kode-iklan'), 'btn' => 'Pasang kode', 'optional' => true],
         ];
     }
 
@@ -73,7 +80,8 @@ class StartHere extends Widget
             ['icon' => 'heroicon-o-check-badge', 'title' => 'Catat booking', 'text' => 'Tandai chat yang jadi booking agar laporan akurat.', 'url' => LeadResource::getUrl('index')],
             ['icon' => 'heroicon-o-pencil-square', 'title' => 'Ubah teks & foto website', 'text' => 'Judul, foto pembuka, kontak, jam buka.', 'url' => SiteSettings::getUrl()],
             ['icon' => 'heroicon-o-magnifying-glass', 'title' => 'Naikkan ranking Google', 'text' => 'Cek nilai SEO, buat halaman untuk area baru dengan AI.', 'url' => WebPages::getUrl()],
-            ['icon' => 'heroicon-o-user-group', 'title' => 'Kerja sama KOL', 'text' => 'Cari influencer lokal, beri link & kode voucher.', 'url' => KolResource::getUrl('index')],
+            ['icon' => 'heroicon-o-user-group', 'title' => 'Kerja sama KOL lokal', 'text' => 'Cari influencer lokal, beri link & kode voucher.', 'url' => KolResource::getUrl('index')],
+            ['icon' => 'heroicon-o-newspaper', 'title' => 'Promosi di media lokal', 'text' => 'Akun info kota, media berita, grup komunitas.', 'url' => MediaResource::getUrl('index')],
             ['icon' => 'heroicon-o-video-camera', 'title' => 'Catat hasil posting KOL', 'text' => 'Isi views, tekan +1 Chat / +1 Booking.', 'url' => KolPostResource::getUrl('index')],
             ['icon' => 'heroicon-o-sparkles', 'title' => 'Baca saran AI', 'text' => 'Ringkasan mingguan: apa yang jalan, apa yang perlu diubah.', 'url' => AiReports::getUrl()],
         ];

@@ -69,7 +69,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make('Iklan & Leads')->collapsible(),
                 NavigationGroup::make('Website')->collapsible(),
-                NavigationGroup::make('Local Customer Acquisition')->collapsible(),
+                NavigationGroup::make('Akuisisi Pelanggan Lokal')->collapsible(),
                 NavigationGroup::make('Pengaturan')->collapsible(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

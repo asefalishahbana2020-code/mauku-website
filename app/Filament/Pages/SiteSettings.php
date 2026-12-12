@@ -28,17 +28,17 @@ use Filament\Support\Icons\Heroicon;
 
 class SiteSettings extends Page
 {
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
 
-    protected static ?string $navigationLabel = 'Pengaturan situs';
+    protected static ?string $navigationLabel = 'Isi website';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
+    protected static string|\UnitEnum|null $navigationGroup = 'Website';
 
-    protected static ?string $title = 'Pengaturan situs';
+    protected static ?string $title = 'Isi website';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $slug = 'pengaturan';
+    protected static ?string $slug = 'isi-website';
 
     public ?array $data = [];
 
@@ -76,7 +76,14 @@ class SiteSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Tabs::make('Pengaturan')->persistTabInQueryString()->tabs([
+                Tabs::make('Pengaturan')->persistTabInQueryString()->tabs($this->tabs()),
+            ]);
+    }
+
+    /** Tab isi website (teks, foto, kontak, tampilan). */
+    protected function tabs(): array
+    {
+        return [
                     Tab::make('Merek & kontak')->icon(Heroicon::OutlinedBuildingStorefront)->schema([
                         Section::make('Merek')->columns(2)->schema([
                             TextInput::make('brand_name')->label('Nama usaha')->required()->maxLength(40),
@@ -220,16 +227,31 @@ class SiteSettings extends Page
                         Section::make()->schema([
                             TextInput::make('seo_title')->label('Judul di Google')->maxLength(70)->helperText('Maks ±60 karakter.'),
                             Textarea::make('seo_description')->label('Deskripsi di Google')->rows(3)->maxLength(170)->helperText('Maks ±155 karakter.'),
-                            TextInput::make('gsc_verification')->label('Kode verifikasi Google (Search Console)')->maxLength(300)
-                                ->placeholder('<meta name="google-site-verification" content="..." />')
-                                ->helperText('Tempel tag HTML dari Google Search Console (boleh seluruh tag atau kodenya saja). Lihat menu Website → Halaman & SEO untuk langkahnya.')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (preg_match('/content=["\']([^"\']+)["\']/', $state, $m) ? $m[1] : preg_replace('/[^A-Za-z0-9_\-]/', '', $state)) : null),
                             self::image('og_image', 'Gambar saat link dibagikan (WhatsApp/Facebook)')->helperText('Ukuran ideal 1200 × 630 px.'),
                             self::image('favicon', 'Ikon tab browser (favicon)')->helperText('Persegi, min. 512 × 512 px.'),
                         ]),
                     ]),
 
-                    Tab::make('Tracking & iklan')->icon(Heroicon::OutlinedChartPie)->schema([
+                            ];
+    }
+
+    /** Tab pengaturan teknis: token AI, kode iklan, Search Console. */
+    public static function techTabs(): array
+    {
+        return [
+                    Tab::make('Token AI')->icon(Heroicon::OutlinedSparkles)->schema([
+                        Section::make('Analis iklan AI (laporan mingguan)')->description('Setiap Senin pagi AI membaca statistik website seminggu terakhir lalu menulis laporan dan saran iklan di menu Laporan AI. Yang dikirim ke AI hanya angka statistik, tanpa IP atau data pribadi.')->columns(2)->schema([
+                            Select::make('ai_provider')->label('Penyedia AI')->options(\App\Services\AiAnalyst::PROVIDERS)->placeholder('Pilih'),
+                            TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-2.5-flash')->maxLength(60)
+                                ->helperText('Kosongkan untuk memakai model standar.'),
+                            TextInput::make('ai_api_key')->label('API key')->password()->revealable()->columnSpanFull()
+                                ->helperText('DeepSeek: platform.deepseek.com › API keys. Gemini: aistudio.google.com › Get API key. Jangan kirim key ke chat siapa pun.'),
+                            Toggle::make('ai_weekly')->label('Buat laporan otomatis setiap Senin pagi')->default(true),
+                            TextInput::make('ai_gemini_key')->label('Token Gemini untuk "Cari KOL AI" (opsional)')->password()->revealable()->columnSpanFull()
+                                ->helperText('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini (token yang sama dipakai).'),
+                        ]),
+                    ]),
+                    Tab::make('Kode iklan')->icon(Heroicon::OutlinedChartPie)->schema([
                         Section::make('Google')->description('Setiap klik tombol WhatsApp dikirim sebagai event "whatsapp_click" (GA4/GTM) dan konversi Google Ads.')->columns(2)->schema([
                             TextInput::make('ga4_id')->label('Google Analytics 4 – Measurement ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]+$/'),
                             TextInput::make('gtm_id')->label('Google Tag Manager – Container ID (opsional)')->placeholder('GTM-XXXXXXX')->regex('/^GTM-[A-Z0-9]+$/'),
@@ -252,23 +274,20 @@ class SiteSettings extends Page
                             TextInput::make('tiktok_events_token')->label('Events API – access token (opsional)')->password()->revealable()->columnSpanFull()
                                 ->helperText('Jika diisi, klik WA dan booking juga dikirim dari server ke TikTok (lebih akurat).'),
                         ]),
-                        Section::make('Analis iklan AI (laporan mingguan)')->description('Setiap Senin pagi AI membaca statistik website seminggu terakhir lalu menulis laporan dan saran iklan di menu Laporan AI. Yang dikirim ke AI hanya angka statistik, tanpa IP atau data pribadi.')->columns(2)->schema([
-                            Select::make('ai_provider')->label('Penyedia AI')->options(\App\Services\AiAnalyst::PROVIDERS)->placeholder('Pilih'),
-                            TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-2.5-flash')->maxLength(60)
-                                ->helperText('Kosongkan untuk memakai model standar.'),
-                            TextInput::make('ai_api_key')->label('API key')->password()->revealable()->columnSpanFull()
-                                ->helperText('DeepSeek: platform.deepseek.com › API keys. Gemini: aistudio.google.com › Get API key. Jangan kirim key ke chat siapa pun.'),
-                            Toggle::make('ai_weekly')->label('Buat laporan otomatis setiap Senin pagi')->default(true),
-                            TextInput::make('ai_gemini_key')->label('Token Gemini untuk "Cari KOL AI" (opsional)')->password()->revealable()->columnSpanFull()
-                                ->helperText('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini (token yang sama dipakai).'),
-                        ]),
                         Section::make('Kode tambahan')->collapsed()->schema([
                             Textarea::make('custom_head')->label('Kode tambahan di <head>')->rows(5)
                                 ->helperText('Untuk tag lain (mis. TikTok Pixel). Hanya tempel kode dari sumber resmi.'),
                         ]),
                     ]),
-                ]),
-            ]);
+                    Tab::make('Google Search Console')->icon(Heroicon::OutlinedMagnifyingGlass)->schema([
+                        Section::make()->schema([
+                            TextInput::make('gsc_verification')->label('Kode verifikasi Google (Search Console)')->maxLength(300)
+                                ->placeholder('<meta name="google-site-verification" content="..." />')
+                                ->helperText('Tempel tag HTML dari Google Search Console (boleh seluruh tag atau kodenya saja). Lihat menu Website → Halaman & SEO untuk langkahnya.')
+                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (preg_match('/content=["\']([^"\']+)["\']/', $state, $m) ? $m[1] : preg_replace('/[^A-Za-z0-9_\-]/', '', $state)) : null),
+                        ]),
+                    ]),
+        ];
     }
 
     public function content(Schema $schema): Schema
@@ -289,7 +308,9 @@ class SiteSettings extends Page
     public function save(): void
     {
         $data = $this->form->getState();
-        $data['sections'] = self::normalizeSections($data['sections'] ?? []);
+        if (array_key_exists('sections', $data)) {
+            $data['sections'] = self::normalizeSections($data['sections']);
+        }
         Setting::putMany($data);
 
         Notification::make()->success()->title('Perubahan disimpan')->body('Website sudah diperbarui.')->send();

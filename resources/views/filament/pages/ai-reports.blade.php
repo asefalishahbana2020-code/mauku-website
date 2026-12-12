@@ -56,7 +56,7 @@
         @if ($enabled)
           <p style="opacity:.7">Klik <b>Buat laporan sekarang</b> di kanan atas, atau tunggu laporan otomatis Senin pagi.</p>
         @else
-          <p style="opacity:.7">Isi <b>penyedia AI</b> (DeepSeek atau Gemini) dan <b>API key</b> di <a href="{{ \App\Filament\Pages\SiteSettings::getUrl() }}" style="color:#535E33;font-weight:600">Pengaturan situs › Tracking &amp; iklan</a>.</p>
+          <p style="opacity:.7">Isi <b>penyedia AI</b> (DeepSeek atau Gemini) dan <b>API key</b> di <a href="{{ \App\Filament\Pages\TechSettings::getUrl() }}" style="color:#535E33;font-weight:600">Pengaturan › Token AI</a>.</p>
         @endif
       </div>
     @endif

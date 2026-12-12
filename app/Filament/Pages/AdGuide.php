@@ -53,7 +53,7 @@ class AdGuide extends Page
             ],
             'feed' => GoogleAdsOffline::feedUrl(),
             'offlineName' => GoogleAdsOffline::conversionName(),
-            'settingsUrl' => SiteSettings::getUrl(),
+            'settingsUrl' => TechSettings::getUrl(),
             'leadsUrl' => \App\Filament\Resources\Leads\LeadResource::getUrl(),
         ];
     }

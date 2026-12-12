@@ -51,7 +51,7 @@
       </div>
       <div>
         <div class="gs-step"><em>1</em><span>Buka <a href="https://search.google.com/search-console" target="_blank" rel="noopener" style="text-decoration:underline">Google Search Console</a> → <b>Tambahkan properti</b> → pilih <b>Awalan URL</b> → isi <code>{{ $property }}</code>.</span></div>
-        <div class="gs-step"><em>2</em><span>Pilih verifikasi <b>Tag HTML</b> → salin kodenya → tempel di <b>Pengaturan situs → SEO → Kode verifikasi Google</b> → Simpan → klik <b>Verifikasi</b>.</span></div>
+        <div class="gs-step"><em>2</em><span>Pilih verifikasi <b>Tag HTML</b> → salin kodenya → tempel di <b>Pengaturan › Google Search Console</b> → Simpan → klik <b>Verifikasi</b>.</span></div>
         <div class="gs-step"><em>3</em><span>Menu <b>Sitemap</b> → isi <code>sitemap.xml</code> → Kirim.</span></div>
         <div class="gs-step"><em>4</em><span>Setiap ada halaman baru/diubah: klik <b>Minta Google index</b> di kartu halaman → <b>Minta pengindeksan</b>. Ini cara tercepat (biasanya 1–3 hari).</span></div>
       </div>

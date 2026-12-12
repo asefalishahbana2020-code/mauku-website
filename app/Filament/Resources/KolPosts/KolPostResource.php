@@ -36,13 +36,13 @@ class KolPostResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Posting KOL';
 
-    protected static ?string $navigationLabel = 'Posting KOL';
+    protected static ?string $navigationLabel = 'Posting KOL & media';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Local Customer Acquisition';
+    protected static string|\UnitEnum|null $navigationGroup = 'Akuisisi Pelanggan Lokal';
 
     protected static ?string $slug = 'kol-posting';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     private static array $memo = [];
 

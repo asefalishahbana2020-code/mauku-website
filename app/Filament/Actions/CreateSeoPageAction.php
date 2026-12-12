@@ -30,7 +30,7 @@ class CreateSeoPageAction
 
         return Action::make('ai')->label('Buat dengan AI')->icon(Heroicon::OutlinedSparkles)->color('primary')
                 ->disabled(! SeoWriter::enabled())
-                ->tooltip(SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan situs → AI')
+                ->tooltip(SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › Token AI')
                 ->modalHeading('Buat halaman SEO area dengan AI')->modalWidth('2xl')->modalSubmitActionLabel('Tulis halaman')
                 ->steps([
                     Step::make('Area')->description('Area yang ingin direbut')->schema([

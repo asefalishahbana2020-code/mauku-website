@@ -14,6 +14,16 @@ class Kol extends Model
 
     public const PLATFORMS = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'facebook' => 'Facebook', 'media' => 'Media berita', 'komunitas' => 'Grup komunitas'];
 
+    /** Tipe yang termasuk Media Lokal (bukan KOL perorangan). */
+    public function scopeMediaLokal($query, bool $media = true)
+    {
+        $m = fn ($q) => $q->whereIn('kind', self::MEDIA_KINDS)->orWhereIn('platform', ['media', 'komunitas']);
+
+        return $media ? $query->where($m) : $query->whereNot($m);
+    }
+
+    public const MEDIA_KINDS = ['info', 'media', 'komunitas'];
+
     public const KINDS = ['review' => 'Reviewer / vlogger lokal', 'ibu' => 'Ibu muda / keluarga', 'karyawan' => 'Wanita karyawan', 'beauty' => 'Beauty / self-care', 'lifestyle' => 'Lifestyle / kuliner', 'info' => 'Akun info kota', 'media' => 'Media berita lokal', 'komunitas' => 'Komunitas perumahan'];
 
     public const STATUSES = ['kandidat' => 'Kandidat', 'dihubungi' => 'DM / cek rate', 'deal' => 'Deal', 'visit' => 'Visit & shooting', 'posting' => 'Sudah posting', 'selesai' => 'Selesai', 'ditolak' => 'Tidak lanjut'];

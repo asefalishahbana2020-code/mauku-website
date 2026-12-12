@@ -38,13 +38,26 @@ class KolResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
 
-    protected static ?string $modelLabel = 'KOL / media';
+    protected static ?string $modelLabel = 'KOL';
 
-    protected static ?string $pluralModelLabel = 'KOL & media lokal';
+    protected static ?string $pluralModelLabel = 'KOL lokal';
 
-    protected static ?string $navigationLabel = 'Daftar KOL & media';
+    protected static ?string $navigationLabel = 'KOL Lokal';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Local Customer Acquisition';
+    protected static string|\UnitEnum|null $navigationGroup = 'Akuisisi Pelanggan Lokal';
+
+    /** true = daftar Media Lokal (akun info, media berita, komunitas). */
+    protected static bool $media = false;
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->mediaLokal(static::$media);
+    }
+
+    public static function kinds(): array
+    {
+        return array_filter(Kol::KINDS, fn ($k) => in_array($k, Kol::MEDIA_KINDS, true) === static::$media, ARRAY_FILTER_USE_KEY);
+    }
 
     protected static ?string $slug = 'kol';
 
@@ -82,7 +95,7 @@ class KolResource extends Resource
             TextInput::make('name')->label('Nama')->required()->maxLength(115),
             TextInput::make('handle')->label('Akun')->placeholder('@namaakun')->maxLength(115),
             Select::make('platform')->label('Platform')->options(Kol::PLATFORMS)->default('instagram')->required()->live(),
-            Select::make('kind')->label('Tipe')->options(Kol::KINDS)->default('ibu')->required(),
+            Select::make('kind')->label('Tipe')->options(static::kinds())->default(static::$media ? 'info' : 'ibu')->required(),
             TextInput::make('branch')->label('Cabang')->default('Bekasi')->required()->maxLength(60)->datalist(self::branches()),
             TextInput::make('area')->label('Area')->placeholder('mis. Bekasi Timur, Cikarang')->maxLength(78),
             Select::make('status')->label('Status')->options(Kol::STATUSES)->default('kandidat')->required()->live(),
@@ -192,7 +205,7 @@ class KolResource extends Resource
             ->filters([
                 SelectFilter::make('branch')->label('Cabang')->options(fn () => array_combine(self::branches(), self::branches())),
                 SelectFilter::make('status')->label('Status')->options(Kol::STATUSES),
-                SelectFilter::make('kind')->label('Tipe')->options(Kol::KINDS),
+                SelectFilter::make('kind')->label('Tipe')->options(static::kinds()),
                 TernaryFilter::make('ai_found')->label('Asal')->trueLabel('Ditemukan AI')->falseLabel('Ditambah manual'),
             ])
             ->recordActions([
@@ -246,14 +259,14 @@ class KolResource extends Resource
                 DeleteAction::make(),
             ])
             ->toolbarActions([DeleteBulkAction::make()])
-            ->emptyStateHeading('Belum ada KOL atau media')
+            ->emptyStateHeading(static::$media ? 'Belum ada media lokal' : 'Belum ada KOL lokal')
             ->emptyStateDescription('Klik "Cari KOL AI" untuk mencari otomatis, atau "Tambah" untuk memasukkan manual.');
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ManageKols::route('/'),
+            'index' => static::$media ? \App\Filament\Resources\Kols\Pages\ManageMedia::route('/') : ManageKols::route('/'),
         ];
     }
 }

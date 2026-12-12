@@ -25,15 +25,15 @@ class ManageKols extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Daftar KOL dan media lokal per cabang. Setiap KOL punya link khusus (mis. maukusalonspa.id/rina/ig dan /rina/tt) dan kata kunci (mis. "sebut RINA") sehingga kunjungan, chat WA, dan booking dari KOL itu tercatat otomatis.';
+        return 'Influencer perorangan per cabang (ibu muda, beauty, reviewer, dll). Media berita & akun info ada di menu Media Lokal. Setiap KOL punya link khusus (mis. maukusalonspa.id/rina/ig dan /rina/tt) dan kata kunci (mis. "sebut RINA") sehingga kunjungan, chat WA, dan booking dari KOL itu tercatat otomatis.';
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('scout')->label('Cari KOL AI')->icon(Heroicon::OutlinedSparkles)
+            Action::make('scout')->label('Cari dengan AI')->icon(Heroicon::OutlinedSparkles)
                 ->disabled(! KolScout::enabled())
-                ->tooltip(KolScout::enabled() ? null : 'Isi token Gemini di Pengaturan situs › Tracking & iklan')
+                ->tooltip(KolScout::enabled() ? null : 'Isi token Gemini di Pengaturan › Token AI')
                 ->modalHeading('Cari KOL & media lokal dengan AI')
                 ->modalDescription('Gemini mencari di Google lalu menambahkan hasilnya sebagai "Kandidat". Hanya akun yang ditemukan di internet; angka followers tetap dicek manual sebelum deal. Butuh sekitar 20–90 detik.')
                 ->modalSubmitActionLabel('Cari sekarang')

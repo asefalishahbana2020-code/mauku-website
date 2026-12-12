@@ -22,7 +22,7 @@ class KolVision
      */
     public static function read(array $files, string $mode, string $branch = 'Bekasi'): array
     {
-        $key = KolScout::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan situs › Tracking & iklan.');
+        $key = KolScout::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan › Token AI.');
         @set_time_limit(120);
 
         $parts = [['text' => $mode === 'post' ? self::postPrompt($branch) : self::profilePrompt($branch)]];

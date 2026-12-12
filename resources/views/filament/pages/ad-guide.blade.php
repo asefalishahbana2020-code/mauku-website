@@ -31,7 +31,7 @@
       @endforeach
     </div>
     @if ($testCode)<div class="tip">⚠️ <b>Test event code</b> Meta/TikTok masih terisi. Kosongkan lagi setelah selesai menguji.</div>@endif
-    <a class="btn" href="{{ $settingsUrl }}">Buka Pengaturan situs › Tracking & iklan →</a>
+    <a class="btn" href="{{ $settingsUrl }}">Buka Pengaturan › Kode iklan →</a>
   </div>
 
   <div class="gd-card">
@@ -48,11 +48,11 @@
     <ol class="st">
       <li>Buka <b class="p">Events Manager</b> › <b class="p">Hubungkan sumber data</b> › <b class="p">Web</b> › <b class="p">Meta Pixel</b>. Beri nama, mis. "Mauku Website".</li>
       <li>Saat ditanya cara memasang, pilih <b>pasang kode sendiri</b> atau tutup saja. Kodenya sudah ada di website.</li>
-      <li>Salin <b>Pixel ID</b> (angka 15–16 digit) lalu tempel di <b class="p">Pengaturan situs › Tracking › Meta Pixel ID</b>. Simpan.</li>
+      <li>Salin <b>Pixel ID</b> (angka 15–16 digit) lalu tempel di <b class="p">Pengaturan › Kode iklan › Meta Pixel ID</b>. Simpan.</li>
       <li><b>Conversions API</b> (disarankan): di Events Manager pilih Pixel › <b class="p">Setelan</b> › <b class="p">Conversions API</b> › <b class="p">Buat token akses</b>. Salin token ke kolom <b>Conversions API – access token</b>. Simpan.</li>
       <li><b>Verifikasi domain</b>: Business Settings › <b class="p">Keamanan merek › Domain</b> › tambah:
         <code class="cp" x-on:click="copy">{{ $host }}</code>
-        Pilih metode <b>tag meta</b>, salin tag <code>&lt;meta name="facebook-domain-verification" …&gt;</code> ke <b class="p">Pengaturan situs › Tracking › Kode tambahan di &lt;head&gt;</b>, simpan, lalu klik Verifikasi.</li>
+        Pilih metode <b>tag meta</b>, salin tag <code>&lt;meta name="facebook-domain-verification" …&gt;</code> ke <b class="p">Pengaturan › Kode iklan › Kode tambahan di &lt;head&gt;</b>, simpan, lalu klik Verifikasi.</li>
       <li><b>Uji</b>: Events Manager › <b class="p">Uji event</b>, salin kodenya (TEST…) ke kolom <b>Test event code</b>. Buka website, gulir, klik tombol WhatsApp. Harus muncul <b>PageView</b> dan <b>Contact</b> (Browser + Server, "diduplikasi"). Setelah itu <b>kosongkan</b> lagi Test event code.</li>
       <li><b>Saat membuat iklan</b>: tujuan <b>Prospek</b> (Leads), lokasi konversi <b>Situs web</b>, pilih Pixel ini, event <b>Kontak (Contact)</b>. Di level iklan › Tracking › <b>URL parameters</b> tempel:
         <code class="cp" x-on:click="copy">utm_source=facebook&amp;utm_medium=paid&amp;utm_campaign={{ '{' }}{campaign.name}}&amp;utm_term={{ '{' }}{adset.name}}&amp;utm_content={{ '{' }}{ad.name}}</code></li>
@@ -71,7 +71,7 @@
       <li>Pada pilihan pemasangan pilih <b class="p">Gunakan Google tag › Pasang sendiri</b>. Akan muncul cuplikan seperti:
         <code style="display:block;margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(83,94,51,.08);font-size:12.5px">send_to: 'AW-<b>123456789</b>/<b>AbCdEfGhIjK</b>'</code>
         Bagian sebelum garis miring (<b>AW-123456789</b>) = <b>Conversion ID</b>. Bagian setelahnya (<b>AbCdEfGhIjK</b>) = <b>Conversion label</b>.</li>
-      <li>Tempel keduanya di <b class="p">Pengaturan situs › Tracking</b>: <b>Google Ads – Conversion ID</b> dan <b>Conversion label (klik WA)</b>. Simpan. Kode tidak perlu ditempel ke website.</li>
+      <li>Tempel keduanya di <b class="p">Pengaturan › Kode iklan</b>: <b>Google Ads – Conversion ID</b> dan <b>Conversion label (klik WA)</b>. Simpan. Kode tidak perlu ditempel ke website.</li>
       <li>Aktifkan <b class="p">Admin › Setelan akun › Penandaan otomatis (auto-tagging)</b>, lalu di <b>Akhiran URL final</b> tempel:
         <code class="cp" x-on:click="copy">utm_source=google&amp;utm_medium=cpc&amp;utm_campaign={_campaign}&amp;utm_term={keyword}&amp;utm_content={creative}</code></li>
       <li><b>Uji</b>: buka website, klik tombol WhatsApp. Dalam 1–3 jam status konversi berubah menjadi <b>Merekam konversi</b>. Bisa juga dicek dengan Google Tag Assistant (tagassistant.google.com).</li>
@@ -106,7 +106,7 @@
       <li>Buka <b class="p">Tools</b> › <b class="p">Events Manager</b> › <b class="p">Connect data source</b> › <b class="p">Web</b>. Masukkan domain:
         <code class="cp" x-on:click="copy">{{ $host }}</code></li>
       <li>Pilih <b>Manual setup</b> › <b>TikTok Pixel + Events API</b>. Tidak perlu menempel kode, kodenya sudah ada di website.</li>
-      <li>Salin <b>Pixel ID</b> (huruf + angka, mis. C1ABC…) ke <b class="p">Pengaturan situs › Tracking › TikTok Pixel ID</b>.</li>
+      <li>Salin <b>Pixel ID</b> (huruf + angka, mis. C1ABC…) ke <b class="p">Pengaturan › Kode iklan › TikTok Pixel ID</b>.</li>
       <li>Di Pixel tersebut › <b class="p">Settings</b> › <b class="p">Events API</b> › <b class="p">Generate access token</b>. Salin ke kolom <b>Events API – access token</b>. Simpan.</li>
       <li><b>Uji</b>: tab <b class="p">Test events</b>, salin kodenya ke <b>Test event code</b>, buka website dan klik tombol WhatsApp. Harus muncul <b>Contact</b> (Browser + Server). Lalu kosongkan lagi.</li>
       <li><b>Saat membuat iklan</b>: tujuan <b>Lead generation</b> atau <b>Website conversions</b>, event optimasi <b>Contact</b>. Di level iklan, isi <b>URL parameters</b>:

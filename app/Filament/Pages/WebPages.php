@@ -54,7 +54,7 @@ class WebPages extends Page
     {
         return Action::make('optimize')->label('Optimasi dengan AI')->icon('heroicon-o-sparkles')->color('primary')->size('sm')
             ->disabled(! \App\Services\SeoWriter::enabled())
-            ->tooltip(\App\Services\SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan situs → AI')
+            ->tooltip(\App\Services\SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › Token AI')
             ->modalHeading('Optimasi SEO dengan AI')
             ->modalDescription('AI memperbaiki poin merah/kuning, lalu website menghitung ulang nilainya. Cek dan ubah bila perlu, lalu klik Terapkan.')
             ->modalWidth('3xl')->modalSubmitActionLabel('Terapkan')

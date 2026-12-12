@@ -106,7 +106,7 @@ class SeoWriter
         return self::ask($prompt, false, $temp);
     }
 
-    /** Gemini (dengan Google Search jika diminta) atau AI utama di Pengaturan situs. */
+    /** Gemini (dengan Google Search jika diminta) atau AI utama di Pengaturan. */
     private static function ask(string $prompt, bool $search, float $temp): string
     {
         @set_time_limit(180);
@@ -128,7 +128,7 @@ class SeoWriter
             return $text;
         }
         if (! AiAnalyst::enabled()) {
-            throw new RuntimeException('Token AI belum diisi. Isi di Pengaturan situs → AI.');
+            throw new RuntimeException('Token AI belum diisi. Isi di Pengaturan › Token AI.');
         }
 
         return AiAnalyst::complete('Kamu konsultan dan penulis SEO lokal Indonesia. Ikuti format jawaban persis.', $prompt, $temp);
