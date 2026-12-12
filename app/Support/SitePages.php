@@ -7,6 +7,14 @@ use App\Models\Setting;
 /** Daftar halaman publik website. Halaman SEO baru (mis. per area) cukup ditambahkan di sini. */
 class SitePages
 {
+    /** Link pendek (redirect ke beranda + penanda sumber). path => [utm_source, utm_medium, keterangan, alias]. */
+    public const SHORT = [
+        'ig' => ['instagram', 'bio', 'Link bio Instagram', ['instagram']],
+        'tiktok' => ['tiktok', 'bio', 'Link bio TikTok', ['tt']],
+        'fb' => ['facebook', 'bio', 'Link Facebook', []],
+        'maps' => ['google-maps', 'maps', 'Tombol "Situs web" di Google Maps / Google Bisnis', []],
+    ];
+
     public static function all(): array
     {
         $s = new Site(Setting::all_());
@@ -27,13 +35,14 @@ class SitePages
     private static function areaPages(Site $s): array
     {
         try {
-            $pages = \App\Models\SeoPage::query()->published()->orderBy('published_at')->get();
+            $pages = \App\Models\SeoPage::query()->orderByRaw("status = 'published' desc")->orderBy('created_at')->get();
         } catch (\Throwable) {
             return [];
         }
 
         return $pages->mapWithKeys(fn ($p) => [$p->path() => [
             'name' => $p->h1, 'title' => $p->title, 'desc' => (string) $p->meta_description, 'index' => true, 'keyword' => $p->keyword,
+            'area_id' => $p->id, 'draft' => $p->status !== 'published', 'area' => trim($p->area.' · '.$p->branch, ' ·'),
             'edit_url' => \App\Filament\Resources\SeoPages\SeoPageResource::getUrl('edit', ['record' => $p]),
             'render' => fn () => view('site.area', ['page' => $p, 's' => Setting::all_(), 'site' => $s, 'services' => \App\Models\Service::visible()->get(),
                 'others' => \App\Models\SeoPage::query()->published()->whereKeyNot($p->id)->limit(8)->get()])->render(),
@@ -43,7 +52,7 @@ class SitePages
     /** Halaman yang boleh tampil di Google (untuk sitemap.xml). */
     public static function indexed(): array
     {
-        return array_keys(array_filter(self::all(), fn ($p) => $p['index']));
+        return array_keys(array_filter(self::all(), fn ($p) => $p['index'] && empty($p['draft'])));
     }
 
     /** Cek SEO dasar untuk satu halaman: [label, lolos?]. */

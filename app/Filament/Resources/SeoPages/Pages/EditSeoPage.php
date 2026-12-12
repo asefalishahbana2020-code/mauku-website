@@ -15,12 +15,12 @@ class EditSeoPage extends EditRecord
     {
         return [
             Action::make('view')->label('Lihat halaman')->color('gray')->url(fn () => $this->record->url(), true),
-            DeleteAction::make(),
+            DeleteAction::make()->successRedirectUrl(fn () => \App\Filament\Pages\WebPages::getUrl()),
         ];
     }
 
     protected function getRedirectUrl(): ?string
     {
-        return $this->getResource()::getUrl('index');
+        return \App\Filament\Pages\WebPages::getUrl();
     }
 }

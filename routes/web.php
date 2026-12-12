@@ -36,11 +36,7 @@ Route::get('/sitemap.xml', function () {
 Route::get('/kebijakan-privasi', fn () => view('site.privacy', ['site' => new \App\Support\Site(\App\Models\Setting::all_())]))->name('privacy');
 
 // Link bio media sosial: pengunjung tercatat sesuai sumbernya (IG/TikTok sering menyembunyikan asal kunjungan)
-foreach ([
-    'ig' => ['instagram', 'bio'], 'instagram' => ['instagram', 'bio'],
-    'tiktok' => ['tiktok', 'bio'], 'tt' => ['tiktok', 'bio'],
-    'fb' => ['facebook', 'bio'], 'maps' => ['google-maps', 'maps'],
-] as $path => [$src, $med]) {
+foreach (collect(\App\Support\SitePages::SHORT)->flatMap(fn ($v, $k) => array_fill_keys(array_merge([$k], $v[3]), [$v[0], $v[1]]))->all() as $path => [$src, $med]) {
     Route::get('/'.$path, fn () => redirect('/?'.http_build_query(array_merge(
         ['utm_source' => $src, 'utm_medium' => $med, 'utm_campaign' => $med === 'maps' ? 'profil-google' : 'link-bio'],
         array_filter(request()->only(['utm_content'])),

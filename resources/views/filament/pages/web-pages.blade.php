@@ -19,6 +19,8 @@
 .wp-snip .u{font-size:12px;color:#4d5156}.wp-snip .t{font-size:18px;color:#1a0dab;line-height:1.3;margin:3px 0}.wp-snip .d{font-size:13px;color:#4d5156;line-height:1.5}.dark .wp-snip .t{color:#8ab4f8}.dark .wp-snip .u,.dark .wp-snip .d{color:#bdc1c6}
 .wp-ck .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}.dot.good{background:#3F9A6B}.dot.ok{background:#D9A23A}.dot.bad{background:#C4553A}
 .wp-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);font-size:13px;font-weight:600;text-decoration:none;color:inherit}
+.wp-copy{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--g);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.wp-copy[data-ok]::after{content:' ✓ disalin';color:#2f7d52;text-decoration:none;font-weight:600}
 .gs-step{display:flex;gap:10px;padding:7px 0;font-size:13.5px}.gs-step em{font-style:normal;width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;background:rgba(83,94,51,.12)}
 .gs-step em.ok{background:#3F9A6B;color:#fff}
 .wp-h{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--gold);margin:0 0 8px}
@@ -56,12 +58,16 @@
     </div>
   </div>
 
+  <h2 class="mk-serif" style="font-size:28px;font-weight:600;margin:6px 0 -6px">Halaman</h2>
+  @if (! $pages->contains(fn ($p) => ! empty($p->meta['area_id'])))
+    <div class="mk-card" style="border-style:dashed"><b>Belum ada halaman SEO per area.</b> <span class="d">Klik <b>Buat halaman area (AI)</b> di kanan atas: pilih area, AI memberi rekomendasi kata kunci lokal lalu menulis halamannya.</span></div>
+  @endif
   @foreach ($pages as $p)
     @php $r = $p->r; $V = (int) ($r->visits ?? 0); $mx = max(1, $p->months->max('n')); @endphp
     <div class="mk-card">
       <div class="wp-top">
         <div>
-          <div class="mk-eye">{{ $p->meta['index'] ? 'Halaman' : 'Halaman (tidak di Google)' }}</div>
+          <div class="mk-eye">{{ ! empty($p->meta['area_id']) ? 'Halaman area · '.$p->meta['area'] : ($p->meta['index'] ? 'Halaman utama' : 'Halaman (tidak di Google)') }}@if (! empty($p->meta['draft'])) <span class="mk-chip" style="background:#C98A1E;color:#fff;margin-left:6px">DRAFT · belum tampil</span>@endif</div>
           <h3>{{ $p->meta['name'] }}</h3>
           <div class="wp-url"><a href="{{ url($p->path) }}" target="_blank" rel="noopener">{{ preg_replace('#^https?://#', '', url($p->path)) }}</a></div>
           @if (! empty($p->meta['title']))<div style="font-size:12.5px;margin-top:6px"><b>Judul di Google:</b> {{ $p->meta['title'] }}</div>@endif
@@ -113,8 +119,8 @@
               <div class="d">{!! $bold(\Illuminate\Support\Str::limit($p->meta['desc'] ?: 'Google akan mengambil teks dari halaman karena deskripsi kosong.', 158, ' …')) !!}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-              @if (! empty($p->meta['edit_url']))<a href="{{ $p->meta['edit_url'] }}" class="wp-btn">✎ Ubah halaman</a>@else{{ ($this->seoAction)(['path' => $p->path]) }}@endif
-              <a href="https://search.google.com/search-console/inspect?resource_id={{ urlencode($property) }}&id={{ urlencode(url($p->path)) }}" target="_blank" rel="noopener" class="wp-btn">Minta Google index ↗</a>
+              @if (! empty($p->meta['edit_url']))<a href="{{ $p->meta['edit_url'] }}" class="wp-btn">✎ Ubah halaman</a>{{ ($this->toggleAction)(['id' => $p->meta['area_id'], 'draft' => ! empty($p->meta['draft'])]) }}<a href="{{ url($p->path) }}" target="_blank" rel="noopener" class="wp-btn">Lihat ↗</a>@else{{ ($this->seoAction)(['path' => $p->path]) }}@endif
+              @if (empty($p->meta['draft']))<a href="https://search.google.com/search-console/inspect?resource_id={{ urlencode($property) }}&id={{ urlencode(url($p->path)) }}" target="_blank" rel="noopener" class="wp-btn">Minta Google index ↗</a>@endif
             </div>
           </div>
           <div>
@@ -127,6 +133,30 @@
       @endif
     </div>
   @endforeach
+
+
+  <div class="mk-card">
+    <div class="mk-eye">Link pendek & link KOL</div>
+    <h3>Semua link yang mengarah ke website</h3>
+    <p class="d">Link ini tidak dibaca Google sebagai halaman (langsung diarahkan ke beranda), tapi setiap kunjungan dari link tercatat sesuai sumbernya. Klik link untuk menyalin.</p>
+    <div class="mk-tw"><table>
+      <tr><th>Link</th><th>Dipakai untuk</th><th class="r">Kunjungan</th><th class="r">Chat WA</th><th class="r">Konversi</th><th class="r">Booking</th><th class="r">Nilai</th></tr>
+      @foreach ($short as $l)
+        @php $r = $l->r; @endphp
+        <tr><td><button type="button" class="wp-copy" x-data x-on:click="navigator.clipboard.writeText('{{ url($l->path) }}'); $el.dataset.ok = 1; setTimeout(() => delete $el.dataset.ok, 1500)">{{ preg_replace('#^https?://#', '', url($l->path)) }}</button>@if ($l->alias)<small style="display:block;opacity:.55">juga {{ implode(', ', $l->alias) }}</small>@endif</td>
+          <td>{{ $l->label }}</td><td class="r">{{ $n($r->visits ?? 0) }}</td><td class="r"><b>{{ $n($r->wa ?? 0) }}</b></td><td class="r">{{ ($r->visits ?? 0) ? $pct($r->wa, $r->visits).'%' : '–' }}</td>
+          <td class="r">{{ $n($r->bk ?? 0) }}</td><td class="r">{{ ($r->bk_val ?? 0) ? 'Rp '.$n($r->bk_val) : '–' }}</td></tr>
+      @endforeach
+      @forelse ($kolLinks as $l)
+        @php $r = $l->r; @endphp
+        <tr><td><button type="button" class="wp-copy" x-data x-on:click="navigator.clipboard.writeText('{{ url($l->path) }}'); $el.dataset.ok = 1; setTimeout(() => delete $el.dataset.ok, 1500)">{{ preg_replace('#^https?://#', '', url($l->path)) }}</button></td>
+          <td>KOL: {{ $l->label }}<small style="display:block;opacity:.55">{{ $l->note }}</small></td><td class="r">{{ $n($r->visits ?? 0) }}</td><td class="r"><b>{{ $n($r->wa ?? 0) }}</b></td><td class="r">{{ ($r->visits ?? 0) ? $pct($r->wa, $r->visits).'%' : '–' }}</td>
+          <td class="r">{{ $n($r->bk ?? 0) }}</td><td class="r">{{ ($r->bk_val ?? 0) ? 'Rp '.$n($r->bk_val) : '–' }}</td></tr>
+      @empty
+        <tr><td colspan="7" style="opacity:.6">Link KOL muncul otomatis setelah KOL ditambahkan di menu Daftar KOL.</td></tr>
+      @endforelse
+    </table></div>
+  </div>
 
   <div class="mk-card mk-tip">
     <h3>Kata kunci yang dicari orang di Google</h3>

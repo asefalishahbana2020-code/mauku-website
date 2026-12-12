@@ -39,6 +39,8 @@ class SeoPageResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function form(Schema $schema): Schema
     {
         $len = fn (int $max) => fn ($state) => mb_strlen((string) $state).' / '.$max.' huruf';
@@ -102,7 +104,7 @@ class SeoPageResource extends Resource
                     ->icon(fn (SeoPage $r) => $r->status === 'published' ? Heroicon::OutlinedEyeSlash : Heroicon::OutlinedRocketLaunch)
                     ->color(fn (SeoPage $r) => $r->status === 'published' ? 'gray' : 'success')
                     ->requiresConfirmation()
-                    ->modalDescription(fn (SeoPage $r) => $r->status === 'published' ? 'Halaman disembunyikan dari umum dan dikeluarkan dari sitemap.' : 'Pastikan isinya sudah Bapak baca: tidak ada harga, klaim, atau info yang salah. Setelah terbit, klik "Minta Google index" di menu Halaman website.')
+                    ->modalDescription(fn (SeoPage $r) => $r->status === 'published' ? 'Halaman disembunyikan dari umum dan dikeluarkan dari sitemap.' : 'Pastikan isinya sudah Bapak baca: tidak ada harga, klaim, atau info yang salah. Setelah terbit, klik "Minta Google index" di menu Website & SEO.')
                     ->action(function (SeoPage $r) {
                         $r->update(['status' => $r->status === 'published' ? 'draft' : 'published']);
                         Notification::make()->success()->title($r->status === 'published' ? 'Halaman terbit' : 'Halaman jadi draft')->send();

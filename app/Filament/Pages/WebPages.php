@@ -21,9 +21,9 @@ class WebPages extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?string $navigationLabel = 'Halaman website';
+    protected static ?string $navigationLabel = 'Website & SEO';
 
-    protected static ?string $title = 'Halaman website';
+    protected static ?string $title = 'Website & SEO';
 
     protected static ?int $navigationSort = 0;
 
@@ -35,7 +35,30 @@ class WebPages extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Data setiap halaman (URL): berapa yang berkunjung, dari mana (Google, iklan, media sosial), dan berapa yang chat WhatsApp. Dasar untuk proyek SEO kata kunci lokal.';
+        return 'Satu pintu untuk semua alamat website: halaman, halaman SEO per area, link pendek (/ig, /maps, ...) dan link KOL. Lengkap dengan data kunjungan, chat WhatsApp, dan nilai SEO.';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [\App\Filament\Actions\CreateSeoPageAction::make()->label('Buat halaman area (AI)')];
+    }
+
+    public function toggleAction(): Action
+    {
+        return Action::make('toggle')->size('sm')->requiresConfirmation()
+            ->label(fn (array $arguments) => ($arguments['draft'] ?? false) ? 'Terbitkan' : 'Jadikan draft')
+            ->color(fn (array $arguments) => ($arguments['draft'] ?? false) ? 'success' : 'gray')
+            ->modalHeading(fn (array $arguments) => ($arguments['draft'] ?? false) ? 'Terbitkan halaman ini?' : 'Jadikan draft?')
+            ->modalDescription(fn (array $arguments) => ($arguments['draft'] ?? false)
+                ? 'Pastikan isinya sudah dibaca: tidak ada harga, klaim, atau info yang salah. Setelah terbit, klik "Minta Google index".'
+                : 'Halaman disembunyikan dari umum dan dikeluarkan dari sitemap Google.')
+            ->action(function (array $arguments) {
+                $p = \App\Models\SeoPage::find($arguments['id'] ?? 0);
+                if ($p) {
+                    $p->update(['status' => $p->status === 'published' ? 'draft' : 'published']);
+                    Notification::make()->success()->title($p->status === 'published' ? 'Halaman terbit' : 'Halaman jadi draft')->send();
+                }
+            });
     }
 
     protected function getViewData(): array
@@ -83,7 +106,29 @@ class WebPages extends Page
 
         $gsc = Setting::get('gsc_verification');
 
-        return ['pages' => $pages, 'ranges' => $ranges, 'total' => $agg->sum('visits'), 'gsc' => $gsc,
+        // Link pendek (/ig, /maps, ...) dan link KOL: kunjungan dihitung dari penanda sumber (UTM)
+        $stat = fn ($q) => $q->where('created_at', '>=', $from)->selectRaw('COUNT(*) AS visits, SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) AS wa,
+            SUM(CASE WHEN booked_at IS NOT NULL THEN 1 ELSE 0 END) AS bk, SUM(COALESCE(booked_value, 0)) AS bk_val')->first();
+        $short = collect(SitePages::SHORT)->map(fn ($v, $k) => (object) ['path' => '/'.$k, 'alias' => array_map(fn ($a) => '/'.$a, $v[3]), 'label' => $v[2],
+            'r' => $stat(Visit::query()->where('utm_source', $v[0])->where('utm_medium', $v[1]))])->values();
+        $kolStats = Visit::query()->where('created_at', '>=', $from)->where('utm_source', 'kol')
+            ->selectRaw("utm_campaign AS slug, COALESCE(utm_medium, '') AS med, COUNT(*) AS visits, SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) AS wa,
+                SUM(CASE WHEN booked_at IS NOT NULL THEN 1 ELSE 0 END) AS bk, SUM(COALESCE(booked_value, 0)) AS bk_val")
+            ->groupBy('utm_campaign', DB::raw("COALESCE(utm_medium, '')"))->get()->groupBy('slug');
+        $kolLinks = \App\Models\Kol::query()->whereNotIn('status', ['ditolak'])->orderBy('name')->get()->flatMap(function ($k) use ($kolStats) {
+            $rows = $kolStats[$k->slug] ?? collect();
+            $media = in_array($k->platform, ['media', 'komunitas'], true);
+            $links = $media ? ['' => $k->platform] : ['ig' => 'instagram', 'tt' => 'tiktok'];
+
+            return collect($links)->map(function ($med, $via) use ($k, $rows, $media) {
+                $r = $media ? (object) ['visits' => $rows->sum('visits'), 'wa' => $rows->sum('wa'), 'bk' => $rows->sum('bk'), 'bk_val' => $rows->sum('bk_val')] : $rows->firstWhere('med', $med);
+
+                return (object) ['path' => '/'.$k->slug.($via ? '/'.$via : ''), 'label' => $k->name.($via ? ' · '.($via === 'ig' ? 'Instagram' : 'TikTok') : ''),
+                    'note' => trim(($k->keyword ? 'kode '.$k->keyword : '').' · '.$k->branch, ' ·'), 'r' => $r];
+            })->values();
+        });
+
+        return ['pages' => $pages, 'ranges' => $ranges, 'total' => $agg->sum('visits'), 'gsc' => $gsc, 'short' => $short, 'kolLinks' => $kolLinks,
             'sitemap' => url('/sitemap.xml'), 'property' => rtrim(url('/'), '/').'/'];
     }
 
