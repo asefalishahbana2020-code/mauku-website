@@ -56,7 +56,7 @@ class Kol extends Model
 
     /** Alamat yang sudah dipakai halaman lain (tidak boleh jadi nama link KOL). */
     public const RESERVED = ['admin', 'k', 't', 'ig', 'instagram', 'tiktok', 'tt', 'fb', 'maps', 'gads', 'kebijakan-privasi', 'livewire', 'storage', 'css', 'js',
-        'img', 'images', 'fonts', 'build', 'vendor', 'up', 'login', 'logout', 'filament', 'api', 'wa', 'whatsapp', 'mauku', 'home', 'index'];
+        'img', 'images', 'fonts', 'build', 'vendor', 'up', 'login', 'logout', 'filament', 'api', 'wa', 'whatsapp', 'mauku', 'home', 'index', 'ulasan', 'review'];
 
     public static function slugAvailable(string $slug, ?int $ignoreId = null): bool
     {

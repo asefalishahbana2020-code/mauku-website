@@ -125,6 +125,8 @@ return [
         'rating' => '4,9',
         'review_count' => '500+',
         'google_reviews_url' => null,
+        'google_review_write_url' => null,
+        'review_message' => null,
         'footer_about' => 'Me time, cara Mauku. Home care pijat, bekam dan body treatment untuk wanita dan anak di Bekasi, plus salon & spa di store.',
 
         // Tampilan

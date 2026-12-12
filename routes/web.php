@@ -43,6 +43,39 @@ foreach (collect(\App\Support\SitePages::SHORT)->flatMap(fn ($v, $k) => array_fi
     )), 302)->header('Cache-Control', 'no-store'))->name('go.'.$path);
 }
 
+// Link ulasan Google: maukusalonspa.id/ulasan (?s=kasir|homecare|wa). Hanya dihitung per sumber, tanpa data pribadi.
+Route::get('/ulasan', function () {
+    $src = (string) request('s', 'web');
+    $src = array_key_exists($src, \App\Support\ReviewLink::SOURCES) ? $src : 'web';
+    $bot = preg_match('/bot|crawl|spider|preview|facebookexternalhit|whatsapp|headless/i', (string) request()->userAgent());
+    if (! $bot) {
+        try {
+            \Illuminate\Support\Facades\DB::table('review_clicks')->insert(['source' => $src, 'created_at' => now()]);
+        } catch (\Throwable) {
+        }
+    }
+    $site = \App\Models\Setting::all_();
+    $to = \App\Support\ReviewLink::target() ?: ($site['google_reviews_url'] ?? null) ?: ($site['maps_url'] ?? null) ?: url('/');
+
+    return redirect()->away($to, 302)->header('Cache-Control', 'no-store')->header('X-Robots-Tag', 'noindex');
+})->middleware('throttle:60,1')->name('go.review');
+
+// Kartu QR ulasan siap cetak (khusus admin)
+Route::get('/admin-cetak/ulasan/{source}', function (string $source) {
+    if (! auth()->check()) {
+        return redirect('/admin/login');
+    }
+    abort_unless(array_key_exists($source, \App\Support\ReviewLink::SOURCES), 404);
+    $svg = \App\Support\ReviewLink::qrSvg($source);
+    if (request()->boolean('unduh')) {
+        return response($svg, 200, ['Content-Type' => 'image/svg+xml', 'Content-Disposition' => 'attachment; filename="qr-ulasan-'.$source.'.svg"']);
+    }
+    $s = \App\Models\Setting::all_();
+
+    return view('review-card', ['svg' => $svg, 'brand' => $s['brand_name'] ?? 'Mauku', 'tagline' => $s['tagline'] ?? '',
+        'short' => preg_replace('#^https?://#', '', \App\Support\ReviewLink::url())]);
+})->name('review.print');
+
 // Link khusus KOL / media lokal: maukusalonspa.id/rina (TikTok: /rina/tt). /k/rina tetap berfungsi.
 $kolRedirect = function (string $slug, ?string $via = null) {
     $kol = \App\Models\Kol::query()->where('slug', strtolower($slug))->first();

@@ -98,6 +98,9 @@ class LeadResource extends Resource
                         }
                         Notification::make()->success()->title('Booking dicatat')->body(implode(' ', $lines) ?: null)->send();
                     }),
+                Action::make('review')->label('Minta ulasan')->icon(Heroicon::OutlinedStar)->color('warning')
+                    ->visible(fn (Visit $r) => (bool) $r->booked_at)
+                    ->url(fn () => \App\Support\ReviewLink::waShare(), true),
                 Action::make('unbook')->label('Batal')->icon(Heroicon::OutlinedXMark)->color('gray')
                     ->visible(fn (Visit $r) => (bool) $r->booked_at)->requiresConfirmation()
                     ->modalHeading('Batalkan status booking?')

@@ -36,7 +36,7 @@ class GbpPostResource extends Resource
 
     protected static ?string $slug = 'postingan-google-maps';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     public static function getNavigationBadge(): ?string
     {

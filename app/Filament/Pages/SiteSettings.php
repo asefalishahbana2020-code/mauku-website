@@ -198,6 +198,9 @@ class SiteSettings extends Page
                             TextInput::make('rating')->label('Rating Google')->placeholder('mis. 4,9')->maxLength(5),
                             TextInput::make('review_count')->label('Jumlah ulasan')->placeholder('mis. 120+')->maxLength(10),
                             TextInput::make('google_reviews_url')->label('Link semua ulasan Google')->url()->columnSpanFull(),
+                            TextInput::make('google_review_write_url')->label('Link tulis ulasan Google ("Minta ulasan")')->url()->maxLength(300)->columnSpanFull()
+                                ->placeholder('https://g.page/r/xxxxxxxx/review')
+                                ->helperText('Dari Google Maps (akun pemilik) › Bisnis Anda › Minta ulasan › salin link. Dipakai untuk maukusalonspa.id/ulasan dan QR.'),
                             Textarea::make('footer_about')->label('Teks footer')->rows(2)->columnSpanFull(),
                         ]),
                     ]),

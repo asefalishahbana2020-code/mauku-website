@@ -39,7 +39,7 @@ class RankKeywordResource extends Resource
 
     protected static ?string $slug = 'posisi-google-maps';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     public static function getNavigationBadge(): ?string
     {
