@@ -101,6 +101,11 @@ class SeoWriter
         ]);
     }
 
+    public static function askPublic(string $prompt, float $temp = 0.4): string
+    {
+        return self::ask($prompt, false, $temp);
+    }
+
     /** Gemini (dengan Google Search jika diminta) atau AI utama di Pengaturan situs. */
     private static function ask(string $prompt, bool $search, float $temp): string
     {

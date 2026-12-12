@@ -119,6 +119,7 @@
               <div class="d">{!! $bold(\Illuminate\Support\Str::limit($p->meta['desc'] ?: 'Google akan mengambil teks dari halaman karena deskripsi kosong.', 158, ' …')) !!}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              @if ($sq['score'] < 100){{ ($this->optimizeAction)(['path' => $p->path]) }}@endif
               @if (! empty($p->meta['edit_url']))<a href="{{ $p->meta['edit_url'] }}" class="wp-btn">✎ Ubah halaman</a>{{ ($this->toggleAction)(['id' => $p->meta['area_id'], 'draft' => ! empty($p->meta['draft'])]) }}<a href="{{ url($p->path) }}" target="_blank" rel="noopener" class="wp-btn">Lihat ↗</a>@else{{ ($this->seoAction)(['path' => $p->path]) }}@endif
               @if (empty($p->meta['draft']))<a href="https://search.google.com/search-console/inspect?resource_id={{ urlencode($property) }}&id={{ urlencode(url($p->path)) }}" target="_blank" rel="noopener" class="wp-btn">Minta Google index ↗</a>@endif
             </div>

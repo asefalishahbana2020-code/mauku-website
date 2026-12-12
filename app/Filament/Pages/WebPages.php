@@ -8,7 +8,12 @@ use App\Models\Setting;
 use App\Support\SeoAnalyzer;
 use App\Support\SitePages;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use App\Services\SeoOptimizer;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Throwable;
@@ -43,6 +48,70 @@ class WebPages extends Page
     protected function getHeaderActions(): array
     {
         return [\App\Filament\Actions\CreateSeoPageAction::make()->label('Buat halaman area (AI)')];
+    }
+
+    public function optimizeAction(): Action
+    {
+        return Action::make('optimize')->label('Optimasi dengan AI')->icon('heroicon-o-sparkles')->color('primary')->size('sm')
+            ->disabled(! \App\Services\SeoWriter::enabled())
+            ->tooltip(\App\Services\SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan situs → AI')
+            ->modalHeading('Optimasi SEO dengan AI')
+            ->modalDescription('AI memperbaiki poin merah/kuning, lalu website menghitung ulang nilainya. Cek dan ubah bila perlu, lalu klik Terapkan.')
+            ->modalWidth('3xl')->modalSubmitActionLabel('Terapkan')
+            ->fillForm(function (array $arguments, Action $action) {
+                try {
+                    $r = SeoOptimizer::propose($arguments['path'] ?? '/');
+                } catch (Throwable $e) {
+                    Notification::make()->danger()->title('Optimasi gagal')->body($e->getMessage())->persistent()->send();
+                    $action->cancel();
+
+                    return [];
+                }
+                if (! $r['changes']) {
+                    Notification::make()->warning()->title('AI belum menemukan perbaikan')->body('Nilai tetap '.$r['before'].'. Coba lagi beberapa saat lagi.')->send();
+                    $action->cancel();
+                }
+
+                return array_merge($r['changes'], ['_before' => $r['before'], '_after' => $r['after'], '_notes' => $r['notes'], '_changed' => array_keys($r['changes']),
+                    '_current' => $r['current']]);
+            })
+            ->schema(function (array $arguments) {
+                $area = ($arguments['path'] ?? '/') !== '/';
+                $fields = $area ? SeoOptimizer::AREA_FIELDS : SeoOptimizer::HOME_FIELDS;
+                $was = fn (string $k) => fn (Get $get) => ($v = ($get('_current') ?? [])[$k] ?? null) && ! is_array($v) ? 'Sebelumnya: '.\Illuminate\Support\Str::limit((string) $v, 160) : null;
+                $show = fn (string $k) => fn (Get $get) => in_array($k, (array) $get('_changed'), true);
+                $out = [
+                    Hidden::make('_before'), Hidden::make('_after'), Hidden::make('_notes'), Hidden::make('_changed'), Hidden::make('_current'),
+                    Text::make(fn (Get $get) => 'Nilai SEO: '.(int) $get('_before').' → '.(int) $get('_after').' (perkiraan setelah diterapkan)')->weight('bold')->color(fn (Get $get) => (int) $get('_after') >= 75 ? 'success' : 'warning'),
+                    Text::make(fn (Get $get) => (string) $get('_notes'))->visible(fn (Get $get) => filled($get('_notes'))),
+                ];
+                foreach ($fields as $k => $label) {
+                    if ($k === 'sections') {
+                        $out[] = Repeater::make('sections')->label($label)->schema([TextInput::make('h2')->label('Subjudul (H2)')->required(), Textarea::make('body')->label('Isi')->rows(5)->required()])
+                            ->collapsible()->collapsed()->itemLabel(fn (array $state) => $state['h2'] ?? null)->visible($show($k));
+                    } elseif ($k === 'faqs') {
+                        $out[] = Repeater::make('faqs')->label($label)->schema([TextInput::make('q')->label('Pertanyaan')->required(), Textarea::make('a')->label('Jawaban')->rows(3)->required()])
+                            ->collapsible()->collapsed()->itemLabel(fn (array $state) => $state['q'] ?? null)->visible($show($k));
+                    } elseif (in_array($k, ['seo_title', 'title', 'hero_title', 'h1', 'care_title', 'services_title', 'gallery_title', 'booking_title', 'faq_title', 'reviews_title', 'location_title'], true)) {
+                        $out[] = TextInput::make($k)->label($label)->visible($show($k))->helperText($was($k));
+                    } else {
+                        $out[] = Textarea::make($k)->label($label)->rows(3)->visible($show($k))->helperText($was($k));
+                    }
+                }
+
+                return $out;
+            })
+            ->action(function (array $data, array $arguments) {
+                $path = $arguments['path'] ?? '/';
+                $changed = (array) ($data['_changed'] ?? []);
+                $vals = SeoOptimizer::clean(collect($data)->only($changed)->all(), $path !== '/');
+                if ($path === '/') {
+                    Setting::putMany($vals);
+                } elseif ($p = \App\Models\SeoPage::query()->where('slug', ltrim($path, '/'))->first()) {
+                    $p->update($vals);
+                }
+                Notification::make()->success()->title('Optimasi diterapkan')->body(count($vals).' teks diperbarui. Nilai SEO dihitung ulang. Jangan lupa klik "Minta Google index".')->send();
+            });
     }
 
     public function toggleAction(): Action
