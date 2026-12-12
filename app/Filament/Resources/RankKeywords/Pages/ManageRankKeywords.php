@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\RankKeywords\Pages;
 
-use App\Filament\Pages\TechSettings;
 use App\Filament\Resources\RankKeywords\RankKeywordResource;
 use App\Models\RankKeyword;
 use App\Services\KolHashtags;
@@ -21,8 +20,7 @@ class ManageRankKeywords extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Urutan Mauku di Google Maps saat orang mencari layanan di tiap kecamatan. Hijau = 3 besar (paling banyak diklik), kuning = 4–10, merah = di luar 10. Dicek otomatis tiap Senin pagi.'
-            .(RankTracker::enabled() ? '' : ' Isi API key Serper dulu di Pengaturan › Pantau Google Maps.');
+        return 'Gratis, dicatat manual 1x seminggu: klik "Buka Maps" → hitung urutan Mauku di hasil pencarian → klik "Catat posisi". Hijau = 3 besar (paling banyak diklik), kuning = 4–10, merah = di luar 10. Tips: cek dari HP dengan lokasi di area tersebut agar hasilnya mirip yang dilihat pelanggan.';
     }
 
     protected function getHeaderActions(): array
@@ -30,24 +28,14 @@ class ManageRankKeywords extends ManageRecords
         $areas = preg_split('/\s*,\s*/', KolHashtags::DEFAULT_AREAS['Bekasi']);
 
         return [
-            Action::make('checkAll')->label('Cek semua sekarang')->icon(Heroicon::OutlinedArrowPath)
-                ->disabled(! RankTracker::enabled())
-                ->tooltip(RankTracker::enabled() ? null : 'Isi API key Serper di Pengaturan › Pantau Google Maps')
-                ->requiresConfirmation()
-                ->modalDescription(fn () => 'Akan mengecek '.RankKeyword::query()->where('active', true)->count().' kata kunci (1 kredit Serper per kata kunci).')
-                ->action(function () {
-                    [$ok, $fail, $err] = RankTracker::checkAll();
-                    Notification::make()->{$fail ? 'warning' : 'success'}()
-                        ->title($ok.' kata kunci dicek'.($fail ? ', '.$fail.' gagal' : ''))->body($err)->send();
-                }),
             Action::make('quick')->label('Tambah cepat')->icon(Heroicon::OutlinedSquaresPlus)->color('gray')
                 ->modalHeading('Tambah kata kunci per kecamatan')
-                ->modalDescription('Setiap kata kunci dipasangkan dengan setiap area. Contoh: 2 kata kunci × 5 area = 10 pencarian per minggu.')
+                ->modalDescription('Setiap kata kunci dipasangkan dengan setiap area. Mulai sedikit saja, mis. 2 kata kunci × 3 area = 6 pencarian per minggu.')
                 ->modalSubmitActionLabel('Tambahkan')
                 ->schema([
                     TagsInput::make('keywords')->label('Kata kunci')->default(['pijat panggilan', 'spa'])->suggestions(RankTracker::DEFAULT_TEMPLATES)->required()
                         ->helperText('Ketik lalu tekan Enter. Tulis seperti orang mencari, tanpa nama kota.'),
-                    CheckboxList::make('areas')->label('Area')->options(array_combine($areas, $areas))->columns(2)->default(array_slice($areas, 0, 4))->required(),
+                    CheckboxList::make('areas')->label('Area')->options(array_combine($areas, $areas))->columns(2)->default(array_slice($areas, 0, 3))->required(),
                 ])
                 ->action(function (array $data) {
                     $n = 0;
@@ -63,8 +51,6 @@ class ManageRankKeywords extends ManageRecords
                     }
                     Notification::make()->success()->title($n.' kata kunci ditambahkan')->send();
                 }),
-            Action::make('settings')->label('API key')->icon(Heroicon::OutlinedKey)->color('gray')
-                ->url(TechSettings::getUrl(['tab' => 'pantau-google-maps::data::tab'])),
             CreateAction::make()->label('Tambah satu')->color('gray'),
         ];
     }

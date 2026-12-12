@@ -170,7 +170,6 @@ return [
         'ai_model' => null,
         'ai_api_key' => null,
         'ai_weekly' => true,
-        'rank_weekly' => true,
         'ai_gemini_key' => null,
         'gtm_id' => null,
         'meta_pixel_id' => null,

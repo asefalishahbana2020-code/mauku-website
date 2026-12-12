@@ -41,6 +41,20 @@ class RankKeywordResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
+    public static function getNavigationBadge(): ?string
+    {
+        try {
+            return RankTracker::checkedThisWeek() ? null : '!';
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Belum dicatat minggu ini';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
@@ -82,7 +96,7 @@ class RankKeywordResource extends Resource
                     ->state(fn (RankKeyword $r) => $r->latestCheck?->label() ?? 'Belum dicek')
                     ->color(fn (RankKeyword $r) => $r->latestCheck?->color() ?? 'gray')
                     ->description(fn (RankKeyword $r) => self::move($r)),
-                TextColumn::make('top')->label('3 teratas (pesaing)')->wrap()
+                TextColumn::make('top')->label('Urutan #1')->wrap()
                     ->state(fn (RankKeyword $r) => $r->latestCheck ? new HtmlString(collect($r->latestCheck->top ?? [])->map(fn ($t, $i) => ($i + 1).'. '.e($t['name'])
                         .($t['rating'] ? ' <span style="opacity:.6">★'.number_format($t['rating'], 1).($t['reviews'] ? ' · '.number_format($t['reviews'], 0, ',', '.').' ulasan' : '').'</span>' : ''))->implode('<br>') ?: '–') : '–')
                     ->html(),
@@ -92,15 +106,29 @@ class RankKeywordResource extends Resource
                 ToggleColumn::make('active')->label('Pantau'),
             ])
             ->recordActions([
-                Action::make('check')->label('Cek')->icon(Heroicon::OutlinedArrowPath)->color('gray')
-                    ->disabled(! RankTracker::enabled())
-                    ->action(function (RankKeyword $record) {
-                        try {
-                            $c = RankTracker::check($record);
-                            Notification::make()->success()->title('Posisi: '.$c->label())->send();
-                        } catch (Throwable $e) {
-                            Notification::make()->danger()->title('Gagal cek')->body($e->getMessage())->send();
-                        }
+                Action::make('open')->label('Buka Maps')->icon(Heroicon::OutlinedMapPin)->color('gray')
+                    ->url(fn (RankKeyword $r) => RankTracker::mapsUrl($r), true),
+                Action::make('record')->label('Catat posisi')->icon(Heroicon::OutlinedPencilSquare)
+                    ->modalHeading(fn (RankKeyword $r) => 'Catat posisi: '.$r->searchText())
+                    ->modalDescription('Hitung urutan Mauku dari atas di hasil Google Maps (iklan "Bersponsor" tidak dihitung).')
+                    ->modalSubmitActionLabel('Simpan')
+                    ->schema([
+                        Toggle::make('missing')->label('Mauku tidak ada di 20 teratas')->live(),
+                        TextInput::make('position')->label('Urutan Mauku')->numeric()->minValue(1)->maxValue(20)
+                            ->required(fn ($get) => ! $get('missing'))->hidden(fn ($get) => $get('missing')),
+                        TextInput::make('rating')->label('Rating Mauku (opsional)')->numeric()->minValue(1)->maxValue(5)->step(0.1)->placeholder('mis. 4.9'),
+                        TextInput::make('reviews')->label('Jumlah ulasan Mauku (opsional)')->numeric()->minValue(0),
+                        TextInput::make('leader')->label('Nama bisnis urutan #1 (opsional)')->maxLength(80),
+                    ])
+                    ->action(function (RankKeyword $record, array $data) {
+                        $c = $record->checks()->create([
+                            'position' => $data['missing'] ? null : (int) $data['position'],
+                            'rating' => filled($data['rating']) ? (float) $data['rating'] : null,
+                            'reviews' => filled($data['reviews']) ? (int) $data['reviews'] : null,
+                            'top' => filled($data['leader']) ? [['name' => mb_substr($data['leader'], 0, 80), 'rating' => null, 'reviews' => null]] : null,
+                            'checked_at' => now(),
+                        ]);
+                        Notification::make()->success()->title('Tersimpan: '.$c->label())->send();
                     }),
                 Action::make('history')->label('Riwayat')->icon(Heroicon::OutlinedClock)->color('gray')
                     ->modalHeading(fn (RankKeyword $r) => 'Riwayat: '.$r->searchText())
