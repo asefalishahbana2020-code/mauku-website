@@ -13,6 +13,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -87,14 +88,6 @@ class KolResource extends Resource
             Select::make('status')->label('Status')->options(Kol::STATUSES)->default('kandidat')->required()->live(),
             TextInput::make('url')->label('Link profil / website')->url()->maxLength(295),
             TextInput::make('contact')->label('Kontak (WA / email manajer)')->maxLength(115),
-            TextInput::make('keyword')->label('Kata kunci')->placeholder('otomatis dari nama, mis. RINA')->maxLength(20)
-                ->dehydrateStateUsing(fn ($state) => filled($state) ? Kol::cleanKeyword($state) : null)
-                ->helperText('Diucapkan KOL di video: "Chat WA Mauku, sebut RINA". Untuk TikTok yang link-nya tidak bisa diklik.')
-                ->rule(fn (?Kol $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
-                    if (filled($value) && Kol::query()->where('keyword', Kol::cleanKeyword($value))->when($record?->id, fn ($q) => $q->whereKeyNot($record->id))->exists()) {
-                        $fail('Kata kunci ini sudah dipakai KOL lain.');
-                    }
-                }),
             TextInput::make('slug')->label('Nama link')->prefix(preg_replace('#^https?://#', '', rtrim(url('/'), '/')).'/')
                 ->placeholder('otomatis dari nama akun')->maxLength(40)->dehydrateStateUsing(fn ($state) => filled($state) ? strtolower(trim($state)) : null)
                 ->helperText('Huruf kecil, angka, dan tanda minus. Contoh: rina, rinaspa, rina-bekasi.')
@@ -104,6 +97,23 @@ class KolResource extends Resource
                     }
                 }),
             TextInput::make('found_via')->label('Ditemukan dari')->placeholder('mis. #spabekasi')->maxLength(78),
+            Section::make('Kode voucher')->columnSpanFull()->columns(2)->collapsible()
+                ->description('Untuk kampanye ajakan booking (BOFU). Pelanggan menyebut kode saat chat WA, admin klik "+1 Booking" di Posting KOL. Promo hanya disebut KOL di kontennya, tidak tampil di website.')
+                ->schema([
+                    TextInput::make('keyword')->label('Kode voucher / kata kunci')->placeholder('otomatis dari nama, mis. RINA')->maxLength(20)
+                ->dehydrateStateUsing(fn ($state) => filled($state) ? Kol::cleanKeyword($state) : null)
+                ->helperText('Disebut KOL di video: "Chat WA Mauku, pakai kode RINA10". Huruf besar dan angka saja.')
+                ->rule(fn (?Kol $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                    if (filled($value) && Kol::query()->where('keyword', Kol::cleanKeyword($value))->when($record?->id, fn ($q) => $q->whereKeyNot($record->id))->exists()) {
+                        $fail('Kode ini sudah dipakai KOL lain.');
+                    }
+                }),
+                    TextInput::make('voucher_offer')->label('Isi promo')->maxLength(120)->placeholder('mis. gratis lulur untuk treatment pertama')
+                        ->helperText('Kosongkan jika belum ada voucher (kode tetap jadi kata kunci).'),
+                    DatePicker::make('voucher_start')->label('Berlaku mulai'),
+                    DatePicker::make('voucher_end')->label('Berlaku sampai')->afterOrEqual('voucher_start'),
+                    TextInput::make('voucher_quota')->label('Kuota pemakaian')->numeric()->minValue(1)->placeholder('kosong = tanpa batas'),
+                ]),
             Section::make('Ratecard')->columnSpanFull()->columns(4)
                 ->description('Tanyakan lewat DM (tombol "Draft ajakan"). Wajib diisi sebelum status "Deal".')
                 ->schema([
@@ -174,7 +184,7 @@ class KolResource extends Resource
                     ->formatStateUsing(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig')
                     ->copyable()->copyableState(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? $r->link() : $r->link('instagram'))
                     ->copyMessage('Link disalin')->color('primary')
-                    ->description(fn (Kol $r) => trim((in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'TikTok: /'.$r->slug.'/tt').($r->keyword ? ' · sebut '.$r->keyword : ''), ' ·') ?: null),
+                    ->description(fn (Kol $r) => trim((in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'TikTok: /'.$r->slug.'/tt').($r->hasVoucher() ? ' · '.$r->voucherSummary() : ($r->keyword ? ' · sebut '.$r->keyword : '')), ' ·') ?: null),
                 TextColumn::make('link_tt')->label('Salin TikTok')->state(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : 'Salin')
                     ->copyable()->copyableState(fn (Kol $r) => $r->link('tiktok'))->copyMessage('Link TikTok disalin')->color('gray')->placeholder('–'),
                 TextColumn::make('posts_count')->label('Posting')->counts('posts')->alignCenter(),
@@ -193,6 +203,9 @@ class KolResource extends Resource
                         DateTimePicker::make('posted_at')->label('Waktu posting')->default(now())->seconds(false)->required(),
                         Select::make('format')->label('Format')->options(KolPost::FORMATS)
                             ->default(fn (Kol $record) => in_array($record->platform, ['media', 'komunitas'], true) || in_array($record->kind, ['media', 'info'], true) ? 'promote' : 'reel')->required()->live(),
+                        Select::make('goal')->label('Tujuan konten')->options(KolPost::GOALS)->required()
+                            ->default(fn (Kol $record) => $record->hasVoucher() && ($record->voucherStatus()[0] ?? '') === 'Aktif' ? 'bofu' : 'tofu')
+                            ->helperText(fn (Kol $record) => $record->hasVoucher() ? $record->voucherSummary() : 'Isi kode voucher di "Ubah" jika kampanye ajakan booking.'),
                         Select::make('source_kol_id')->label('Konten dari KOL')->options(fn (Kol $record) => Kol::query()->whereKeyNot($record->id)->whereHas('posts')->pluck('name', 'id'))
                             ->searchable()->visible(fn (Get $get) => $get('format') === 'promote')->helperText('Video review KOL yang di-repost media ini.'),
                         TextInput::make('post_url')->label('Link posting')->url()->maxLength(295),

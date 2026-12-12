@@ -10,7 +10,7 @@ class Kol extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['ai_found' => 'boolean', 'content_rights' => 'boolean', 'engagement_rate' => 'float', 'followers' => 'integer', 'avg_views' => 'integer', 'rate' => 'integer', 'transport' => 'integer', 'rate_checked_at' => 'datetime'];
+    protected $casts = ['ai_found' => 'boolean', 'content_rights' => 'boolean', 'engagement_rate' => 'float', 'followers' => 'integer', 'avg_views' => 'integer', 'rate' => 'integer', 'transport' => 'integer', 'rate_checked_at' => 'datetime', 'voucher_start' => 'date', 'voucher_end' => 'date', 'voucher_quota' => 'integer'];
 
     public const PLATFORMS = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'facebook' => 'Facebook', 'media' => 'Media berita', 'komunitas' => 'Grup komunitas'];
 
@@ -111,6 +111,48 @@ class Kol extends Model
     public function posts(): HasMany
     {
         return $this->hasMany(KolPost::class);
+    }
+
+    public function hasVoucher(): bool
+    {
+        return filled($this->voucher_offer);
+    }
+
+    /** Jumlah kode terpakai = booking dari posting "Ajakan booking" milik KOL ini. */
+    public function voucherUses(): int
+    {
+        return (int) ($this->relationLoaded('posts') ? $this->posts->where('goal', 'bofu')->sum('mention_bookings') : $this->posts()->where('goal', 'bofu')->sum('mention_bookings'));
+    }
+
+    /** [label, warna] status kode voucher. */
+    public function voucherStatus(): ?array
+    {
+        if (! $this->hasVoucher()) {
+            return null;
+        }
+        $today = now()->startOfDay();
+        if ($this->voucher_start && $this->voucher_start->gt($today)) {
+            return ['Belum mulai', 'gray'];
+        }
+        if ($this->voucher_end && $this->voucher_end->lt($today)) {
+            return ['Kadaluarsa', 'danger'];
+        }
+        if ($this->voucher_quota && $this->voucherUses() >= $this->voucher_quota) {
+            return ['Kuota habis', 'warning'];
+        }
+
+        return ['Aktif', 'success'];
+    }
+
+    public function voucherSummary(): ?string
+    {
+        if (! $this->hasVoucher()) {
+            return null;
+        }
+        $st = $this->voucherStatus()[0];
+
+        return 'Kode '.$this->keyword.' · '.$st.' · '.$this->voucherUses().($this->voucher_quota ? '/'.$this->voucher_quota : '').' terpakai'
+            .($this->voucher_end ? ' · s.d. '.$this->voucher_end->translatedFormat('d M') : '');
     }
 
     public function tier(): ?string

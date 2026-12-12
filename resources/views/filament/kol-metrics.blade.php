@@ -16,7 +16,8 @@
 <li><b>Views H+3</b> dan <b>views H+7</b>, <b>reach</b></li>
 <li><b>Likes, komentar, share, simpan</b>, dan <b>klik link/stiker</b></li>
 <li><b>% penonton kota cabang</b> (bagian Lokasi/Kota di Insights posting) → website menghitung perkiraan <b>views orang lokal</b></li>
-<li><b>Pelanggan yang menyebut kata kunci KOL</b> (mis. "sebut RINA") saat chat WA: klik tombol <b>+1 Chat</b> / <b>+1 Booking</b></li>
+<li><b>Tujuan konten</b>: Kenalan (dinilai dari views) atau Ajakan booking (dinilai dari kode voucher terpakai &amp; ROAS)</li>
+<li><b>Pelanggan yang menyebut kode voucher / kata kunci KOL</b> (mis. "sebut RINA") saat chat WA: klik tombol <b>+1 Chat</b> / <b>+1 Booking</b></li>
 </ul>
 <h4>3. Dihitung otomatis oleh website</h4>
 <ul>

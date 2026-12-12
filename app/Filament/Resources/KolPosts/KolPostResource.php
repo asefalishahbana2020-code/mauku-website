@@ -81,6 +81,7 @@ class KolPostResource extends Resource
             Select::make('kol_id')->label('KOL / media')->relationship('kol', 'name')->searchable()->preload()->required(),
             DateTimePicker::make('posted_at')->label('Waktu posting')->seconds(false)->required(),
             Select::make('format')->label('Format')->options(KolPost::FORMATS)->default('reel')->required()->live(),
+            Select::make('goal')->label('Tujuan konten')->options(KolPost::GOALS)->default('tofu')->required(),
             Select::make('source_kol_id')->label('Konten dari KOL')->relationship('sourceKol', 'name')->searchable()->preload()
                 ->visible(fn (Get $get) => $get('format') === 'promote')->helperText('Video review KOL yang di-repost media ini.'),
             TextInput::make('post_url')->label('Link posting')->url()->maxLength(295),
@@ -110,8 +111,8 @@ class KolPostResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['kol', 'sourceKol']))
             ->defaultSort('posted_at', 'desc')
             ->columns([
-                TextColumn::make('kol.name')->label('KOL')->weight('bold')->searchable()
-                    ->description(fn (KolPost $r) => ($r->format === 'promote' && $r->sourceKol ? 'Repost konten '.$r->sourceKol->name : (KolPost::FORMATS[$r->format] ?? $r->format)).' · '.$r->kol?->branch)
+                TextColumn::make('kol.name')->label('KOL')->weight('bold')->searchable(query: fn (Builder $query, string $search) => $query->whereHas('kol', fn ($k) => $k->where('name', 'like', "%{$search}%")->orWhere('keyword', 'like', '%'.\App\Models\Kol::cleanKeyword($search).'%')))
+                    ->description(fn (KolPost $r) => ($r->goal === 'bofu' ? 'Ajakan booking · ' : 'Kenalan · ').($r->format === 'promote' && $r->sourceKol ? 'Repost konten '.$r->sourceKol->name : (KolPost::FORMATS[$r->format] ?? $r->format)).' · '.$r->kol?->branch)
                     ->url(fn (KolPost $r) => $r->post_url ?: null, true),
                 TextColumn::make('posted_at')->label('Posting')->dateTime('d M Y')->sortable()
                     ->description(fn (KolPost $r) => 'Hari ke-'.max(0, (int) $r->posted_at->diffInDays(now()))),
@@ -121,7 +122,7 @@ class KolPostResource extends Resource
                 TextColumn::make('link')->label('Dari link')->state(fn (KolPost $r) => self::m($r)['link_visits'].' kunjungan')
                     ->description(fn (KolPost $r) => ($c = self::m($r)['ctr']) !== null ? 'CTR '.$c.'%' : null),
                 TextColumn::make('chats')->label('Chat · Booking')->state(fn (KolPost $r) => self::m($r)['chats'].' · '.self::m($r)['bookings'])
-                    ->description(fn (KolPost $r) => self::rp(self::m($r)['value']).($r->kol?->keyword ? ' · kata kunci '.$r->kol->keyword : '')),
+                    ->description(fn (KolPost $r) => self::rp(self::m($r)['value']).($r->kol?->keyword ? ($r->goal === 'bofu' ? ' · kode ' : ' · kata kunci ').$r->kol->keyword : '')),
                 TextColumn::make('cost')->label('Biaya')->state(fn (KolPost $r) => self::rp($r->totalCost()))
                     ->description(fn (KolPost $r) => ($c = self::m($r)['cost_per_booking']) !== null ? self::rp($c).'/booking' : null),
                 TextColumn::make('roas')->label('Hasil')->badge()
@@ -138,6 +139,7 @@ class KolPostResource extends Resource
                 SelectFilter::make('branch')->label('Cabang')->options(fn () => array_combine(KolResource::branches(), KolResource::branches()))
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('kol', fn ($k) => $k->where('branch', $data['value'])) : $query),
                 SelectFilter::make('format')->label('Format')->options(KolPost::FORMATS),
+                SelectFilter::make('goal')->label('Tujuan')->options(KolPost::GOALS),
             ])
             ->recordActions([
                 Action::make('plusChat')->label('+1 Chat')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
@@ -146,9 +148,11 @@ class KolPostResource extends Resource
                         $r->increment('mention_chats');
                         Notification::make()->success()->title('+1 chat untuk '.$r->kol?->name)->body('Total chat dari sebut nama: '.$r->mention_chats.'.')->send();
                     }),
-                Action::make('plusBooking')->label('+1 Booking')->icon(Heroicon::OutlinedCalendarDays)->color('success')
+                Action::make('plusBooking')->label(fn (KolPost $r) => $r->goal === 'bofu' ? '+1 Pakai kode' : '+1 Booking')->icon(Heroicon::OutlinedCalendarDays)->color('success')
                     ->modalHeading(fn (KolPost $r) => '+1 booking dari '.$r->kol?->name)
-                    ->modalDescription('Pelanggan yang menyebut kata kunci KOL ini jadi booking. Chat-nya ikut tercatat otomatis jika belum.')
+                    ->modalDescription(fn (KolPost $r) => ($r->goal === 'bofu' && $r->kol?->hasVoucher()
+                        ? $r->kol->voucherSummary().'. Promo: '.$r->kol->voucher_offer.'. '
+                        : 'Pelanggan yang menyebut kata kunci KOL ini jadi booking. ').'Chat-nya ikut tercatat otomatis jika belum.')
                     ->modalSubmitActionLabel('Simpan')->modalWidth('md')
                     ->schema([TextInput::make('value')->label('Nilai booking (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0)
                         ->helperText('Boleh dikosongkan jika belum tahu.')])
@@ -157,7 +161,18 @@ class KolPostResource extends Resource
                         $r->mention_value = (int) $r->mention_value + (int) ($data['value'] ?? 0);
                         $r->mention_chats = max((int) $r->mention_chats, $r->mention_bookings);
                         $r->save();
-                        Notification::make()->success()->title('+1 booking untuk '.$r->kol?->name)->body('Total booking dari sebut nama: '.$r->mention_bookings.'.')->send();
+                        $r->kol?->unsetRelation('posts');
+                        $k = $r->kol;
+                        $warn = '';
+                        if ($r->goal === 'bofu' && $k?->hasVoucher()) {
+                            if (in_array($k->voucherStatus()[0], ['Kadaluarsa', 'Belum mulai'], true)) {
+                                $warn = ' Catatan: kode '.$k->keyword.' berstatus '.strtolower($k->voucherStatus()[0]).'.';
+                            } elseif ($k->voucher_quota && $k->voucherUses() > $k->voucher_quota) {
+                                $warn = ' Catatan: pemakaian melebihi kuota '.$k->voucher_quota.'.';
+                            }
+                        }
+                        Notification::make()->{$warn ? 'warning' : 'success'}()->title('+1 booking untuk '.$r->kol?->name)
+                            ->body(($r->goal === 'bofu' && $r->kol?->hasVoucher() ? $r->kol->voucherSummary().'.' : 'Total booking dari sebut nama: '.$r->mention_bookings.'.').$warn)->send();
                     }),
                 Action::make('progress')->label('Progres')->icon(Heroicon::OutlinedChartBar)->color('gray')
                     ->modalHeading(fn (KolPost $r) => 'Progres – '.$r->kol?->name.' · '.$r->posted_at->translatedFormat('d M Y'))

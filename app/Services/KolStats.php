@@ -91,12 +91,13 @@ class KolStats
             'chats_after' => $after,
             'lift' => $beforeScaled > 0 ? (int) round(($after - $beforeScaled) / $beforeScaled * 100) : null,
             'days_after' => $daysAfter,
-            'verdict' => self::verdict($cost, $value, $bookings, $views),
+            'goal' => $p->goal ?? 'tofu',
+            'verdict' => self::verdict($cost, $value, $bookings, $views, $p->goal ?? 'tofu', $p->kol?->avg_views),
             'missing' => $p->missingMetrics(),
         ];
     }
 
-    public static function verdict(int $cost, int $value, int $bookings, ?int $views): array
+    public static function verdict(int $cost, int $value, int $bookings, ?int $views, string $goal = 'bofu', ?int $avgViews = null): array
     {
         if ($cost > 0 && $value >= 3 * $cost) {
             return ['Sangat untung', 'up'];
@@ -107,8 +108,15 @@ class KolStats
         if ($bookings > 0) {
             return ['Ada booking, belum balik modal', ''];
         }
+        if ($views && $goal === 'tofu') {
+            if ($avgViews) {
+                return $views >= 0.8 * $avgViews ? ['Kenalan: views sesuai target', 'up'] : ['Kenalan: views di bawah rata-rata', 'down'];
+            }
+
+            return ['Kenalan: views tercatat', ''];
+        }
         if ($views) {
-            return ['Belum ada booking', 'down'];
+            return ['Kode belum dipakai', 'down'];
         }
 
         return ['Menunggu data', ''];
@@ -170,7 +178,8 @@ class KolStats
                 'cost_per_chat' => $sum('chats') ? (int) round($cost / $sum('chats')) : null,
                 'cost_per_booking' => $bookings ? (int) round($cost / $bookings) : null,
                 'roas' => $cost ? round($value / $cost, 2) : null,
-                'verdict' => self::verdict($cost, $value, $bookings, $views),
+                'voucher' => $k->voucherSummary(),
+                'verdict' => self::verdict($cost, $value, $bookings, $views, $k->posts->contains('goal', 'bofu') ? 'bofu' : 'tofu', $k->avg_views ? $k->avg_views * max(1, $k->posts->count()) : null),
             ];
         })->sortByDesc(fn ($r) => [$r['roas'] ?? -1, $r['bookings'], $r['chats']])->values();
     }
@@ -182,7 +191,7 @@ class KolStats
             ->map(function (KolPost $p) {
                 $m = self::post($p);
 
-                return ['kol' => $p->kol->name, 'cabang' => $p->kol->branch, 'format' => $p->format, 'views' => $m['views'], 'views_kota_cabang' => $m['local_views'], 'chat' => $m['chats'],
+                return ['kol' => $p->kol->name, 'cabang' => $p->kol->branch, 'format' => $p->format, 'tujuan' => $p->goal === 'bofu' ? 'ajakan booking (kode voucher)' : 'kenalan', 'views' => $m['views'], 'views_kota_cabang' => $m['local_views'], 'chat' => $m['chats'],
                     'booking' => $m['bookings'], 'nilai_rp' => $m['value'], 'biaya_rp' => $m['cost'], 'roas' => $m['roas'], 'kenaikan_chat_persen' => $m['lift']];
             })->values()->all();
     }

@@ -95,7 +95,7 @@
       <tbody>
       @foreach ($rank as $i => $r)
         <tr>
-          <td><span class="kr-name"><span class="kr-rk {{ $i < 3 ? 'g'.($i + 1) : '' }}">{{ $i + 1 }}</span><span>{{ $r['kol']->name }}<small>{{ $r['kol']->handle }} · {{ $r['kol']->branch }}</small></span></span></td>
+          <td><span class="kr-name"><span class="kr-rk {{ $i < 3 ? 'g'.($i + 1) : '' }}">{{ $i + 1 }}</span><span>{{ $r['kol']->name }}<small>{{ $r['kol']->handle }} · {{ $r['kol']->branch }}</small>@if($r['voucher'])<small>{{ $r['voucher'] }}</small>@endif</span></span></td>
           <td>{{ $r['posts'] }}</td><td>{{ $f($r['views']) }}</td><td>{{ $r['local_views'] === null ? '–' : $f($r['local_views']) }}</td><td>{{ $f($r['link_visits']) }}</td><td class="n">{{ $f($r['chats']) }}</td><td class="n">{{ $f($r['bookings']) }}</td>
           <td>{{ $rp($r['value']) }}</td><td>{{ $rp($r['cost']) }}</td><td>{{ $rp($r['cost_per_booking']) }}</td><td>{{ $rp($r['cpm']) }}</td>
           <td><div class="kr-roas"><i style="width:{{ $r['roas'] ? max(2, min(70, $r['roas'] / $maxRoas * 70)) : 2 }}px"></i><b>{{ $r['roas'] === null ? '–' : str_replace('.', ',', $r['roas']).'×' }}</b></div></td>

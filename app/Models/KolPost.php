@@ -68,6 +68,8 @@ class KolPost extends Model
         return $v === null || $this->local_viewer_pct === null ? null : (int) round($v * $this->local_viewer_pct / 100);
     }
 
+    public const GOALS = ['tofu' => 'Kenalan (fokus views)', 'bofu' => 'Ajakan booking (pakai kode voucher)'];
+
     public function missingMetrics(): array
     {
         if (! $this->posted_at || $this->posted_at->isFuture()) {
