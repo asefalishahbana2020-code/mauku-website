@@ -7,6 +7,7 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class AdAnalytics extends Page
@@ -24,6 +25,9 @@ class AdAnalytics extends Page
     protected string $view = 'filament.pages.ad-analytics';
 
     public string $range = '7';
+
+    /** Tahun untuk tabel "Per bulan (Januari–Desember)". */
+    public ?int $year = null;
 
     public const RANGES = ['1' => 'Hari ini', '7' => '7 hari', '30' => '30 hari', '90' => '90 hari', '365' => '1 tahun', '730' => '2 tahun'];
 
@@ -140,6 +144,18 @@ class AdAnalytics extends Page
         $dateExpr = DB::getDriverName() === 'sqlite' ? 'date(created_at)' : 'DATE(created_at)';
         $daily = $this->base()->selectRaw($dateExpr.' AS k, '.self::AGG)->groupBy(DB::raw($dateExpr))->orderByDesc('k')->limit(31)->get();
 
+        // Per bulan Januari–Desember untuk tahun yang dipilih (tidak terikat filter periode)
+        $years = range((int) now()->format('Y'), (int) (Visit::query()->min('created_at') ? Carbon::parse(Visit::query()->min('created_at'))->format('Y') : now()->format('Y')));
+        $this->year = $year = in_array((int) $this->year, $years, true) ? (int) $this->year : $years[0];
+        $ym = Visit::query()->whereBetween('created_at', [Carbon::create($year, 1, 1)->startOfDay(), Carbon::create($year, 12, 31)->endOfDay()])
+            ->selectRaw($monthExpr.' AS m, '.self::AGG)->groupBy(DB::raw($monthExpr))->get()->keyBy('m');
+        $yearMonths = collect(range(1, 12))->map(function ($i) use ($ym, $year) {
+            $d = Carbon::create($year, $i, 1);
+
+            return (object) ['date' => $d, 'future' => $d->gt(now()), 'r' => $ym[$d->format('Y-m')] ?? null];
+        });
+        $yearTotal = Visit::query()->whereBetween('created_at', [Carbon::create($year, 1, 1)->startOfDay(), Carbon::create($year, 12, 31)->endOfDay()])->selectRaw(self::AGG)->first();
+
         $hours = $this->base()->where('wa_click', true)->get(['created_at'])
             ->countBy(fn ($v) => (int) $v->created_at->timezone(config('app.timezone'))->format('G'))->sortKeys();
 
@@ -154,6 +170,6 @@ class AdAnalytics extends Page
             ->groupBy('ip')->havingRaw('COUNT(*) >= 3 AND SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) = 0')
             ->orderByDesc('n')->limit(50)->get();
 
-        return compact('t', 'ly', 'months', 'trend', 'locations', 'suspicious', 'channels', 'campaigns', 'contents', 'terms', 'chat', 'chatVisits', 'devices', 'sections', 'daily', 'hours') + ['ranges' => self::RANGES];
+        return compact('t', 'ly', 'months', 'trend', 'locations', 'suspicious', 'channels', 'campaigns', 'contents', 'terms', 'chat', 'chatVisits', 'devices', 'sections', 'daily', 'hours', 'years', 'year', 'yearMonths', 'yearTotal') + ['ranges' => self::RANGES];
     }
 }

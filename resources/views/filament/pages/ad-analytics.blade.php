@@ -388,6 +388,40 @@
     @endif
   </div>
 
+  <div class="mk-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div><div class="mk-eye">Bulanan</div><h3>Per bulan: Januari – Desember {{ $year }}</h3>
+      <p class="d">Semua bulan dalam satu tahun. Tidak terpengaruh pilihan periode di atas.</p></div>
+      @if (count($years) > 1)
+        <select wire:model.live="year" style="border:1px solid rgba(83,94,51,.25);border-radius:10px;padding:6px 30px 6px 12px;font-size:13px;background-color:transparent">
+          @foreach ($years as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach
+        </select>
+      @endif
+    </div>
+    <div class="mk-tw"><table>
+      <tr><th>Bulan</th><th class="r">Kunjungan</th><th class="r">Pengunjung</th><th class="r">Gulir 50%</th><th class="r">Berkualitas</th><th class="r">Klik WA</th><th class="r">Konversi</th><th class="r">Booking</th><th class="r">Nilai booking</th></tr>
+      @foreach ($yearMonths as $m)
+        @php $r = $m->r; @endphp
+        <tr style="{{ $m->future ? 'opacity:.4' : '' }}">
+          <td><b>{{ $m->date->translatedFormat('F') }}</b></td>
+          @if ($m->future)<td class="r" colspan="8" style="text-align:right">belum berjalan</td>
+          @else
+          <td class="r">{{ $n($r->visits ?? 0) }}</td><td class="r">{{ $n($r->visitors ?? 0) }}</td>
+          <td class="r">{{ ($r->visits ?? 0) ? $pct($r->s50, $r->visits).'%' : '–' }}</td><td class="r">{{ ($r->visits ?? 0) ? $pct($r->quality, $r->visits).'%' : '–' }}</td>
+          <td class="r"><b>{{ $n($r->wa ?? 0) }}</b></td><td class="r">{{ ($r->visits ?? 0) ? $pct($r->wa, $r->visits).'%' : '–' }}</td>
+          <td class="r"><b>{{ $n($r->bk ?? 0) }}</b></td><td class="r">{{ ($r->bk_val ?? 0) ? 'Rp '.$n($r->bk_val) : '–' }}</td>
+          @endif
+        </tr>
+      @endforeach
+      <tr style="border-top:2px solid rgba(83,94,51,.3)">
+        <td><b>Total {{ $year }}</b></td><td class="r"><b>{{ $n($yearTotal->visits ?? 0) }}</b></td><td class="r"><b>{{ $n($yearTotal->visitors ?? 0) }}</b></td>
+        <td class="r">{{ ($yearTotal->visits ?? 0) ? $pct($yearTotal->s50, $yearTotal->visits).'%' : '–' }}</td><td class="r">{{ ($yearTotal->visits ?? 0) ? $pct($yearTotal->quality, $yearTotal->visits).'%' : '–' }}</td>
+        <td class="r"><b>{{ $n($yearTotal->wa ?? 0) }}</b></td><td class="r">{{ ($yearTotal->visits ?? 0) ? $pct($yearTotal->wa, $yearTotal->visits).'%' : '–' }}</td>
+        <td class="r"><b>{{ $n($yearTotal->bk ?? 0) }}</b></td><td class="r"><b>{{ ($yearTotal->bk_val ?? 0) ? 'Rp '.$n($yearTotal->bk_val) : '–' }}</b></td>
+      </tr>
+    </table></div>
+  </div>
+
   <div class="mk-card mk-tip">
     <h3>Cara pasang supaya nama kampanye tercatat</h3>
     <p class="d">Tempel sekali di pengaturan iklan. Nama kampanye, ad set, dan iklan akan terisi otomatis.</p>
