@@ -15,6 +15,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -76,7 +77,9 @@ class KolPostResource extends Resource
         return $schema->columns(2)->components([
             Select::make('kol_id')->label('KOL / media')->relationship('kol', 'name')->searchable()->preload()->required(),
             DateTimePicker::make('posted_at')->label('Waktu posting')->seconds(false)->required(),
-            Select::make('format')->label('Format')->options(KolPost::FORMATS)->default('reel')->required(),
+            Select::make('format')->label('Format')->options(KolPost::FORMATS)->default('reel')->required()->live(),
+            Select::make('source_kol_id')->label('Konten dari KOL')->relationship('sourceKol', 'name')->searchable()->preload()
+                ->visible(fn (Get $get) => $get('format') === 'promote')->helperText('Video review KOL yang di-repost media ini.'),
             TextInput::make('post_url')->label('Link posting')->url()->maxLength(295),
             TextInput::make('cost')->label('Fee dibayar (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0)->required(),
             TextInput::make('barter_value')->label('Nilai treatment gratis (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0),
@@ -99,11 +102,11 @@ class KolPostResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('kol'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['kol', 'sourceKol']))
             ->defaultSort('posted_at', 'desc')
             ->columns([
                 TextColumn::make('kol.name')->label('KOL')->weight('bold')->searchable()
-                    ->description(fn (KolPost $r) => (KolPost::FORMATS[$r->format] ?? $r->format).' · '.$r->kol?->branch)
+                    ->description(fn (KolPost $r) => ($r->format === 'promote' && $r->sourceKol ? 'Repost konten '.$r->sourceKol->name : (KolPost::FORMATS[$r->format] ?? $r->format)).' · '.$r->kol?->branch)
                     ->url(fn (KolPost $r) => $r->post_url ?: null, true),
                 TextColumn::make('posted_at')->label('Posting')->dateTime('d M Y')->sortable()
                     ->description(fn (KolPost $r) => 'Hari ke-'.max(0, (int) $r->posted_at->diffInDays(now()))),

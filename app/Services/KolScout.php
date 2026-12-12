@@ -49,18 +49,20 @@ class KolScout
         $known = Kol::query()->where('branch', $branch)->get(['name', 'handle'])
             ->map(fn ($k) => $k->handle ?: $k->name)->filter()->take(80)->implode(', ');
         $place = trim($area) !== '' ? trim($area).', '.$branch : $branch;
+        $tags = '#'.implode(' #', KolHashtags::flat($branch, $area, 24));
 
         $prompt = <<<P
 Kamu peneliti pemasaran untuk Mauku Salon & Spa cabang {$branch} (spa & pijat khusus wanita dan anak, bisa datang ke store atau dipanggil ke rumah/home care, transport gratis se-{$branch}).
 Cari dengan Google Search: {$count} KOL/kreator atau media yang BERDOMISILI dan audiensnya di {$place}, tipe: {$kindLabels}.
-Utamakan kreator kecil–menengah (5 ribu–100 ribu pengikut), audiens wanita, aktif 6 bulan terakhir. Untuk media: portal berita lokal, akun info kota, grup komunitas perumahan.
+Metode riset: telusuri postingan terpopuler di hashtag daerah berikut (Instagram/TikTok), ambil akun yang postingannya ramai (views, like, komentar tinggi): {$tags}
+Utamakan kreator nano–mini–menengah (5 ribu–100 ribu pengikut), audiens wanita, aktif 6 bulan terakhir, pernah membuat konten review (visit atau datang ke rumah). Untuk media: akun info/berita kota di Instagram/TikTok/Facebook (mis. pola @info{kota}, @{kota}.terkini, @{kota}keren), portal berita lokal, grup komunitas perumahan; ini dipakai untuk paid promote (repost konten).
 {$extra}
 ATURAN KERAS:
 - Hanya akun/media yang benar-benar muncul di hasil pencarian. Jangan mengarang nama, handle, atau angka.
 - Jika jumlah pengikut tidak ditemukan, isi null.
 - Jangan masukkan yang sudah ada di daftar ini: {$known}
 Jawab HANYA dengan blok ```json berisi array objek:
-{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "reason": "1 kalimat kenapa cocok untuk Mauku", "source_url": "link sumber temuan"}
+{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1 kalimat kenapa cocok untuk Mauku", "source_url": "link sumber temuan"}
 P;
 
         $res = Http::timeout(150)->withHeaders(['x-goog-api-key' => $key])
@@ -112,6 +114,8 @@ P;
                 'kind' => $kind,
                 'url' => $url,
                 'followers' => is_numeric($it['followers'] ?? null) ? (int) $it['followers'] : null,
+                'area' => ($a = trim((string) ($it['area'] ?? ''))) !== '' && strtolower($a) !== 'null' ? Str::limit($a, 78, '') : null,
+                'found_via' => ($f = trim((string) ($it['found_via'] ?? ''))) !== '' && strtolower($f) !== 'null' ? Str::limit($f, 78, '') : null,
                 'status' => 'kandidat',
                 'ai_found' => true,
                 'ai_reason' => Str::limit(trim((string) ($it['reason'] ?? '')), 500, ''),
@@ -158,11 +162,13 @@ P;
     public static function outreach(Kol $k): string
     {
         $system = 'Kamu admin pemasaran Mauku Salon & Spa. Tulis pesan DM/WA ajakan kerja sama yang sopan, hangat, singkat (maks 130 kata), bahasa Indonesia santai-sopan. '
-            .'Isi wajib: perkenalan Mauku (spa & pijat khusus wanita dan anak, store dan home care, transport gratis se-'.$k->branch.'); ajakan mencoba treatment gratis lalu membuat konten; fee bisa dibicarakan; '
-            .'minta screenshot Insights (jumlah pengikut, engagement, % penonton '.$k->branch.', % wanita, rata-rata views); sebut aturan konten singkat: terapis tidak tampil (cukup tangan), tidak menyebut harga, pakai label kolaborasi/paid partnership, dan pakai link khusus. '
+            .'Isi wajib: perkenalan Mauku (spa & pijat khusus wanita dan anak, store dan home care, transport gratis se-'.$k->branch.'); ajakan visit/treatment lalu review; '
+            .'MINTA RATECARD: harga review visit ke store dan review home care, biaya transport, isi paket (mis. 1 reels + story); '
+            .'tanyakan apakah video boleh dipakai Mauku untuk iklan dan diupload ulang di akun Mauku (wajib ditanya sebelum deal); '
+            .'minta screenshot Insights (jumlah pengikut, engagement, % penonton '.$k->branch.', % wanita, rata-rata views reels); sebut aturan konten singkat: terapis tidak tampil (cukup tangan), tidak menyebut harga, pakai label kolaborasi/paid partnership, dan pakai link khusus. '
             .'Jangan menjanjikan angka atau harga. Jangan pakai emoji berlebihan (maks 2). Tanpa tanda kurung siku.';
         $user = 'Untuk: '.$k->name.($k->handle ? ' ('.$k->handle.')' : '').', platform '.(Kol::PLATFORMS[$k->platform] ?? $k->platform).', tipe '.(Kol::KINDS[$k->kind] ?? $k->kind)
-            .'. Link khusus mereka: '.$k->link().($k->platform === 'media' ? '. Ini media berita: tawarkan liputan/advertorial, bukan endorse.' : '');
+            .'. Link khusus mereka: '.$k->link().(in_array($k->platform, ['media', 'komunitas'], true) || $k->kind === 'info' || $k->kind === 'media' ? '. Ini media/akun info lokal: tanyakan ratecard PAID PROMOTE (repost video review Mauku dari kreator, feed/reels/story, durasi tayang), bukan endorse; tidak perlu minta Insights wanita.' : '');
 
         return AiAnalyst::complete($system, $user, 0.6);
     }

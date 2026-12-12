@@ -102,7 +102,7 @@
       @foreach ($posts as $row)
         @php $p = $row['p']; $m = $row['m']; @endphp
         <tr>
-          <td><span class="kr-name"><span>{{ $p->kol->name }}<small>{{ \App\Models\KolPost::FORMATS[$p->format] ?? $p->format }} · {{ $p->posted_at->translatedFormat('d M Y') }}</small></span></span></td>
+          <td><span class="kr-name"><span>{{ $p->kol->name }}<small>{{ $p->format === 'promote' && $p->sourceKol ? 'Repost konten '.$p->sourceKol->name : (\App\Models\KolPost::FORMATS[$p->format] ?? $p->format) }} · {{ $p->posted_at->translatedFormat('d M Y') }}</small></span></span></td>
           <td>{{ $f($m['views']) }}</td><td>{{ $m['er'] === null ? '–' : str_replace('.', ',', $m['er']).'%' }}</td><td>{{ $m['ctr'] === null ? '–' : str_replace('.', ',', $m['ctr']).'%' }}</td>
           <td class="n">{{ $m['chats'] }}</td><td class="n">{{ $m['bookings'] }}</td><td>{{ $rp($m['value']) }}</td><td>{{ $rp($m['cost']) }}</td>
           <td>@if ($m['lift'] === null)–@else<span class="kr-chip {{ $m['lift'] >= 0 ? 'up' : 'down' }}">{{ $m['lift'] >= 0 ? '+' : '' }}{{ $m['lift'] }}%</span>@endif</td>

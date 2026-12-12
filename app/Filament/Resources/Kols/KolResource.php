@@ -16,6 +16,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -58,9 +59,19 @@ class KolResource extends Resource
         return array_values(array_unique(array_merge(['Bekasi'], $b)));
     }
 
+    private static function needsDeal(Get $get): bool
+    {
+        return in_array($get('status'), ['deal', 'visit', 'posting', 'selesai'], true);
+    }
+
+    private static function rp(?int $v): string
+    {
+        return $v === null ? '–' : 'Rp '.number_format($v, 0, ',', '.');
+    }
+
     private static function needsScreening(Get $get): bool
     {
-        return in_array($get('status'), ['deal', 'posting', 'selesai'], true) && ! in_array($get('platform'), ['media', 'komunitas'], true);
+        return in_array($get('status'), ['deal', 'visit', 'posting', 'selesai'], true) && ! in_array($get('platform'), ['media', 'komunitas'], true);
     }
 
     public static function form(Schema $schema): Schema
@@ -71,9 +82,20 @@ class KolResource extends Resource
             Select::make('platform')->label('Platform')->options(Kol::PLATFORMS)->default('instagram')->required()->live(),
             Select::make('kind')->label('Tipe')->options(Kol::KINDS)->default('ibu')->required(),
             TextInput::make('branch')->label('Cabang')->default('Bekasi')->required()->maxLength(60)->datalist(self::branches()),
+            TextInput::make('area')->label('Area')->placeholder('mis. Bekasi Timur, Cikarang')->maxLength(78),
             Select::make('status')->label('Status')->options(Kol::STATUSES)->default('kandidat')->required()->live(),
             TextInput::make('url')->label('Link profil / website')->url()->maxLength(295),
             TextInput::make('contact')->label('Kontak (WA / email manajer)')->maxLength(115),
+            TextInput::make('found_via')->label('Ditemukan dari')->placeholder('mis. #spabekasi')->maxLength(78),
+            Section::make('Ratecard')->columnSpanFull()->columns(4)
+                ->description('Tanyakan lewat DM (tombol "Draft ajakan"). Wajib diisi sebelum status "Deal".')
+                ->schema([
+                    TextInput::make('rate')->label('Rate (Rp)')->numeric()->minValue(0)->prefix('Rp')->required(fn (Get $get) => self::needsDeal($get)),
+                    TextInput::make('transport')->label('Transport (Rp)')->numeric()->minValue(0)->prefix('Rp'),
+                    TextInput::make('rate_note')->label('Isi paket')->placeholder('mis. visit + 1 reels + 3 story')->maxLength(158)->columnSpan(2),
+                    Toggle::make('content_rights')->label('Video boleh dipakai iklan & upload ulang')->columnSpan(4)
+                        ->helperText('Wajib ditanyakan sebelum deal.'),
+                ]),
             Section::make('Metrik wajib seleksi')->columnSpanFull()->columns(5)
                 ->description('Minta screenshot Insights dari KOL. Wajib lengkap sebelum status "Deal". Batas lolos: engagement ≥ '.Kol::MIN_ER.'%, penonton lokal ≥ '.Kol::MIN_LOCAL.'%, wanita ≥ '.Kol::MIN_FEMALE.'%.')
                 ->schema([
@@ -82,7 +104,7 @@ class KolResource extends Resource
                         ->required(fn (Get $get) => self::needsScreening($get))->helperText('(like+komen+share+simpan) ÷ followers × 100'),
                     TextInput::make('audience_local_pct')->label('Penonton cabang ini (%)')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(fn (Get $get) => self::needsScreening($get)),
                     TextInput::make('audience_female_pct')->label('Penonton wanita (%)')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(fn (Get $get) => self::needsScreening($get)),
-                    TextInput::make('avg_views')->label('Rata-rata views')->numeric()->minValue(0)->helperText('5 posting terakhir'),
+                    TextInput::make('avg_views')->label('Rata-rata views reels')->numeric()->minValue(0)->helperText('5 reels terakhir'),
                 ]),
             Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
             Textarea::make('ai_reason')->label('Alasan dari AI')->rows(2)->columnSpanFull()->visible(fn (?Kol $record) => (bool) $record?->ai_found),
@@ -100,14 +122,32 @@ class KolResource extends Resource
                     ->url(fn (Kol $r) => $r->url ?: null, true),
                 TextColumn::make('kind')->label('Tipe')->formatStateUsing(fn ($state) => Kol::KINDS[$state] ?? $state)->badge()->color('gray')
                     ->description(fn (Kol $r) => $r->ai_found ? 'Ditemukan AI' : null),
-                TextColumn::make('branch')->label('Cabang')->toggleable(),
+                TextColumn::make('branch')->label('Cabang / area')->toggleable()->description(fn (Kol $r) => $r->area),
                 SelectColumn::make('status')->label('Status')->options(Kol::STATUSES)->selectablePlaceholder(false)
                     ->beforeStateUpdated(function (Kol $record, $state) {
-                        if (in_array($state, ['deal', 'posting', 'selesai'], true) && $record->missingScreening()) {
-                            Notification::make()->warning()->title('Lengkapi metrik wajib dulu')->body('Belum diisi: '.implode(', ', $record->missingScreening()).'. Klik Ubah.')->send();
+                        if (in_array($state, ['deal', 'visit', 'posting', 'selesai'], true)) {
+                            $miss = array_merge($record->missingScreening(), $record->rate === null ? ['rate'] : []);
+                            if ($miss) {
+                                Notification::make()->warning()->title('Lengkapi data wajib dulu')->body('Belum diisi: '.implode(', ', $miss).'. Klik Ubah.')->send();
+                            } elseif (! $record->content_rights) {
+                                Notification::make()->warning()->title('Izin pakai video belum ada')->body('Tanyakan dulu apakah video boleh dipakai iklan & diupload ulang, lalu centang di Ubah.')->send();
+                            }
                         }
                     }),
-                TextColumn::make('followers')->label('Followers')->numeric(thousandsSeparator: '.')->placeholder('–')->sortable(),
+                TextColumn::make('followers')->label('Followers')->numeric(thousandsSeparator: '.')->placeholder('–')->sortable()
+                    ->description(fn (Kol $r) => trim(($r->tier() ?? '').($r->avg_views ? ' · ±'.number_format($r->avg_views, 0, ',', '.').' views' : ''), ' ·') ?: null),
+                TextColumn::make('rate')->label('Total rate')->sortable()
+                    ->state(fn (Kol $r) => $r->totalRate() === null ? 'Belum cek rate' : self::rp($r->totalRate()))
+                    ->color(fn (Kol $r) => $r->totalRate() === null ? 'gray' : null)
+                    ->description(fn (Kol $r) => collect([
+                        $r->transport ? 'incl. transport '.self::rp($r->transport) : null,
+                        $r->estCpm() ? '≈ '.self::rp($r->estCpm()).'/1.000 views' : null,
+                        $r->rate_note,
+                        $r->rate_checked_at ? 'cek '.$r->rate_checked_at->translatedFormat('d M') : null,
+                    ])->filter()->implode(' · ') ?: null),
+                TextColumn::make('content_rights')->label('Izin iklan')->badge()
+                    ->state(fn (Kol $r) => $r->content_rights ? 'Boleh' : 'Belum')
+                    ->color(fn (Kol $r) => $r->content_rights ? 'success' : (in_array($r->status, ['deal', 'visit', 'posting', 'selesai'], true) ? 'danger' : 'gray'))->toggleable(),
                 TextColumn::make('engagement_rate')->label('Seleksi')->badge()
                     ->state(fn (Kol $r) => match ($r->passesScreening()) { true => 'Lolos', false => 'Tidak lolos', null => 'Lengkapi data' })
                     ->color(fn (Kol $r) => match ($r->passesScreening()) { true => 'success', false => 'danger', null => 'warning' })
@@ -129,14 +169,17 @@ class KolResource extends Resource
                     ->modalDescription('Isi saat KOL sudah posting. Views, reach, dsb. diisi nanti di menu Posting KOL (H+3 dan H+7).')
                     ->schema([
                         DateTimePicker::make('posted_at')->label('Waktu posting')->default(now())->seconds(false)->required(),
-                        Select::make('format')->label('Format')->options(KolPost::FORMATS)->default('reel')->required(),
+                        Select::make('format')->label('Format')->options(KolPost::FORMATS)
+                            ->default(fn (Kol $record) => in_array($record->platform, ['media', 'komunitas'], true) || in_array($record->kind, ['media', 'info'], true) ? 'promote' : 'reel')->required()->live(),
+                        Select::make('source_kol_id')->label('Konten dari KOL')->options(fn (Kol $record) => Kol::query()->whereKeyNot($record->id)->whereHas('posts')->pluck('name', 'id'))
+                            ->searchable()->visible(fn (Get $get) => $get('format') === 'promote')->helperText('Video review KOL yang di-repost media ini.'),
                         TextInput::make('post_url')->label('Link posting')->url()->maxLength(295),
-                        TextInput::make('cost')->label('Fee dibayar (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0)->required(),
+                        TextInput::make('cost')->label('Fee dibayar (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(fn (Kol $record) => $record->totalRate() ?? 0)->required(),
                         TextInput::make('barter_value')->label('Nilai treatment gratis (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0),
                     ])
                     ->action(function (Kol $record, array $data) {
                         $record->posts()->create($data);
-                        if (in_array($record->status, ['kandidat', 'dihubungi', 'deal'], true)) {
+                        if (in_array($record->status, ['kandidat', 'dihubungi', 'deal', 'visit'], true)) {
                             $record->update(['status' => 'posting']);
                         }
                         Notification::make()->success()->title('Posting dicatat')->body('Jangan lupa isi views H+3 dan H+7 di menu Posting KOL.')->send();

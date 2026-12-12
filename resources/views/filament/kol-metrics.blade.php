@@ -7,7 +7,8 @@
 <li><b>Engagement rate</b> ≥ {{ \App\Models\Kol::MIN_ER }}%: (like + komentar + share + simpan) ÷ followers × 100</li>
 <li><b>% penonton dari kota cabang</b> (mis. Bekasi) ≥ {{ \App\Models\Kol::MIN_LOCAL }}%</li>
 <li><b>% penonton wanita</b> ≥ {{ \App\Models\Kol::MIN_FEMALE }}%</li>
-<li><b>Rata-rata views</b> 5 posting terakhir</li>
+<li><b>Rata-rata views reels</b> 5 reels terakhir</li>
+<li><b>Ratecard</b>: rate, transport, isi paket. <b>Izin</b> video dipakai iklan & upload ulang</li>
 </ul>
 <h4>2. Setelah posting: isi di menu Posting KOL</h4>
 <ul>

@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Kols\Pages;
 
 use App\Filament\Resources\Kols\KolResource;
 use App\Models\Kol;
+use App\Services\KolBudget;
+use App\Services\KolHashtags;
 use App\Services\KolScout;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -51,6 +53,37 @@ class ManageKols extends ManageRecords
                         Notification::make()->danger()->title('Pencarian gagal')->body($e->getMessage())->persistent()->send();
                     }
                 }),
+            Action::make('research')->label('Riset lokal')->icon(Heroicon::OutlinedHashtag)->color('gray')
+                ->modalHeading('Riset KOL & media lokal lewat hashtag daerah')->modalWidth('4xl')
+                ->modalSubmitAction(false)->modalCancelActionLabel('Tutup')
+                ->modalContent(fn () => new HtmlString(view('filament.kol-research', [
+                    'sets' => collect(KolResource::branches())->mapWithKeys(fn ($b) => [$b => KolHashtags::build($b)]),
+                ])->render())),
+            Action::make('budget')->label('Pilih sesuai budget')->icon(Heroicon::OutlinedCalculator)->color('gray')
+                ->modalHeading('Pilih KOL sesuai budget')
+                ->modalDescription('Sistem memilih kandidat yang ratecard-nya sudah dicek, dari biaya per 1.000 views termurah, sampai budget habis. KOL yang tidak lolos seleksi dilewati.')
+                ->modalSubmitActionLabel('Hitung')
+                ->schema([
+                    TextInput::make('budget')->label('Budget (Rp)')->numeric()->minValue(50000)->prefix('Rp')->required()->placeholder('mis. 3000000'),
+                    TextInput::make('branch')->label('Cabang')->default('Bekasi')->required()->datalist(KolResource::branches()),
+                    CheckboxList::make('platforms')->label('Termasuk')->options(['kreator' => 'Kreator / KOL', 'media' => 'Media & akun info (paid promote)'])->default(['kreator'])->required(),
+                ])
+                ->action(function (array $data) {
+                    $pick = KolBudget::pick((int) $data['budget'], $data['branch'], $data['platforms']);
+                    if (! $pick['items']) {
+                        Notification::make()->warning()->title('Belum ada kandidat yang bisa dipilih')
+                            ->body('Isi ratecard (rate + rata-rata views) di kandidat dulu, atau naikkan budget.')->persistent()->send();
+
+                        return;
+                    }
+                    $f = fn ($v) => 'Rp '.number_format($v, 0, ',', '.');
+                    $list = collect($pick['items'])->map(fn ($k) => '• <b>'.e($k->name).'</b> '.e($k->handle ?? '').' – '.$f($k->totalRate()).($k->avg_views ? ' (±'.number_format($k->avg_views, 0, ',', '.').' views)' : ''))->implode('<br>');
+                    Notification::make()->success()->title(count($pick['items']).' KOL terpilih · '.$f($pick['total']))
+                        ->body(new HtmlString($list.'<br><br>Perkiraan total views: ±'.number_format($pick['views'], 0, ',', '.').'. Sisa budget: '.$f($pick['left']).'. Lanjutkan dengan DM, minta izin pakai video, lalu ubah status ke Deal.'))
+                        ->persistent()->send();
+                }),
+            Action::make('csv')->label('Unduh daftar')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+                ->action(fn () => response()->streamDownload(fn () => print(KolBudget::csv()), 'daftar-kol-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv'])),
             Action::make('guide')->label('Metrik wajib')->icon(Heroicon::OutlinedClipboardDocumentCheck)->color('gray')
                 ->modalHeading('Metrik wajib KOL')->modalSubmitAction(false)->modalCancelActionLabel('Tutup')
                 ->modalContent(fn () => new HtmlString(view('filament.kol-metrics')->render())),

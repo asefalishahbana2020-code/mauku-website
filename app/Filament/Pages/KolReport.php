@@ -46,7 +46,7 @@ class KolReport extends Page
         $since = $this->days ? now()->subDays($this->days) : null;
         $branch = $this->branch !== '' ? $this->branch : null;
         $rank = KolStats::ranking($branch, $since);
-        $posts = KolPost::query()->with('kol')
+        $posts = KolPost::query()->with(['kol', 'sourceKol'])
             ->when($since, fn ($q) => $q->where('posted_at', '>=', $since))
             ->when($branch, fn ($q) => $q->whereHas('kol', fn ($k) => $k->where('branch', $branch)))
             ->orderByDesc('posted_at')->limit(30)->get()

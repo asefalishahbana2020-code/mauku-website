@@ -108,7 +108,7 @@ class KolStats
     {
         $kols = Kol::query()->with(['posts' => fn ($q) => $since ? $q->where('posted_at', '>=', $since) : $q])
             ->when($branch, fn ($q) => $q->where('branch', $branch))
-            ->where(fn ($q) => $q->whereIn('status', ['deal', 'posting', 'selesai'])->orWhereHas('posts'))->get();
+            ->where(fn ($q) => $q->whereIn('status', ['deal', 'visit', 'posting', 'selesai'])->orWhereHas('posts'))->get();
 
         return $kols->map(function (Kol $k) {
             $rows = $k->posts->map(fn (KolPost $p) => self::post($p->setRelation('kol', $k)));

@@ -11,11 +11,17 @@ class KolPost extends Model
 
     protected $casts = ['posted_at' => 'datetime'];
 
-    public const FORMATS = ['reel' => 'Reels', 'tiktok' => 'Video TikTok', 'story' => 'Story', 'feed' => 'Foto feed', 'carousel' => 'Karosel', 'live' => 'Live', 'artikel' => 'Artikel berita', 'grup' => 'Posting grup'];
+    public const FORMATS = ['promote' => 'Paid promote (repost konten)', 'reel' => 'Reels', 'tiktok' => 'Video TikTok', 'story' => 'Story', 'feed' => 'Foto feed', 'carousel' => 'Karosel', 'live' => 'Live', 'artikel' => 'Artikel berita', 'grup' => 'Posting grup'];
 
     public function kol(): BelongsTo
     {
         return $this->belongsTo(Kol::class);
+    }
+
+    /** Konten KOL yang di-repost (paid promote media lokal). */
+    public function sourceKol(): BelongsTo
+    {
+        return $this->belongsTo(Kol::class, 'source_kol_id');
     }
 
     public function views(): ?int
