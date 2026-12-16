@@ -11,6 +11,7 @@ use App\Models\Transaction;
 use App\Models\Treatment;
 use App\Models\Visit;
 use App\Support\Erp;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -155,7 +156,9 @@ class Pos
                 $trx->items()->create([
                     'item_type' => $it['type'], 'treatment_id' => $it['treatment_id'], 'name' => $it['name'], 'therapist_id' => $it['therapist_id'],
                     'qty' => $it['qty'], 'price' => $it['price'], 'discount' => $it['discount'], 'total' => Calc::lineTotal($it),
-                    'commission_base' => $calc['commission_base'][$i] ?? 0,
+                    'commission_base' => $base = $calc['commission_base'][$i] ?? 0,
+                    'commission_rate' => $rate = $it['therapist_id'] ? Commission::rateAt($it['therapist_id'], today()->toDateString()) : null,
+                    'commission_amount' => $rate ? (int) round($base * $rate / 100) : 0,
                 ]);
             }
             foreach ($calc['taxes'] as $t) {
@@ -194,7 +197,7 @@ class Pos
         }
     }
 
-    /** Batalkan nota (stok/komisi/saldo diperiksa di tahap berikutnya). */
+    /** Batalkan nota (ditolak bila periode komisi ditutup / komisi sudah dibayar). */
     public static function void(Transaction $t, string $reason): void
     {
         if ($t->status === 'batal') {
@@ -202,6 +205,9 @@ class Pos
         }
         if (trim($reason) === '') {
             throw new RuntimeException('Isi alasan pembatalan.');
+        }
+        if ($p = Commission::closedFor($t->trx_date)) {
+            throw new RuntimeException('Periode komisi '.Carbon::parse($p->period_from)->translatedFormat('d M').' – '.Carbon::parse($p->period_to)->translatedFormat('d M Y').' sudah ditutup. Buka kembali periode di menu Komisi bila perlu.');
         }
         if ($t->items()->whereNotNull('payout_id')->exists()) {
             throw new RuntimeException('Komisi dari nota ini sudah dibayarkan ke terapis. Nota tidak bisa dibatalkan.');
