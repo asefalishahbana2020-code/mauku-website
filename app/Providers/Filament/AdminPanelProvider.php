@@ -67,6 +67,7 @@ class AdminPanelProvider extends PanelProvider
                     ->sort(99),
             ])
             ->navigationGroups([
+                NavigationGroup::make(\App\Support\Erp::GROUP)->collapsible(),
                 NavigationGroup::make('Leads')->collapsible(),
                 NavigationGroup::make('Iklan')->collapsible(),
                 NavigationGroup::make('Website')->collapsible(),
