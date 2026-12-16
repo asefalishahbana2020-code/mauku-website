@@ -72,7 +72,7 @@ class StartHere extends Widget
                 'url' => self::tech('token-ai'), 'btn' => 'Isi API key'],
             ['done' => filled(Setting::get('ga4_id')) || filled(Setting::get('meta_pixel_id')) || filled(Setting::get('tiktok_pixel_id')), 'title' => 'Pasang kode iklan (jika beriklan)',
                 'why' => 'Agar Google/Meta/TikTok tahu iklan mana yang menghasilkan chat.',
-                'url' => self::tech('kode-iklan'), 'btn' => 'Pasang kode', 'optional' => true],
+                'url' => \App\Filament\Pages\AdSettings::getUrl(), 'btn' => 'Pasang kode', 'optional' => true],
         ];
     }
 

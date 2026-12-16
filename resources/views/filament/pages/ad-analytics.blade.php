@@ -343,7 +343,7 @@
   </div>
 
   <div class="mk-card mk-tip">
-    <h3>Event yang dikirim ke platform iklan (otomatis, jika ID diisi di Pengaturan › Kode iklan)</h3>
+    <h3>Event yang dikirim ke platform iklan (otomatis, jika ID diisi di Iklan & Leads › Pengaturan iklan)</h3>
     <ul style="margin:8px 0 0;padding-left:18px">
       <li><b>Konversi utama:</b> klik WhatsApp → Meta <code>Contact</code> (+ server API), Google <code>generate_lead</code> + konversi Google Ads. Pesan WhatsApp membawa <b>kode web</b> (mis. MK-7F3K2) untuk dicocokkan di menu Leads WhatsApp.</li>
       <li><b>Booking</b> (ditandai di menu Leads WhatsApp) → Meta <code>Purchase</code> + nilai rupiah lewat server API, dan Google Ads lewat link upload otomatis harian (konversi offline dari GCLID).</li>

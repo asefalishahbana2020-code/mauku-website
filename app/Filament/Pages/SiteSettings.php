@@ -258,36 +258,6 @@ class SiteSettings extends Page
                                 ->helperText('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini (token yang sama dipakai).'),
                         ]),
                     ]),
-                    Tab::make('Kode iklan')->icon(Heroicon::OutlinedChartPie)->schema([
-                        Section::make('Google')->description('Setiap klik tombol WhatsApp dikirim sebagai event "whatsapp_click" (GA4/GTM) dan konversi Google Ads.')->columns(2)->schema([
-                            TextInput::make('ga4_id')->label('Google Analytics 4 – Measurement ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]+$/'),
-                            TextInput::make('gtm_id')->label('Google Tag Manager – Container ID (opsional)')->placeholder('GTM-XXXXXXX')->regex('/^GTM-[A-Z0-9]+$/'),
-                            TextInput::make('gads_id')->label('Google Ads – Conversion ID')->placeholder('AW-123456789')->regex('/^AW-\d+$/'),
-                            TextInput::make('gads_label')->label('Google Ads – Conversion label (klik WA)')->placeholder('AbCdEfGhIjKlMnOp')->maxLength(60),
-                            TextInput::make('gads_offline_name')->label('Google Ads – nama konversi booking (impor)')->placeholder('Booking Mauku')->maxLength(100)
-                                ->helperText('Harus sama persis dengan nama tindakan konversi "Impor dari klik" di Google Ads. Link upload otomatis ada di menu Leads WhatsApp.'),
-                            TextInput::make('gads_qualified_name')->label('Google Ads – nama konversi chat Qualified (impor)')->placeholder('Chat Qualified Mauku')->maxLength(100)
-                                ->helperText('Opsional. Dikirim lewat link yang sama saat lead ditandai "Qualified" di Leads WhatsApp.'),
-                        ]),
-                        Section::make('Meta (Facebook & Instagram Ads)')->description('Pixel mengirim PageView di setiap kunjungan dan event standar "Contact" saat tombol WhatsApp diklik.')->columns(2)->schema([
-                            TextInput::make('meta_pixel_id')->label('Meta Pixel ID')->placeholder('123456789012345')->regex('/^\d{10,20}$/'),
-                            TextInput::make('meta_test_event_code')->label('Test event code (opsional)')->placeholder('TEST12345')->maxLength(20)
-                                ->helperText('Isi hanya saat menguji di Events Manager, lalu kosongkan lagi.'),
-                            TextInput::make('meta_capi_token')->label('Conversions API – access token (opsional)')->password()->revealable()->columnSpanFull()
-                                ->helperText('Jika diisi, server ikut mengirim ke Meta: kunjungan halaman (PageView), klik WA (Contact), kunjungan berkualitas (QualityVisit), chat Qualified (Lead), dan booking (Purchase + nilai rupiah) dari menu Leads WhatsApp. Lebih akurat, tidak terblokir ad-blocker.'),
-                        ]),
-                        Section::make('TikTok Ads')->description('TikTok Pixel mengirim kunjungan, Contact saat tombol WhatsApp diklik, serta ViewContent dan FindLocation. Chat Qualified dikirim sebagai Lead, booking sebagai Purchase + nilai rupiah.')->columns(2)->schema([
-                            TextInput::make('tiktok_pixel_id')->label('TikTok Pixel ID')->placeholder('C1ABCDEF2GHIJKLMN3OP')->regex('/^[A-Z0-9]{10,30}$/'),
-                            TextInput::make('tiktok_test_event_code')->label('Test event code (opsional)')->placeholder('TEST12345')->maxLength(20)
-                                ->helperText('Isi hanya saat menguji di TikTok Events Manager, lalu kosongkan lagi.'),
-                            TextInput::make('tiktok_events_token')->label('Events API – access token (opsional)')->password()->revealable()->columnSpanFull()
-                                ->helperText('Jika diisi, klik WA dan booking juga dikirim dari server ke TikTok (lebih akurat).'),
-                        ]),
-                        Section::make('Kode tambahan')->collapsed()->schema([
-                            Textarea::make('custom_head')->label('Kode tambahan di <head>')->rows(5)
-                                ->helperText('Untuk tag lain (mis. TikTok Pixel). Hanya tempel kode dari sumber resmi.'),
-                        ]),
-                    ]),
                     Tab::make('Google Search Console')->icon(Heroicon::OutlinedMagnifyingGlass)->schema([
                         Section::make()->schema([
                             TextInput::make('gsc_verification')->label('Kode verifikasi Google (Search Console)')->maxLength(300)
