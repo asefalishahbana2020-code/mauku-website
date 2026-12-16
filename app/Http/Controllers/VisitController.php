@@ -29,6 +29,7 @@ class VisitController extends Controller
         $int = fn ($k, $max) => max(0, min($max, (int) $request->input($k)));
 
         $visit = Visit::query()->where('pv', $pv)->first();
+        $isNew = ! $visit;
         if (! $visit) {
             $refHost = parse_url((string) $request->input('ref'), PHP_URL_HOST) ?: null;
             if ($refHost && $refHost === $request->getHost()) {
@@ -104,6 +105,12 @@ class VisitController extends Controller
         }
 
         $visit->save();
+
+        // Kunjungan halaman (PageView) → Meta Conversions API, event_id sama dengan Pixel agar tidak dobel
+        if ($isNew && MetaConversions::enabled()) {
+            $page = (string) $request->input('page') ?: url('/');
+            app()->terminating(fn () => MetaConversions::send('PageView', 'pv-'.$pv, MetaConversions::userData($visit, $request), [], null, $page));
+        }
 
         if ($sendQv) {
             $page = (string) $request->input('page') ?: url('/');

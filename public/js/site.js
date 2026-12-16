@@ -246,7 +246,7 @@
     var store = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
     var vid = store('mk_vid'), ret = !!vid;
     if (!vid) { vid = 'v' + rnd(); store('mk_vid', vid); }
-    var pv = 'p' + rnd();
+    var pv = window.MAUKU_PV || ('p' + rnd());
     var q = new URLSearchParams(location.search);
     var cookie = function (n) { var m = document.cookie.match('(?:^|; )' + n + '=([^;]*)'); return m ? decodeURIComponent(m[1]) : ''; };
     window.MAUKU_VISIT = { pv: pv, vid: vid };
