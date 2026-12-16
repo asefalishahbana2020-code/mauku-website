@@ -14,6 +14,8 @@ class LeadFunnel extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
+    protected $listeners = ['leads-updated' => '$refresh'];
+
     protected function getViewData(): array
     {
         $rows = Visit::query()->where('created_at', '>=', now()->subDays(29)->startOfDay())

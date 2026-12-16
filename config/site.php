@@ -166,6 +166,10 @@ return [
         'gads_label' => null,
         'gads_offline_name' => null,
         'gads_qualified_name' => null,
+        // Aturan baca chat WA (menu Leads WhatsApp › Tempel chat)
+        'chat_min_msgs' => 3,
+        'chat_qualify_keywords' => "jadwal\njam berapa\nbisa jam\nbesok\nhari ini\nalamat\nlokasi\nhome care\nhomecare\nshare loc\nbooking\nreservasi\nmau pesan",
+        'chat_booking_lines' => "Total : Rp %VALUE%\nTotal bayar Rp %VALUE%\nBooking terkonfirmasi",
         'tiktok_pixel_id' => null,
         'tiktok_events_token' => null,
         'tiktok_test_event_code' => null,
