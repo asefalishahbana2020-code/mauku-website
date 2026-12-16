@@ -11,7 +11,7 @@ class Visit extends Model
     protected $casts = [
         'is_returning' => 'boolean', 'is_mobile' => 'boolean', 'greeting_shown' => 'boolean',
         'greeting_closed' => 'boolean', 'wa_click' => 'boolean', 'meta_qv_sent' => 'boolean',
-        'wa_at' => 'datetime', 'booked_at' => 'datetime', 'meta_booking_sent_at' => 'datetime', 'tiktok_booking_sent_at' => 'datetime', 'booked_value' => 'integer',
+        'wa_at' => 'datetime', 'qualified_at' => 'datetime', 'booked_at' => 'datetime', 'meta_booking_sent_at' => 'datetime', 'tiktok_booking_sent_at' => 'datetime', 'booked_value' => 'integer',
     ];
 
     /** Kode lead di pesan WhatsApp, mis. MK-7F3K2 (tanpa huruf/angka yang mirip: 0 O 1 I L). */
@@ -48,9 +48,57 @@ class Visit extends Model
         return strlen($d) >= 9 ? hash('sha256', $d) : null;
     }
 
+    /** Alasan lead disebut "Qualified" (calon pelanggan serius). */
+    public const QUALIFY_REASONS = [
+        'chat_3' => 'Sudah balas lebih dari 3 chat',
+        'jadwal' => 'Tanya jadwal / jam kosong',
+        'layanan' => 'Tanya detail layanan atau harga',
+        'homecare' => 'Kirim alamat untuk home care',
+        'lokasi' => 'Tanya lokasi / rute ke store',
+    ];
+
+    /** Tandai lead "Qualified"; kirim event Lead ke Meta & TikTok (bila aktif). Mengembalikan status kirim Meta. */
+    public function markQualified(?string $reason = null, ?string $phone = null): ?bool
+    {
+        $this->qualified_at = $this->qualified_at ?? now();
+        if ($reason) {
+            $this->qualified_reason = mb_substr(self::QUALIFY_REASONS[$reason] ?? strip_tags($reason), 0, 120);
+        }
+        if ($hash = self::hashPhone($phone)) {
+            $this->phone_hash = $hash;
+        }
+        $this->save();
+
+        if (\App\Services\TikTokEvents::enabled() && ! $this->tiktok_qualified_sent_at) {
+            $tt = \App\Services\TikTokEvents::send('Lead', 'ql-'.$this->pv, $this, null,
+                ['description' => $this->qualified_reason ?: 'Qualified lead'], url($this->landing ?: '/'));
+            if ($tt) {
+                $this->forceFill(['tiktok_qualified_sent_at' => now()])->save();
+            }
+        }
+
+        if (! \App\Services\MetaConversions::enabled()) {
+            return null;
+        }
+        if ($this->meta_qualified_sent_at) {
+            return true;
+        }
+        $ok = \App\Services\MetaConversions::send('Lead', 'ql-'.$this->pv, \App\Services\MetaConversions::userData($this),
+            ['content_name' => 'Qualified lead WhatsApp', 'content_category' => $this->qualified_reason ?: 'qualified',
+                'lead_event_source' => 'Mauku admin'], null, url($this->landing ?: '/'));
+        if ($ok) {
+            $this->forceFill(['meta_qualified_sent_at' => now()])->save();
+        }
+
+        return $ok;
+    }
+
     /** Tandai lead jadi booking; kirim Purchase ke Meta (bila Conversions API aktif). Mengembalikan status kirim Meta. */
     public function markBooked(?int $value, ?string $note = null, ?string $phone = null): ?bool
     {
+        if (! $this->qualified_at) {
+            $this->markQualified('Langsung booking', $phone);
+        }
         $this->booked_at = $this->booked_at ?? now();
         $this->booked_value = $value ?: null;
         $this->booking_note = $note ? mb_substr(strip_tags($note), 0, 190) : null;

@@ -15,7 +15,12 @@ class ManageLeads extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Pelanggan yang chat lewat tombol WhatsApp. Cocokkan "Kode web" di pesan pelanggan, lalu klik "Jadi booking" setelah dia booking.';
+        return 'Pelanggan yang chat lewat tombol WhatsApp. Cocokkan "Kode web" di pesan pelanggan. Klik "Qualified" saat chat sudah serius, lalu "Jadi booking" setelah dia booking.';
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [\App\Filament\Widgets\LeadFunnel::class];
     }
 
     protected function getHeaderActions(): array
@@ -28,6 +33,8 @@ class ManageLeads extends ManageRecords
                     'url' => GoogleAdsOffline::feedUrl(),
                     'name' => GoogleAdsOffline::conversionName(),
                     'count' => GoogleAdsOffline::rows()->count(),
+                    'qname' => GoogleAdsOffline::qualifiedName(),
+                    'qcount' => GoogleAdsOffline::qualifiedRows()->count(),
                 ])->render())),
             Action::make('csv')->label('Unduh CSV')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
                 ->action(fn () => response()->streamDownload(fn () => print(GoogleAdsOffline::csv()), 'konversi-google-ads-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv'])),

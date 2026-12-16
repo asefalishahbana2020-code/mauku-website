@@ -7,13 +7,13 @@ use App\Models\Visit;
 use App\Services\MetaConversions;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -63,17 +63,47 @@ class LeadResource extends Resource
                 TextColumn::make('city')->label('Perkiraan lokasi')->state(fn (Visit $r) => $r->locationLabel()),
                 TextColumn::make('engaged_sec')->label('Perilaku')->state(fn (Visit $r) => 'Gulir '.$r->scroll.'% · '.self::dur($r->engaged_sec)),
                 TextColumn::make('booked_at')->label('Status')->badge()
-                    ->state(fn (Visit $r) => $r->booked_at ? 'Booking'.($r->booked_value ? ' · Rp '.number_format($r->booked_value, 0, ',', '.') : '') : 'Belum')
-                    ->color(fn (Visit $r) => $r->booked_at ? 'success' : 'gray')
-                    ->description(fn (Visit $r) => $r->booking_note),
+                    ->state(fn (Visit $r) => $r->booked_at ? 'Booking'.($r->booked_value ? ' · Rp '.number_format($r->booked_value, 0, ',', '.') : '') : ($r->qualified_at ? 'Qualified' : 'Belum'))
+                    ->color(fn (Visit $r) => $r->booked_at ? 'success' : ($r->qualified_at ? 'info' : 'gray'))
+                    ->description(fn (Visit $r) => $r->booking_note ?: ($r->booked_at ? null : $r->qualified_reason)),
             ])
             ->filters([
-                TernaryFilter::make('booked')->label('Status')->placeholder('Semua')
-                    ->trueLabel('Jadi booking')->falseLabel('Belum booking')
-                    ->queries(true: fn (Builder $q) => $q->whereNotNull('booked_at'), false: fn (Builder $q) => $q->whereNull('booked_at')),
+                SelectFilter::make('stage')->label('Status')->options(['belum' => 'Belum', 'qualified' => 'Qualified (belum booking)', 'booking' => 'Jadi booking'])
+                    ->query(fn (Builder $q, array $data) => match ($data['value'] ?? null) {
+                        'belum' => $q->whereNull('qualified_at')->whereNull('booked_at'),
+                        'qualified' => $q->whereNotNull('qualified_at')->whereNull('booked_at'),
+                        'booking' => $q->whereNotNull('booked_at'),
+                        default => $q,
+                    }),
                 SelectFilter::make('channel')->label('Sumber')->options(Visit::CHANNELS),
             ])
             ->recordActions([
+                Action::make('qualify')->label('Qualified')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('info')
+                    ->visible(fn (Visit $r) => ! $r->qualified_at && ! $r->booked_at)
+                    ->modalHeading(fn (Visit $r) => 'Tandai calon pelanggan serius'.($r->lead_code ? ' – '.$r->lead_code : ''))
+                    ->modalDescription('Qualified = chat sudah serius, belum tentu booking. Dikirim ke Meta, TikTok, dan Google Ads sebagai "Lead" agar iklan mencari orang yang mirip.')
+                    ->modalSubmitActionLabel('Tandai Qualified')
+                    ->schema([
+                        Select::make('reason')->label('Kenapa serius?')->options(Visit::QUALIFY_REASONS)->default('chat_3')->required()->native(false),
+                        TextInput::make('phone')->label('No. WhatsApp pelanggan (opsional)')->tel()->placeholder('08xx')
+                            ->helperText('Tidak disimpan. Hanya diacak (hash) untuk membantu Meta mencocokkan pelanggan.'),
+                    ])
+                    ->action(function (Visit $record, array $data) {
+                        $meta = $record->markQualified($data['reason'] ?? null, $data['phone'] ?? null);
+                        $lines = [];
+                        if ($meta === true) {
+                            $lines[] = 'Terkirim ke Meta (Lead).';
+                        } elseif ($meta === false) {
+                            $lines[] = 'Gagal kirim ke Meta, cek token Conversions API.';
+                        }
+                        if ($record->tiktok_qualified_sent_at) {
+                            $lines[] = 'Terkirim ke TikTok.';
+                        }
+                        if ($record->gclid) {
+                            $lines[] = 'Masuk ke file konversi Google Ads.';
+                        }
+                        Notification::make()->success()->title('Ditandai Qualified')->body(implode(' ', $lines) ?: null)->send();
+                    }),
                 Action::make('book')->label('Jadi booking')->icon(Heroicon::OutlinedCheckCircle)->color('success')
                     ->visible(fn (Visit $r) => ! $r->booked_at)
                     ->modalHeading(fn (Visit $r) => 'Tandai booking'.($r->lead_code ? ' – '.$r->lead_code : ''))
@@ -106,6 +136,11 @@ class LeadResource extends Resource
                     ->modalHeading('Batalkan status booking?')
                     ->modalDescription('Status kembali menjadi "Belum". Data yang sudah terkirim ke Meta tidak bisa ditarik.')
                     ->action(fn (Visit $record) => $record->forceFill(['booked_at' => null, 'booked_value' => null, 'booking_note' => null])->save()),
+                Action::make('unqualify')->label('Batal')->icon(Heroicon::OutlinedXMark)->color('gray')
+                    ->visible(fn (Visit $r) => $r->qualified_at && ! $r->booked_at)->requiresConfirmation()
+                    ->modalHeading('Batalkan status Qualified?')
+                    ->modalDescription('Status kembali menjadi "Belum". Data yang sudah terkirim ke Meta/TikTok tidak bisa ditarik.')
+                    ->action(fn (Visit $record) => $record->forceFill(['qualified_at' => null, 'qualified_reason' => null])->save()),
             ])
             ->emptyStateHeading('Belum ada chat WhatsApp dari website')
             ->emptyStateDescription('Setiap klik tombol WhatsApp muncul di sini, lengkap dengan kode di pesan pelanggan.');

@@ -165,6 +165,7 @@ return [
         'gads_id' => null,
         'gads_label' => null,
         'gads_offline_name' => null,
+        'gads_qualified_name' => null,
         'tiktok_pixel_id' => null,
         'tiktok_events_token' => null,
         'tiktok_test_event_code' => null,
