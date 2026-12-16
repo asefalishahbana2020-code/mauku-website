@@ -176,6 +176,9 @@ return [
         'erp_tax_rate' => 0,
         'erp_tax_inclusive' => false,
         'erp_commission_cutoff' => 0, // 0 = akhir bulan
+        'erp_cashback_default' => 0, // persen cashback ke saldo untuk pelanggan terdaftar non-member
+        'erp_topup_bonus' => [], // [{min, rate}]
+        'erp_gift_voucher_days' => 365,
         // Aturan baca chat WA (menu Leads WhatsApp › Tempel chat)
         'chat_min_msgs' => 3,
         'chat_qualify_keywords' => "jadwal\njam berapa\nbisa jam\nbesok\nhari ini\nalamat\nlokasi\nhome care\nhomecare\nshare loc\nbooking\nreservasi\nmau pesan",

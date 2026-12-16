@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Support\Erp;
 use BackedEnum;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
@@ -27,7 +28,7 @@ class ErpSettings extends SiteSettings
 
     public function getSubheading(): ?string
     {
-        return 'Jam buka salon, nomor & catatan struk, dan pajak.';
+        return 'Jam buka salon, struk, cashback & bonus top up, dan pajak.';
     }
 
     protected function plain(): ?array
@@ -45,6 +46,18 @@ class ErpSettings extends SiteSettings
                         ->helperText('Contoh: INV → INV-261217-0001'),
                     TextInput::make('erp_receipt_footer')->label('Catatan di bawah struk')->maxLength(150),
                 ]),
+            ]),
+            Section::make('Saldo, cashback & voucher hadiah')->schema([
+                Grid::make(2)->schema([
+                    TextInput::make('erp_cashback_default')->label('Cashback pelanggan terdaftar (bukan member)')->numeric()->minValue(0)->maxValue(100)->suffix('%')
+                        ->helperText('Member memakai cashback tingkat membernya. 0 = tidak ada.'),
+                    TextInput::make('erp_gift_voucher_days')->label('Masa berlaku voucher hadiah')->numeric()->minValue(7)->maxValue(3650)->suffix('hari'),
+                ]),
+                Repeater::make('erp_topup_bonus')->label('Bonus top up saldo')->addActionLabel('Tambah aturan bonus')->columns(2)->defaultItems(0)
+                    ->schema([
+                        TextInput::make('min')->label('Top up minimal')->numeric()->required()->minValue(10000)->prefix('Rp'),
+                        TextInput::make('rate')->label('Bonus')->numeric()->required()->minValue(0)->maxValue(100)->suffix('%'),
+                    ])->helperText('Contoh: top up Rp 500.000 dapat bonus 10%. Dipakai aturan dengan minimal terbesar yang terpenuhi.'),
             ]),
             Section::make('Pajak')->description('Biarkan 0 bila tidak memungut pajak.')->schema([
                 Grid::make(3)->schema([

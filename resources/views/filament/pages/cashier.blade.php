@@ -30,9 +30,22 @@
     <div>{{ $this->form }}</div>
     <div class="ks-side">
         @php($t = $this->totals())
+        @if ($w = $this->wallet())
+            <div class="ks-card" style="font-size:.88rem">
+                <p style="font-weight:600;margin-bottom:6px">{{ $w['name'] }}</p>
+                <div class="ks-row"><span>Saldo</span><b>{{ \App\Support\Erp::rp($w['balance']) }}</b></div>
+                <div class="ks-row m"><span>Member</span><span>{{ $w['member'] ? $w['member']->tier_name.' s/d '.$w['member']->end_date->translatedFormat('d M Y') : '–' }}</span></div>
+                @foreach ($w['packages'] as $pk)
+                    <div class="ks-row m"><span>{{ $pk->name }}</span><span>{{ $pk->items->map(fn ($i) => $i->service_name.' '.$i->remaining().'x')->join(', ') }}</span></div>
+                @endforeach
+            </div>
+        @endif
         <div class="ks-card">
-            <div class="ks-row"><span>Subtotal</span><span>{{ \App\Support\Erp::rp($t['subtotal'] + $t['items_discount']) }}</span></div>
+            @if ($t['error'])<div style="color:#b45309;font-size:.85rem;margin-bottom:8px">{{ $t['error'] }}</div>@endif
+            <div class="ks-row"><span>Subtotal</span><span>{{ \App\Support\Erp::rp($t['sales_subtotal'] + $t['items_discount']) }}</span></div>
+            @if ($t['topup'])<div class="ks-row m"><span>Top up / voucher hadiah</span><span>{{ \App\Support\Erp::rp($t['topup']) }}</span></div>@endif
             @if ($t['items_discount'])<div class="ks-row m"><span>Diskon layanan</span><span>−{{ \App\Support\Erp::rp($t['items_discount']) }}</span></div>@endif
+            @if ($t['promo_discount'])<div class="ks-row m" style="color:#3f6212"><span>Promo: {{ $t['promo_name'] }}</span><span>−{{ \App\Support\Erp::rp($t['promo_discount']) }}</span></div>@endif
             @if ($t['discount'])<div class="ks-row m"><span>Diskon nota</span><span>−{{ \App\Support\Erp::rp($t['discount']) }}</span></div>@endif
             @foreach ($t['taxes'] as $x)
                 <div class="ks-row m"><span>{{ $x['name'] }} {{ $x['rate'] }}%{{ $x['inclusive'] ? ' (termasuk)' : '' }}</span><span>{{ \App\Support\Erp::rp($x['amount']) }}</span></div>
@@ -41,6 +54,7 @@
             <div class="ks-row m"><span>Dibayar</span><span>{{ \App\Support\Erp::rp($t['paid']) }}</span></div>
             @if ($t['short'])<div class="ks-row" style="color:#b45309"><span>Kurang</span><span>{{ \App\Support\Erp::rp($t['short']) }}</span></div>@endif
             @if ($t['change'])<div class="ks-row" style="font-weight:600"><span>Kembalian</span><span>{{ \App\Support\Erp::rp($t['change']) }}</span></div>@endif
+            @if ($t['cashback'])<div class="ks-row m"><span>Cashback ke saldo</span><span>+{{ \App\Support\Erp::rp($t['cashback']) }}</span></div>@endif
             <button type="button" class="ks-pay" wire:click="checkout" wire:loading.attr="disabled">Simpan &amp; lunas</button>
             <button type="button" wire:click="resetCart" style="width:100%;margin-top:6px;font-size:.82rem;opacity:.7">Kosongkan keranjang</button>
         </div>

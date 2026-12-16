@@ -6,10 +6,13 @@ use App\Filament\Resources\Transactions\TransactionResource;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Employee;
+use App\Models\MembershipTier;
+use App\Models\Package;
 use App\Models\Shift;
 use App\Models\Transaction;
 use App\Models\Treatment;
 use App\Services\Erp\Calc;
+use App\Services\Erp\Loyalty;
 use App\Services\Erp\Pos;
 use App\Support\Erp;
 use BackedEnum;
@@ -63,8 +66,8 @@ class Cashier extends Page
 
     private function blank(): array
     {
-        return ['booking_id' => null, 'customer_id' => null, 'customer_name' => null, 'discount' => null, 'notes' => null,
-            'items' => [['treatment_id' => null, 'therapist_id' => null, 'qty' => 1, 'price' => null, 'discount' => null]],
+        return ['booking_id' => null, 'customer_id' => null, 'customer_name' => null, 'discount' => null, 'notes' => null, 'promo_code' => null,
+            'items' => [['type' => 'service', 'treatment_id' => null, 'therapist_id' => null, 'qty' => 1, 'price' => null, 'discount' => null]],
             'payments' => [['method' => 'tunai', 'amount' => null, 'reference' => null]]];
     }
 
@@ -77,7 +80,7 @@ class Cashier extends Page
     {
         return [
             'booking_id' => $b->id, 'customer_id' => $b->customer_id, 'customer_name' => $b->customer_name,
-            'items' => $b->items->map(fn ($i) => ['treatment_id' => $i->treatment_id, 'therapist_id' => $i->therapist_id, 'qty' => 1,
+            'items' => $b->items->map(fn ($i) => ['type' => 'service', 'treatment_id' => $i->treatment_id, 'therapist_id' => $i->therapist_id, 'qty' => 1,
                 'price' => $i->treatment?->price ?? $i->price, 'discount' => null])->all(),
         ];
     }
@@ -104,7 +107,7 @@ class Cashier extends Page
                                 }
                             }
                         }),
-                    Select::make('customer_id')->label('Pelanggan terdaftar')->searchable()->placeholder('Cari nama / nomor')
+                    Select::make('customer_id')->label('Pelanggan terdaftar')->searchable()->placeholder('Cari nama / nomor')->live()
                         ->getSearchResultsUsing(fn (string $search) => Customer::where('name', 'like', "%{$search}%")->orWhere('phone', 'like', '%'.preg_replace('/\D/', '', $search).'%')
                             ->limit(20)->get()->mapWithKeys(fn ($c) => [$c->id => $c->name.($c->phone ? ' · '.$c->phone : '')]))
                         ->getOptionLabelUsing(fn ($value) => ($c = Customer::find($value)) ? $c->name.($c->phone ? ' · '.$c->phone : '') : null),
@@ -112,24 +115,47 @@ class Cashier extends Page
                         ->hidden(fn (Get $get) => filled($get('customer_id'))),
                 ]),
             ]),
-            Section::make('Layanan')->compact()->schema([
-                Repeater::make('items')->hiddenLabel()->minItems(1)->addActionLabel('Tambah layanan')->reorderable(false)->columns(['default' => 2, 'md' => 12])->schema([
-                    Select::make('treatment_id')->label('Layanan')->options($treatments)->required()->searchable()->live()->columnSpan(['default' => 2, 'md' => 3])
-                        ->afterStateUpdated(fn ($state, Set $set) => $set('price', Treatment::find($state)?->price)),
-                    Select::make('therapist_id')->label('Terapis')->options(fn () => Employee::therapists()->pluck('name', 'id'))->placeholder('–')->columnSpan(['default' => 2, 'md' => 3]),
-                    TextInput::make('qty')->label('Jml')->numeric()->minValue(1)->maxValue(100)->default(1)->live(debounce: 500)->columnSpan(['default' => 2, 'md' => 2]),
-                    TextInput::make('price')->label('Harga (Rp)')->numeric()->minValue(0)->live(debounce: 500)->columnSpan(['default' => 1, 'md' => 2]),
-                    TextInput::make('discount')->label('Diskon (Rp)')->numeric()->minValue(0)->live(debounce: 500)->columnSpan(['default' => 1, 'md' => 2]),
+            Section::make('Keranjang')->compact()->schema([
+                Repeater::make('items')->hiddenLabel()->minItems(1)->addActionLabel('Tambah item')->reorderable(false)->columns(['default' => 2, 'md' => 12])->schema([
+                    Select::make('type')->label('Jenis')->options(Pos::TYPES)->default('service')->required()->native(false)->live()->columnSpan(['default' => 2, 'md' => 3]),
+                    // layanan
+                    Select::make('treatment_id')->label('Layanan')->options($treatments)->searchable()->live()->columnSpan(['default' => 2, 'md' => 5])
+                        ->visible(fn (Get $get) => $get('type') === 'service')->required(fn (Get $get) => $get('type') === 'service')
+                        ->afterStateUpdated(function ($state, Set $set) {
+                            $set('price', Treatment::find($state)?->price);
+                            $set('use_package_item_id', null);
+                        }),
+                    Select::make('use_package_item_id')->label('Bayar pakai paket')->placeholder('Tidak')->live()->columnSpan(['default' => 2, 'md' => 4])
+                        ->options(fn (Get $get) => $this->packageOptions($get('../../customer_id'), $get('treatment_id')))
+                        ->visible(fn (Get $get) => $get('type') === 'service' && $this->packageOptions($get('../../customer_id'), $get('treatment_id'))),
+                    Select::make('therapist_id')->label('Terapis')->options(fn () => Employee::therapists()->pluck('name', 'id'))->placeholder('–')->columnSpan(['default' => 2, 'md' => 4])
+                        ->visible(fn (Get $get) => $get('type') === 'service'),
+                    // paket & member
+                    Select::make('package_id')->label('Paket')->columnSpan(['default' => 2, 'md' => 9])->live()
+                        ->options(fn () => Package::where('active', true)->orderBy('name')->get()->mapWithKeys(fn ($p) => [$p->id => $p->name.' · '.Erp::rp($p->price)]))
+                        ->visible(fn (Get $get) => $get('type') === 'package')->required(fn (Get $get) => $get('type') === 'package'),
+                    Select::make('tier_id')->label('Tingkat member')->columnSpan(['default' => 2, 'md' => 9])->live()
+                        ->options(fn () => MembershipTier::where('active', true)->orderBy('sort')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name.' · '.Erp::rp($t->price).' · cashback '.$t->cashback_rate.'%']))
+                        ->visible(fn (Get $get) => $get('type') === 'membership')->required(fn (Get $get) => $get('type') === 'membership'),
+                    TextInput::make('qty')->label('Jml')->numeric()->minValue(1)->maxValue(100)->default(1)->live(debounce: 500)->columnSpan(['default' => 2, 'md' => 2])
+                        ->visible(fn (Get $get) => in_array($get('type'), ['service', 'gift'], true)),
+                    TextInput::make('price')->label(fn (Get $get) => in_array($get('type'), ['topup', 'gift'], true) ? 'Nominal (Rp)' : 'Harga (Rp)')->numeric()->minValue(0)->live(debounce: 500)
+                        ->columnSpan(['default' => 1, 'md' => 3])
+                        ->visible(fn (Get $get) => in_array($get('type'), ['service', 'topup', 'gift'], true) && ! $get('use_package_item_id'))
+                        ->required(fn (Get $get) => in_array($get('type'), ['topup', 'gift'], true)),
+                    TextInput::make('discount')->label('Diskon (Rp)')->numeric()->minValue(0)->live(debounce: 500)->columnSpan(['default' => 1, 'md' => 3])
+                        ->visible(fn (Get $get) => $get('type') === 'service' && ! $get('use_package_item_id')),
                 ]),
-                Grid::make(2)->schema([
-                    TextInput::make('discount')->label('Diskon nota')->numeric()->minValue(0)->prefix('Rp')->live(debounce: 500)
-                        ->helperText('Promo & voucher otomatis menyusul di menu Promo.'),
+                Grid::make(3)->schema([
+                    TextInput::make('promo_code')->label('Kode voucher')->placeholder('opsional')->maxLength(30)->live(debounce: 700)
+                        ->helperText('Promo otomatis langsung terpasang; dipilih potongan terbesar.'),
+                    TextInput::make('discount')->label('Diskon nota')->numeric()->minValue(0)->prefix('Rp')->live(debounce: 500),
                     Textarea::make('notes')->label('Catatan')->rows(1)->maxLength(500),
                 ]),
             ]),
             Section::make('Pembayaran')->compact()->schema([
                 Repeater::make('payments')->hiddenLabel()->minItems(1)->maxItems(3)->addActionLabel('Bayar campuran (tambah metode)')->reorderable(false)->columns(3)->schema([
-                    Select::make('method')->label('Metode')->options(collect(Transaction::METHODS)->except('saldo'))->required()->native(false)->default('tunai'),
+                    Select::make('method')->label('Metode')->options(Transaction::METHODS)->required()->native(false)->default('tunai')->live(),
                     TextInput::make('amount')->label('Jumlah diterima')->numeric()->minValue(0)->prefix('Rp')->live(debounce: 500)->placeholder('kosong = uang pas'),
                     TextInput::make('reference')->label('No. referensi')->maxLength(100)->placeholder('opsional'),
                 ]),
@@ -137,18 +163,59 @@ class Cashier extends Page
         ]);
     }
 
+    private function customer(): ?Customer
+    {
+        $id = $this->data['customer_id'] ?? null;
+        if (! $id && ($b = Booking::find($this->data['booking_id'] ?? null))) {
+            $id = $b->customer_id;
+        }
+
+        return $id ? Customer::find($id) : null;
+    }
+
+    /** Sesi paket pelanggan untuk layanan ini. */
+    public function packageOptions($customerId, $treatmentId): array
+    {
+        if (! $customerId || ! $treatmentId) {
+            return [];
+        }
+
+        return Loyalty::packages((int) $customerId)->flatMap(fn ($p) => $p->items->where('treatment_id', (int) $treatmentId)->filter(fn ($i) => $i->remaining() > 0)
+            ->mapWithKeys(fn ($i) => [$i->id => $p->name.' · sisa '.$i->remaining().' · s/d '.$p->expires_on->translatedFormat('d M')]))->all();
+    }
+
+    /** Saldo, member, paket pelanggan terpilih. */
+    public function wallet(): ?array
+    {
+        $c = $this->customer();
+
+        return $c ? ['name' => $c->name, 'balance' => Loyalty::balance($c->id), 'member' => Loyalty::membership($c->id), 'packages' => Loyalty::packages($c->id)] : null;
+    }
+
     /** Ringkasan untuk panel kanan (dihitung ulang tiap isian berubah). */
     public function totals(): array
     {
+        $error = null;
+        $rows = array_values(array_filter($this->data['items'] ?? [], fn ($r) => ($r['type'] ?? 'service') !== 'service' || filled($r['treatment_id'] ?? null)));
         try {
-            $items = Pos::lines(array_filter($this->data['items'] ?? [], fn ($r) => filled($r['treatment_id'] ?? null)));
-        } catch (RuntimeException) {
-            $items = [];
+            $q = Pos::quote(['items' => $rows] + $this->data, $this->customer());
+        } catch (RuntimeException $e) {
+            $error = $e->getMessage();
+            try {
+                $q = Pos::quote(['items' => $rows, 'promo_code' => null] + $this->data, $this->customer());
+            } catch (RuntimeException) {
+                $q = Pos::quote(['items' => [], 'promo_code' => null] + $this->data, null);
+            }
         }
-        $calc = Calc::calculate($items, (int) ($this->data['discount'] ?? 0), Pos::taxes());
+        $calc = $q['calc'];
         $paid = $this->payments($calc['total'])->sum('amount');
+        $saldo = $this->payments($calc['total'])->where('method', 'saldo')->sum('amount');
 
-        return $calc + ['items_discount' => array_sum(array_column($items, 'discount')), 'paid' => $paid, 'change' => max(0, $paid - $calc['total']), 'short' => max(0, $calc['total'] - $paid)];
+        return $calc + [
+            'items_discount' => array_sum(array_column($q['items'], 'discount')), 'paid' => $paid, 'change' => max(0, $paid - $calc['total']),
+            'short' => max(0, $calc['total'] - $paid), 'promo_name' => $q['promoModel']?->label(), 'error' => $error,
+            'cashback' => $this->customer() ? Calc::cashbackAmount($calc, $saldo, $q['cashbackRate']) : 0,
+        ];
     }
 
     /** Satu metode tanpa jumlah = uang pas. */

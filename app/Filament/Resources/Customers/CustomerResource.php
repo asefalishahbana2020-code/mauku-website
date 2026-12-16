@@ -2,24 +2,30 @@
 
 namespace App\Filament\Resources\Customers;
 
+use App\Filament\Erp\CsvImport;
 use App\Filament\Resources\Customers\Pages\ManageCustomers;
 use App\Models\Customer;
+use App\Services\Erp\Loyalty;
 use App\Support\Erp;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
 
 class CustomerResource extends Resource
 {
@@ -67,6 +73,10 @@ class CustomerResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Nama')->weight('bold')->searchable()->description(fn (Customer $r) => $r->notes ? str($r->notes)->limit(40) : null),
                 TextColumn::make('phone')->label('WhatsApp')->searchable()->placeholder('–')->copyable(),
+                TextColumn::make('balance')->label('Saldo & member')
+                    ->state(fn (Customer $r) => Loyalty::balance($r->id))
+                    ->formatStateUsing(fn ($state) => $state ? Erp::rp($state) : '–')
+                    ->description(fn (Customer $r) => Loyalty::membership($r->id)?->tier_name),
                 TextColumn::make('area')->label('Area')->placeholder('–')->toggleable(),
                 TextColumn::make('source')->label('Tahu dari')->formatStateUsing(fn ($state) => Erp::SOURCES[$state] ?? $state)->placeholder('–')->toggleable(),
                 TextColumn::make('birth_date')->label('Ulang tahun')->date('d M')->placeholder('–')->toggleable(isToggledHiddenByDefault: true),
@@ -78,11 +88,39 @@ class CustomerResource extends Resource
             ->recordActions([
                 Action::make('wa')->label('WA')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
                     ->visible(fn (Customer $r) => (bool) $r->phone)->url(fn (Customer $r) => Erp::wa($r->phone), true),
+                Action::make('wallet')->label('Dompet')->icon(Heroicon::OutlinedWallet)->color('gray')
+                    ->modalHeading(fn (Customer $r) => 'Dompet '.$r->name)->modalWidth('2xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup')
+                    ->schema(fn (Customer $record) => [Text::make(new HtmlString(self::walletHtml($record)))]),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
             ->emptyStateHeading('Belum ada pelanggan')
             ->emptyStateDescription('Pelanggan juga otomatis tercatat saat booking atau transaksi di kasir.');
+    }
+
+    /** Saldo, member, paket, dan riwayat saldo (read-only). */
+    public static function walletHtml(Customer $c): string
+    {
+        $L = Loyalty::class;
+        $m = $L::membership($c->id);
+        $h = '<p><b>Saldo: '.Erp::rp($L::balance($c->id)).'</b> · Member: '.($m ? e($m->tier_name).' s/d '.$m->end_date->translatedFormat('d M Y') : '–').'</p>';
+        foreach ($L::packages($c->id) as $p) {
+            $h .= '<p style="margin-top:6px">Paket <b>'.e($p->name).'</b> (s/d '.$p->expires_on->translatedFormat('d M Y').'): '
+                .e($p->items->map(fn ($i) => $i->service_name.' sisa '.$i->remaining().'/'.$i->qty_total)->join(', ')).'</p>';
+        }
+        $types = ['topup' => 'Top up', 'bonus' => 'Bonus top up', 'pakai' => 'Dipakai bayar', 'cashback' => 'Cashback', 'voucher' => 'Tukar voucher hadiah', 'batal' => 'Pembatalan', 'koreksi' => 'Koreksi'];
+        $rows = DB::table('balance_ledger as l')->leftJoin('transactions as t', 't.id', '=', 'l.transaction_id')
+            ->where('l.customer_id', $c->id)->orderByDesc('l.id')->limit(50)->get(['l.*', 't.number']);
+        if ($rows->isNotEmpty()) {
+            $h .= '<table style="width:100%;font-size:.85rem;margin-top:10px">';
+            foreach ($rows as $r) {
+                $h .= '<tr style="border-top:1px solid rgba(127,127,127,.2)"><td>'.Carbon::parse($r->created_at)->translatedFormat('d M Y').'</td><td>'.e($types[$r->type] ?? $r->type).($r->number ? ' · '.e($r->number) : '').'</td>'
+                    .'<td style="text-align:right;color:'.($r->amount < 0 ? '#b91c1c' : '#3f6212').'">'.($r->amount > 0 ? '+' : '').number_format($r->amount, 0, ',', '.').'</td></tr>';
+            }
+            $h .= '</table>';
+        }
+
+        return $h;
     }
 
     public static function importRow(array $r): bool
@@ -97,7 +135,7 @@ class CustomerResource extends Resource
         $g = strtoupper(substr($r['jenis_kelamin'] ?? '', 0, 1));
         Customer::create([
             'name' => $r['nama'], 'phone' => $phone, 'gender' => in_array($g, ['P', 'L'], true) ? $g : null,
-            'birth_date' => \App\Filament\Erp\CsvImport::date($r['tanggal_lahir'] ?? null),
+            'birth_date' => CsvImport::date($r['tanggal_lahir'] ?? null),
             'address' => ($r['alamat'] ?? '') ?: null, 'notes' => ($r['catatan'] ?? '') ?: null,
         ]);
 

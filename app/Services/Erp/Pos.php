@@ -4,7 +4,14 @@ namespace App\Services\Erp;
 
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\CustomerMembership;
+use App\Models\CustomerPackage;
+use App\Models\CustomerPackageItem;
 use App\Models\Employee;
+use App\Models\GiftVoucher;
+use App\Models\MembershipTier;
+use App\Models\Package;
+use App\Models\Promo;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\Transaction;
@@ -73,41 +80,116 @@ class Pos
         return (Setting::get('erp_invoice_prefix') ?: 'INV').'-'.today()->format('ymd').'-'.str_pad((string) $n, 4, '0', STR_PAD_LEFT);
     }
 
-    /** Item keranjang → baris siap hitung. */
-    public static function lines(array $rows, bool $canOverridePrice = true): array
+    public const TYPES = ['service' => 'Layanan', 'package' => 'Beli paket', 'membership' => 'Beli / perpanjang member', 'topup' => 'Top up saldo', 'gift' => 'Voucher hadiah'];
+
+    /**
+     * Item keranjang → baris siap hitung.
+     * Baris: type, treatment_id, use_package_item_id, package_id, tier_id, therapist_id, qty, price, discount.
+     */
+    public static function lines(array $rows, ?Customer $customer = null, bool $canOverridePrice = true): array
     {
         $out = [];
+        $pkgUse = [];
         foreach (array_values($rows) as $i => $r) {
-            $t = Treatment::find($r['treatment_id'] ?? null) ?? throw new RuntimeException('Pilih layanan di baris '.($i + 1).'.');
-            $qty = max(1, min(100, (int) ($r['qty'] ?? 1)));
-            $price = $t->price;
-            if (isset($r['price']) && $r['price'] !== '' && (int) $r['price'] !== (int) $t->price) {
-                if (! $canOverridePrice) {
-                    throw new RuntimeException('Hanya owner/admin yang boleh mengubah harga.');
-                }
-                $price = max(0, (int) $r['price']);
+            $type = $r['type'] ?? 'service';
+            $row = 'baris '.($i + 1);
+            if (in_array($type, ['package', 'membership', 'topup'], true) && ! $customer) {
+                throw new RuntimeException(self::TYPES[$type].' harus untuk pelanggan terdaftar. Pilih pelanggan dulu.');
             }
             $ther = ! empty($r['therapist_id']) ? Employee::find($r['therapist_id']) : null;
-            $out[] = [
-                'type' => 'service', 'treatment_id' => $t->id, 'category_id' => $t->category_id, 'name' => $t->name,
-                'therapist_id' => $ther?->id, 'qty' => $qty, 'price' => $price,
-                'discount' => min($price * $qty, max(0, (int) ($r['discount'] ?? 0))),
-            ];
+            $qty = max(1, min(100, (int) ($r['qty'] ?? 1)));
+            if ($type === 'service') {
+                $t = Treatment::find($r['treatment_id'] ?? null) ?? throw new RuntimeException('Pilih layanan di '.$row.'.');
+                $base = ['type' => 'service', 'treatment_id' => $t->id, 'category_id' => $t->category_id, 'therapist_id' => $ther?->id, 'qty' => $qty];
+                if (! empty($r['use_package_item_id'])) {
+                    $cpi = CustomerPackageItem::with('customerPackage')->find($r['use_package_item_id']);
+                    $cp = $cpi?->customerPackage;
+                    if (! $cpi || ! $customer || $cp->customer_id !== $customer->id || $cp->status !== 'aktif') {
+                        throw new RuntimeException('Paket untuk '.$t->name.' tidak ditemukan.');
+                    }
+                    if ($cp->expires_on->lt(today())) {
+                        throw new RuntimeException('Paket untuk '.$t->name.' sudah kedaluwarsa ('.$cp->expires_on->translatedFormat('d M Y').').');
+                    }
+                    if ($cpi->treatment_id !== $t->id) {
+                        throw new RuntimeException('Paket tidak berlaku untuk '.$t->name.'.');
+                    }
+                    $pkgUse[$cpi->id] = ($pkgUse[$cpi->id] ?? 0) + $qty;
+                    if ($cpi->remaining() < $pkgUse[$cpi->id]) {
+                        throw new RuntimeException('Sisa sesi paket '.$t->name.' tidak cukup.');
+                    }
+                    $out[] = $base + ['name' => $t->name.' (pakai paket)', 'price' => 0, 'discount' => 0, 'package_item_id' => $cpi->id, 'unit_value' => $cpi->unit_value];
+
+                    continue;
+                }
+                $price = $t->price;
+                if (isset($r['price']) && $r['price'] !== '' && $r['price'] !== null && (int) $r['price'] !== (int) $t->price) {
+                    if (! $canOverridePrice) {
+                        throw new RuntimeException('Hanya owner/admin yang boleh mengubah harga.');
+                    }
+                    $price = max(0, (int) $r['price']);
+                }
+                $out[] = $base + ['name' => $t->name, 'price' => $price, 'discount' => min($price * $qty, max(0, (int) ($r['discount'] ?? 0)))];
+            } elseif ($type === 'package') {
+                $pkg = Package::with('items.treatment')->where('active', true)->find($r['package_id'] ?? null) ?? throw new RuntimeException('Pilih paket di '.$row.'.');
+                if ($pkg->items->isEmpty()) {
+                    throw new RuntimeException('Paket '.$pkg->name.' belum berisi layanan.');
+                }
+                $out[] = ['type' => 'package', 'pkg' => $pkg, 'ref_id' => $pkg->id, 'name' => 'Paket: '.$pkg->name, 'therapist_id' => null, 'qty' => 1, 'price' => $pkg->price, 'discount' => 0];
+            } elseif ($type === 'membership') {
+                $tier = MembershipTier::where('active', true)->find($r['tier_id'] ?? null) ?? throw new RuntimeException('Pilih tingkat member di '.$row.'.');
+                $out[] = ['type' => 'membership', 'tier' => $tier, 'ref_id' => $tier->id, 'name' => 'Member '.$tier->name.' ('.$tier->validity_days.' hari)', 'therapist_id' => null, 'qty' => 1, 'price' => $tier->price, 'discount' => 0];
+            } elseif ($type === 'topup') {
+                $amount = (int) ($r['price'] ?? 0);
+                if ($amount < 10000) {
+                    throw new RuntimeException('Nominal top up minimal Rp 10.000.');
+                }
+                $bonus = Loyalty::bonusFor($amount);
+                $out[] = ['type' => 'topup', 'bonus' => $bonus, 'name' => $bonus['amount'] ? 'Top up saldo (+ bonus '.Erp::rp($bonus['amount']).')' : 'Top up saldo', 'therapist_id' => null, 'qty' => 1, 'price' => $amount, 'discount' => 0];
+            } elseif ($type === 'gift') {
+                $amount = (int) ($r['price'] ?? 0);
+                if ($amount < 10000) {
+                    throw new RuntimeException('Nilai voucher hadiah minimal Rp 10.000.');
+                }
+                $out[] = ['type' => 'gift', 'name' => 'Voucher hadiah '.Erp::rp($amount), 'therapist_id' => null, 'qty' => min($qty, 50), 'price' => $amount, 'discount' => 0];
+            } else {
+                throw new RuntimeException('Jenis item '.$row.' tidak dikenal.');
+            }
+        }
+        if (collect($out)->where('type', 'membership')->count() > 1) {
+            throw new RuntimeException('Hanya boleh satu pembelian member per nota.');
         }
 
         return $out;
     }
 
     /**
-     * Simpan nota. $data: customer_id | customer_name, booking_id, items[], discount, payments[{method, amount, reference}], notes.
+     * Hitung nota lengkap (dipakai layar kasir & saat simpan): promo terbaik, pajak, cashback.
+     *
+     * @return array{items: array, calc: array, promo: ?array, promoModel: ?Promo, tier: ?MembershipTier, cashbackRate: float}
+     */
+    public static function quote(array $data, ?Customer $customer, bool $canOverridePrice = true): array
+    {
+        $items = self::lines($data['items'] ?? [], $customer, $canOverridePrice);
+        $newTier = collect($items)->firstWhere('type', 'membership')['tier'] ?? null; // member yang dibeli di nota ini langsung berlaku
+        $tier = $newTier ?? ($customer ? Loyalty::membership($customer->id)?->tier : null);
+        $info = Loyalty::info($tier?->id);
+        [$promos, $models] = Loyalty::promoCandidates($data['promo_code'] ?? null, $customer?->id, $items, $info);
+        $promo = Calc::bestPromo($promos, $items, $info);
+        $calc = Calc::calculate($items, (int) ($data['discount'] ?? 0), self::taxes(), $promo);
+        $rate = $customer ? ($tier ? (float) $tier->cashback_rate : (float) Setting::get('erp_cashback_default', 0)) : 0;
+
+        return ['items' => $items, 'calc' => $calc, 'promo' => $promo, 'promoModel' => $promo ? ($models[$promo['promo']['id']] ?? null) : null, 'tier' => $tier, 'cashbackRate' => $rate];
+    }
+
+    /**
+     * Simpan nota. $data: customer_id | customer_name, booking_id, items[], discount, promo_code, payments[{method, amount, reference}], notes.
      *
      * @throws RuntimeException
      */
     public static function checkout(array $data, bool $canOverridePrice = true): Transaction
     {
         $shift = Shift::current() ?? throw new RuntimeException('Kasir belum dibuka. Klik "Buka kasir" dulu.');
-        $items = self::lines($data['items'] ?? [], $canOverridePrice);
-        if (! $items) {
+        if (empty($data['items'])) {
             throw new RuntimeException('Keranjang masih kosong.');
         }
         $customer = ! empty($data['customer_id']) ? Customer::find($data['customer_id']) : null;
@@ -116,8 +198,8 @@ class Pos
             throw new RuntimeException('Booking ini sudah dibayar.');
         }
         $customer ??= $booking?->customer;
-
-        $calc = Calc::calculate($items, (int) ($data['discount'] ?? 0), self::taxes());
+        $q = self::quote($data, $customer, $canOverridePrice);
+        ['items' => $items, 'calc' => $calc, 'promoModel' => $promoModel] = $q;
 
         $pays = collect($data['payments'] ?? [])->map(function ($p) {
             if (! isset(Transaction::METHODS[$p['method'] ?? ''])) {
@@ -126,9 +208,6 @@ class Pos
 
             return ['method' => $p['method'], 'amount' => max(0, (int) ($p['amount'] ?? 0)), 'reference' => $p['reference'] ?? null];
         })->filter(fn ($p) => $p['amount'] > 0)->values();
-        if ($pays->firstWhere('method', 'saldo')) {
-            throw new RuntimeException('Bayar pakai saldo belum tersedia.');
-        }
         $paid = $pays->sum('amount');
         $nonCash = $pays->where('method', '!=', 'tunai')->sum('amount');
         $cash = $paid - $nonCash;
@@ -142,24 +221,82 @@ class Pos
         if ($change > $cash) {
             throw new RuntimeException('Kembalian melebihi uang tunai.');
         }
+        $saldoPaid = $pays->where('method', 'saldo')->sum('amount');
+        if ($saldoPaid) {
+            if (! $customer) {
+                throw new RuntimeException('Bayar pakai saldo harus memilih pelanggan.');
+            }
+            if ($saldoPaid > ($bal = Loyalty::balance($customer->id))) {
+                throw new RuntimeException('Saldo tidak cukup (sisa saldo '.Erp::rp($bal).').');
+            }
+            if ($saldoPaid > $calc['sales_total']) {
+                throw new RuntimeException('Saldo tidak bisa dipakai untuk membayar top up / voucher hadiah.');
+            }
+        }
+        $cashback = $customer ? Calc::cashbackAmount($calc, $saldoPaid, $q['cashbackRate']) : 0;
 
-        $trx = DB::transaction(function () use ($data, $shift, $items, $customer, $booking, $calc, $pays, $paid, $change) {
+        $trx = DB::transaction(function () use ($data, $shift, $items, $customer, $booking, $calc, $pays, $paid, $change, $promoModel, $saldoPaid, $cashback, $q) {
             $trx = Transaction::create([
                 'number' => self::nextNumber(), 'trx_date' => today(), 'customer_id' => $customer?->id,
                 'customer_name' => $customer?->name ?: (trim((string) ($data['customer_name'] ?? '')) ?: ($booking?->customer_name ?: 'Umum')),
                 'booking_id' => $booking?->id, 'shift_id' => $shift->id, 'cashier_id' => auth()->id(),
                 'subtotal' => $calc['subtotal'], 'discount' => $calc['discount'], 'tax_total' => $calc['tax_added'], 'topup_total' => $calc['topup'],
-                'total' => $calc['total'], 'paid' => $paid, 'change_amount' => $change, 'status' => 'lunas',
-                'notes' => $data['notes'] ?? null, 'promo_discount' => $calc['promo_discount'],
+                'total' => $calc['total'], 'paid' => $paid, 'change_amount' => $change, 'status' => 'lunas', 'notes' => $data['notes'] ?? null,
+                'promo_id' => $calc['promo_discount'] ? $promoModel?->id : null, 'promo_name' => $calc['promo_discount'] ? $promoModel?->label() : null,
+                'promo_discount' => $calc['promo_discount'], 'cashback' => $cashback,
             ]);
+            $today = today()->toDateString();
             foreach ($items as $i => $it) {
+                $base = 0;
+                $rate = null;
+                if ($it['type'] === 'service' && $it['therapist_id']) {
+                    $base = ! empty($it['package_item_id']) ? $it['unit_value'] * $it['qty'] : ($calc['commission_base'][$i] ?? 0);
+                    $rate = Commission::rateAt($it['therapist_id'], $today);
+                }
                 $trx->items()->create([
-                    'item_type' => $it['type'], 'treatment_id' => $it['treatment_id'], 'name' => $it['name'], 'therapist_id' => $it['therapist_id'],
+                    'item_type' => $it['type'], 'treatment_id' => $it['treatment_id'] ?? null, 'ref_id' => $it['ref_id'] ?? null,
+                    'package_item_id' => $it['package_item_id'] ?? null, 'name' => $it['name'], 'therapist_id' => $it['therapist_id'],
                     'qty' => $it['qty'], 'price' => $it['price'], 'discount' => $it['discount'], 'total' => Calc::lineTotal($it),
-                    'commission_base' => $base = $calc['commission_base'][$i] ?? 0,
-                    'commission_rate' => $rate = $it['therapist_id'] ? Commission::rateAt($it['therapist_id'], today()->toDateString()) : null,
-                    'commission_amount' => $rate ? (int) round($base * $rate / 100) : 0,
+                    'commission_base' => $base, 'commission_rate' => $rate, 'commission_amount' => $rate ? (int) round($base * $rate / 100) : 0,
                 ]);
+                if (! empty($it['package_item_id'])) {
+                    CustomerPackageItem::whereKey($it['package_item_id'])->increment('qty_used', $it['qty']);
+                }
+                if ($it['type'] === 'package') {
+                    // nilai per sesi = harga paket dibagi proporsional terhadap harga normal layanan
+                    $pkg = $it['pkg'];
+                    $cp = CustomerPackage::create(['customer_id' => $customer->id, 'package_id' => $pkg->id, 'name' => $pkg->name, 'price' => $pkg->price,
+                        'expires_on' => today()->addDays($pkg->validity_days), 'transaction_id' => $trx->id, 'status' => 'aktif']);
+                    $normal = $pkg->items->sum(fn ($p) => ($p->treatment?->price ?? 0) * $p->qty);
+                    $sessions = $pkg->items->sum('qty');
+                    foreach ($pkg->items as $p) {
+                        $cp->items()->create(['treatment_id' => $p->treatment_id, 'service_name' => $p->treatment?->name ?? '-', 'qty_total' => $p->qty,
+                            'unit_value' => $normal ? (int) round($pkg->price * ($p->treatment?->price ?? 0) / $normal) : (int) round($pkg->price / max(1, $sessions))]);
+                    }
+                }
+                if ($it['type'] === 'membership') {
+                    CustomerMembership::where('customer_id', $customer->id)->where('status', 'aktif')->update(['status' => 'diganti', 'replaced_by' => $trx->id]);
+                    CustomerMembership::create(['customer_id' => $customer->id, 'tier_id' => $it['tier']->id, 'tier_name' => $it['tier']->name,
+                        'start_date' => today(), 'end_date' => today()->addDays($it['tier']->validity_days), 'transaction_id' => $trx->id, 'status' => 'aktif']);
+                }
+                if ($it['type'] === 'topup') {
+                    Loyalty::ledger($customer->id, 'topup', $it['price'], $trx->id);
+                    if ($it['bonus']['amount']) {
+                        Loyalty::ledger($customer->id, 'bonus', $it['bonus']['amount'], $trx->id, 'bonus '.$it['bonus']['rate'].'%');
+                    }
+                }
+                if ($it['type'] === 'gift') {
+                    for ($k = 0; $k < $it['qty']; $k++) {
+                        GiftVoucher::create(['code' => Loyalty::newVoucherCode(), 'amount' => $it['price'], 'sold_transaction_id' => $trx->id,
+                            'buyer_customer_id' => $customer?->id, 'expires_on' => today()->addDays((int) Setting::get('erp_gift_voucher_days', 365) ?: 365), 'status' => 'aktif']);
+                    }
+                }
+            }
+            if ($saldoPaid) {
+                Loyalty::ledger($customer->id, 'pakai', -$saldoPaid, $trx->id);
+            }
+            if ($cashback) {
+                Loyalty::ledger($customer->id, 'cashback', $cashback, $trx->id, 'cashback '.$q['cashbackRate'].'%');
             }
             foreach ($calc['taxes'] as $t) {
                 $trx->taxes()->create($t);
@@ -197,7 +334,7 @@ class Pos
         }
     }
 
-    /** Batalkan nota (ditolak bila periode komisi ditutup / komisi sudah dibayar). */
+    /** Batalkan nota: semua efeknya dibalik (sesi paket, paket/member/voucher yang dibeli, saldo, booking). */
     public static function void(Transaction $t, string $reason): void
     {
         if ($t->status === 'batal') {
@@ -212,8 +349,33 @@ class Pos
         if ($t->items()->whereNotNull('payout_id')->exists()) {
             throw new RuntimeException('Komisi dari nota ini sudah dibayarkan ke terapis. Nota tidak bisa dibatalkan.');
         }
-        DB::transaction(function () use ($t, $reason) {
+        $soldPkgs = CustomerPackage::with('items')->where('transaction_id', $t->id)->where('status', 'aktif')->get();
+        foreach ($soldPkgs as $p) {
+            if ($used = $p->items->sum('qty_used')) {
+                throw new RuntimeException('Paket "'.$p->name.'" dari nota ini sudah dipakai '.$used.' sesi. Batalkan dulu nota pemakaiannya.');
+            }
+        }
+        if ($g = GiftVoucher::where('sold_transaction_id', $t->id)->where('status', 'ditukar')->first()) {
+            throw new RuntimeException('Voucher hadiah '.$g->code.' dari nota ini sudah ditukar pelanggan. Nota tidak bisa dibatalkan.');
+        }
+        $entries = DB::table('balance_ledger')->where('transaction_id', $t->id)->where('type', '<>', 'batal')->get();
+        $net = (int) $entries->sum('amount');
+        if ($t->customer_id && $net > 0 && Loyalty::balance($t->customer_id) - $net < 0) {
+            throw new RuntimeException('Saldo dari nota ini (top up / cashback) sudah terpakai pelanggan, sehingga nota tidak bisa dibatalkan.');
+        }
+        DB::transaction(function () use ($t, $reason, $soldPkgs, $entries) {
             $t->update(['status' => 'batal', 'void_reason' => mb_substr($reason, 0, 300), 'voided_by' => auth()->id(), 'voided_at' => now()]);
+            foreach ($t->items()->whereNotNull('package_item_id')->get() as $i) {
+                $cpi = CustomerPackageItem::find($i->package_item_id);
+                $cpi?->update(['qty_used' => max(0, $cpi->qty_used - $i->qty)]);
+            }
+            CustomerPackage::whereIn('id', $soldPkgs->pluck('id'))->update(['status' => 'batal']);
+            CustomerMembership::where('transaction_id', $t->id)->where('status', 'aktif')->update(['status' => 'batal']);
+            CustomerMembership::where('replaced_by', $t->id)->where('status', 'diganti')->update(['status' => 'aktif', 'replaced_by' => null]);
+            GiftVoucher::where('sold_transaction_id', $t->id)->where('status', 'aktif')->update(['status' => 'batal']);
+            foreach ($entries as $e) {
+                Loyalty::ledger($e->customer_id, 'batal', -$e->amount, $t->id, 'pembatalan '.$t->number);
+            }
             if ($t->booking_id) {
                 Booking::whereKey($t->booking_id)->update(['status' => 'datang', 'transaction_id' => null]);
             }
@@ -233,6 +395,9 @@ class Pos
             $out[] = $ln(' '.$i->qty.' x '.$n($i->price), $n($i->price * $i->qty));
             if ($i->discount) {
                 $out[] = $ln('  diskon', '-'.$n($i->discount));
+            }
+            if ($i->package_item_id && ($cpi = CustomerPackageItem::find($i->package_item_id))) {
+                $out[] = '  sisa paket: '.$cpi->remaining().' sesi';
             }
         }
         $out[] = str_repeat('-', $w);
@@ -259,6 +424,18 @@ class Pos
         }
         if ($t->cashback) {
             $out[] = $ln('Cashback ke saldo', '+'.$n($t->cashback));
+        }
+        if ($t->customer_id && ($t->topup_total || $t->cashback || $t->payments->contains('method', 'saldo'))) {
+            $out[] = $ln('Sisa saldo', $n(Loyalty::balance($t->customer_id)));
+        }
+        $gifts = GiftVoucher::where('sold_transaction_id', $t->id)->get();
+        if ($gifts->isNotEmpty()) {
+            $out[] = str_repeat('-', $w);
+            $out[] = 'Kode voucher hadiah:';
+            foreach ($gifts as $g) {
+                $out[] = ' '.$g->code.'  '.$n($g->amount);
+                $out[] = '  berlaku s/d '.$g->expires_on->translatedFormat('d M Y');
+            }
         }
         if ($f = Setting::get('erp_receipt_footer')) {
             $out[] = str_repeat('-', $w);
