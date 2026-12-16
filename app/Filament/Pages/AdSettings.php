@@ -23,15 +23,15 @@ class AdSettings extends SiteSettings
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
-    protected static ?string $navigationLabel = 'Pengaturan iklan';
+    protected static ?string $navigationLabel = 'Setup Iklan';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Iklan & Leads';
+    protected static string|\UnitEnum|null $navigationGroup = 'Iklan';
 
-    protected static ?string $title = 'Pengaturan iklan';
+    protected static ?string $title = 'Setup Iklan';
 
     protected static ?int $navigationSort = 5;
 
-    protected static ?string $slug = 'pengaturan-iklan';
+    protected static ?string $slug = 'setup-iklan';
 
     public function getSubheading(): ?string
     {

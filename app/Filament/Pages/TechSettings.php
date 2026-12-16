@@ -10,23 +10,23 @@ class TechSettings extends SiteSettings
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
-    protected static ?string $navigationLabel = 'Token AI & Search Console';
+    protected static ?string $navigationLabel = 'Token AI';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
 
-    protected static ?string $title = 'Pengaturan';
+    protected static ?string $title = 'Token AI';
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $slug = 'pengaturan';
+    protected static ?string $slug = 'token-ai';
 
     public function getSubheading(): ?string
     {
-        return 'Diisi sekali saja. Token dan kode di sini tidak tampil di website. Jangan kirim token ke chat siapa pun.';
+        return 'Kunci AI untuk menulis konten, laporan mingguan, dan cari KOL. Diisi sekali saja, tidak tampil di website. Jangan kirim token ke chat siapa pun.';
     }
 
-    protected function tabs(): array
+    protected function plain(): ?array
     {
-        return static::techTabs();
+        return static::tokenAiSchema();
     }
 }

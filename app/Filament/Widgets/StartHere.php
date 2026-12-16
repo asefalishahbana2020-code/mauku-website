@@ -41,10 +41,6 @@ class StartHere extends Widget
         return SiteSettings::getUrl(['tab' => $tab.'::data::tab']);
     }
 
-    private static function tech(string $tab): string
-    {
-        return TechSettings::getUrl(['tab' => $tab.'::data::tab']);
-    }
 
     public static function steps(): array
     {
@@ -66,10 +62,10 @@ class StartHere extends Widget
                 'url' => \App\Filament\Pages\GoogleReviews::getUrl(), 'btn' => 'Isi link'],
             ['done' => filled(Setting::get('gsc_verification')), 'title' => 'Hubungkan Google Search Console',
                 'why' => 'Agar website cepat muncul di pencarian Google. Langkahnya ada di menu Halaman & SEO.',
-                'url' => self::tech('google-search-console'), 'btn' => 'Isi kode'],
+                'url' => \App\Filament\Pages\GscSettings::getUrl(), 'btn' => 'Isi kode'],
             ['done' => filled(Setting::get('ai_api_key')) || filled(Setting::get('ai_gemini_key')), 'title' => 'Aktifkan asisten AI',
                 'why' => 'Untuk laporan mingguan, cari KOL dan menulis halaman SEO otomatis.',
-                'url' => self::tech('token-ai'), 'btn' => 'Isi API key'],
+                'url' => TechSettings::getUrl(), 'btn' => 'Isi API key'],
             ['done' => filled(Setting::get('ga4_id')) || filled(Setting::get('meta_pixel_id')) || filled(Setting::get('tiktok_pixel_id')), 'title' => 'Pasang kode iklan (jika beriklan)',
                 'why' => 'Agar Google/Meta/TikTok tahu iklan mana yang menghasilkan chat.',
                 'url' => \App\Filament\Pages\AdSettings::getUrl(), 'btn' => 'Pasang kode', 'optional' => true],

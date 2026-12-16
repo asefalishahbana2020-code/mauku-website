@@ -76,8 +76,14 @@ class SiteSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Tabs::make('Pengaturan')->persistTabInQueryString()->tabs($this->tabs()),
+                ...($this->plain() ?? [Tabs::make('Pengaturan')->persistTabInQueryString()->tabs($this->tabs())]),
             ]);
+    }
+
+    /** Halaman satu bagian (tanpa tab) mengembalikan komponennya di sini. */
+    protected function plain(): ?array
+    {
+        return null;
     }
 
     /** Tab isi website (teks, foto, kontak, tampilan). */
@@ -243,11 +249,10 @@ class SiteSettings extends Page
     }
 
     /** Tab pengaturan teknis: token AI, kode iklan, Search Console. */
-    public static function techTabs(): array
+    public static function tokenAiSchema(): array
     {
         return [
-                    Tab::make('Token AI')->icon(Heroicon::OutlinedSparkles)->schema([
-                        Section::make('Analis iklan AI (laporan mingguan)')->description('Setiap Senin pagi AI membaca statistik website seminggu terakhir lalu menulis laporan dan saran iklan di menu Laporan AI. Yang dikirim ke AI hanya angka statistik, tanpa IP atau data pribadi.')->columns(2)->schema([
+                        Section::make('Kunci AI')->description('Dipakai untuk laporan iklan mingguan, tulis postingan & halaman SEO, dan cari KOL. Yang dikirim ke AI hanya angka statistik dan data layanan, tanpa IP atau data pribadi pelanggan.')->columns(2)->schema([
                             Select::make('ai_provider')->label('Penyedia AI')->options(\App\Services\AiAnalyst::PROVIDERS)->placeholder('Pilih'),
                             TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-2.5-flash')->maxLength(60)
                                 ->helperText('Kosongkan untuk memakai model standar.'),
@@ -257,15 +262,26 @@ class SiteSettings extends Page
                             TextInput::make('ai_gemini_key')->label('Token Gemini untuk "Cari KOL AI" (opsional)')->password()->revealable()->columnSpanFull()
                                 ->helperText('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini (token yang sama dipakai).'),
                         ]),
-                    ]),
-                    Tab::make('Google Search Console')->icon(Heroicon::OutlinedMagnifyingGlass)->schema([
+                    ];
+    }
+
+    public static function gscSchema(): array
+    {
+        return [
                         Section::make()->schema([
                             TextInput::make('gsc_verification')->label('Kode verifikasi Google (Search Console)')->maxLength(300)
                                 ->placeholder('<meta name="google-site-verification" content="..." />')
                                 ->helperText('Tempel tag HTML dari Google Search Console (boleh seluruh tag atau kodenya saja). Lihat menu Website → Halaman & SEO untuk langkahnya.')
                                 ->dehydrateStateUsing(fn ($state) => filled($state) ? (preg_match('/content=["\']([^"\']+)["\']/', $state, $m) ? $m[1] : preg_replace('/[^A-Za-z0-9_\-]/', '', $state)) : null),
                         ]),
-                    ]),
+                    ];
+    }
+
+    public static function techTabs(): array
+    {
+        return [
+                    Tab::make('Token AI')->icon(Heroicon::OutlinedSparkles)->schema(self::tokenAiSchema()),
+                    Tab::make('Google Search Console')->icon(Heroicon::OutlinedMagnifyingGlass)->schema(self::gscSchema()),
         ];
     }
 

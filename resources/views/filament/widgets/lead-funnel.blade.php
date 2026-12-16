@@ -36,6 +36,6 @@
             </tbody>
         </table>
     @endif
-    <p class="lf-note">Qualified = chat sudah serius (lebih dari {{ \App\Support\ChatReader::rules()['min'] }} chat atau ada kata kunci, lihat Pengaturan iklan › Aturan chat WA). Booking otomatis dihitung Qualified juga. Kunjungan tidak termasuk bot.</p>
+    <p class="lf-note">Qualified = chat sudah serius (lebih dari {{ \App\Support\ChatReader::rules()['min'] }} chat atau ada kata kunci, lihat Setup Iklan › Aturan chat WA). Booking otomatis dihitung Qualified juga. Kunjungan tidak termasuk bot.</p>
 </div>
 </x-filament-widgets::widget>

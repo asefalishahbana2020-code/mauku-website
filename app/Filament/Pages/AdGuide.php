@@ -14,7 +14,7 @@ class AdGuide extends Page
 
     protected static ?string $navigationLabel = 'Panduan iklan';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Iklan & Leads';
+    protected static string|\UnitEnum|null $navigationGroup = 'Iklan';
 
     protected static ?string $title = 'Panduan pasang iklan';
 

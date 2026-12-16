@@ -29,7 +29,7 @@ class LeadResource extends Resource
 
     protected static ?string $navigationLabel = 'Leads WhatsApp';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Iklan & Leads';
+    protected static string|\UnitEnum|null $navigationGroup = 'Leads';
 
     protected static ?string $slug = 'leads';
 

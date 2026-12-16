@@ -60,7 +60,7 @@ class ManageLeads extends ManageRecords
                             ->body($info.'Belum lebih dari '.ChatReader::rules()['min'].' chat dan tidak ada kata kunci. Lihat "Aturan chat".')->persistent()->send();
                     }
                 }),
-            Action::make('settings')->label('Pengaturan iklan')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')
+            Action::make('settings')->label('Setup Iklan')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')
                 ->url(fn () => \App\Filament\Pages\AdSettings::getUrl()),
         ];
     }
