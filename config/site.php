@@ -169,6 +169,12 @@ return [
         // ERP: jam buka salon (jadwal standar terapis bila belum diatur)
         'erp_open' => '09:00',
         'erp_close' => '21:00',
+        // ERP: nota & pajak (pajak default nonaktif)
+        'erp_invoice_prefix' => 'INV',
+        'erp_receipt_footer' => 'Terima kasih sudah me time di Mauku 🌿',
+        'erp_tax_name' => 'PB1',
+        'erp_tax_rate' => 0,
+        'erp_tax_inclusive' => false,
         // Aturan baca chat WA (menu Leads WhatsApp › Tempel chat)
         'chat_min_msgs' => 3,
         'chat_qualify_keywords' => "jadwal\njam berapa\nbisa jam\nbesok\nhari ini\nalamat\nlokasi\nhome care\nhomecare\nshare loc\nbooking\nreservasi\nmau pesan",

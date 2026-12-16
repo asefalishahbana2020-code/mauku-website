@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Bookings;
 
+use App\Filament\Pages\Cashier;
 use App\Filament\Resources\Bookings\Pages\ManageBookings;
 use App\Models\Booking;
 use App\Models\Customer;
@@ -16,15 +17,14 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -143,7 +143,9 @@ class BookingResource extends Resource
                 TextColumn::make('services')->label('Layanan & terapis')->state(fn (Booking $r) => $r->items->map(fn ($i) => $i->start_at->format('H:i').' '.$i->service_name.($i->therapist ? ' · '.$i->therapist->name : ''))->all())
                     ->listWithLineBreaks(),
                 TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => Booking::STATUSES[$state] ?? $state)
-                    ->color(fn ($state) => match ($state) { 'dipesan' => 'info', 'datang' => 'warning', 'selesai' => 'success', default => 'gray' }),
+                    ->color(fn ($state) => match ($state) {
+                        'dipesan' => 'info', 'datang' => 'warning', 'selesai' => 'success', default => 'gray'
+                    }),
             ])
             ->filters([
                 Filter::make('when')->label('Tanggal')->schema([
@@ -157,6 +159,9 @@ class BookingResource extends Resource
                 SelectFilter::make('status')->label('Status')->options(Booking::STATUSES),
             ])
             ->recordActions([
+                Action::make('pay')->label('Bayar')->icon(Heroicon::OutlinedCalculator)
+                    ->visible(fn (Booking $r) => ! $r->transaction_id && in_array($r->status, Booking::ACTIVE, true) && $r->date->isToday())
+                    ->url(fn (Booking $r) => Cashier::getUrl(['booking' => $r->id])),
                 Action::make('wa')->label('Kirim konfirmasi')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
                     ->visible(fn (Booking $r) => $r->customer_phone && in_array($r->status, Booking::ACTIVE, true))
                     ->url(fn (Booking $r) => Erp::wa($r->customer_phone, BookingService::confirmText($r)), true),
