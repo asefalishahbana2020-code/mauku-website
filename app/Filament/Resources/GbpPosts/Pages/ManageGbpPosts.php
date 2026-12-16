@@ -38,6 +38,8 @@ class ManageGbpPosts extends ManageRecords
                 ->modalSubmitActionLabel('Tulis sekarang')
                 ->schema([
                     Select::make('type')->label('Jenis postingan')->options(GbpPost::TYPES)->default('layanan')->required(),
+                    Select::make('persona')->label('Untuk persona (opsional)')->options(fn () => array_combine(\App\Support\MarketTarget::personaNames(), \App\Support\MarketTarget::personaNames()) ?: [])
+                        ->helperText('Diatur di menu Target Pasar.'),
                     Select::make('service')->label('Layanan yang diangkat (opsional)')
                         ->options(fn () => Service::visible()->pluck('name', 'name')->all())->searchable(),
                     TextInput::make('area')->label('Area sasaran (opsional)')->placeholder('mis. Harapan Indah, Bekasi Timur')->maxLength(80)
@@ -46,7 +48,7 @@ class ManageGbpPosts extends ManageRecords
                 ])
                 ->action(function (array $data) {
                     try {
-                        GbpWriter::write($data['type'], (string) ($data['service'] ?? ''), (string) ($data['area'] ?? ''), (string) ($data['topic'] ?? ''));
+                        GbpWriter::write($data['type'], (string) ($data['service'] ?? ''), (string) ($data['area'] ?? ''), (string) ($data['topic'] ?? ''), (string) ($data['persona'] ?? ''));
                         Notification::make()->success()->title('Postingan siap')
                             ->body('Klik teksnya untuk menyalin, lalu ikuti "Cara posting".')->send();
                     } catch (Throwable $e) {

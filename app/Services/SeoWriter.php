@@ -27,7 +27,7 @@ class SeoWriter
             ? 'Semua terapis wanita (boleh disebut sebagai keunggulan).'
             : 'JANGAN menyebut jenis kelamin terapis (belum dipastikan).';
 
-        return "Target pelanggan: {$t}\nGaya bahasa: menyapa wanita (Bunda/Kak/Anda), hangat, sopan, aman, privat; contoh dan situasi selalu dari sudut pandang wanita. {$staff}";
+        return "Target pelanggan: {$t}\n".\App\Support\MarketTarget::prompt()."\nGaya bahasa: menyapa wanita (Bunda/Kak/Anda), hangat, sopan, aman, privat; contoh dan situasi selalu dari sudut pandang wanita. {$staff}";
     }
 
     public static function facts(): string

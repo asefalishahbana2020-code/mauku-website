@@ -13,7 +13,7 @@ class GbpWriter
     /** Kata yang tidak boleh muncul: harga, diskon, nomor telepon (ditolak Google), klaim berlebihan. */
     private const BANNED = '/(\bRp\.?\s?\d|\d+\s?(rb|ribu|k)\b|harga|diskon|promo|potongan|murah|gratis\s+treatment|terbaik|nomor\s*1|no\.?\s*1\b|#1|\+?62\s?8\d|08\d{6,}|https?:\/\/|www\.)/iu';
 
-    public static function write(string $type, string $service = '', string $area = '', string $topic = ''): GbpPost
+    public static function write(string $type, string $service = '', string $area = '', string $topic = '', string $persona = ''): GbpPost
     {
         $city = (string) Setting::get('city', 'Bekasi');
         $area = trim($area) ?: $city;
@@ -26,6 +26,7 @@ class GbpWriter
             .($service !== '' ? "Layanan yang diangkat: {$service}\n" : '')
             ."Area sasaran: {$area}\n"
             .($topic !== '' ? "Arahan admin: {$topic}\n" : '')
+            .(($pp = \App\Support\MarketTarget::persona($persona)) ? 'Tulis khusus untuk persona '.$pp['name'].' ('.($pp['age'] ?? '').'): '.($pp['profile'] ?? '').' Kebutuhan: '.($pp['needs'] ?? '').' Kekhawatiran: '.($pp['worries'] ?? '')."; jawab kekhawatiran itu secara halus.\n" : '')
             .($recent !== '' ? "\nPostingan sebelumnya (jangan mengulang sudut pandang yang sama):\n{$recent}\n" : '')
             ."\nATURAN WAJIB:\n"
             ."- 60–150 kata, maksimal 900 karakter. Kalimat pendek, hangat, tenang, kesan premium. Boleh 1–2 emoji yang lembut, tanpa hashtag.\n"
@@ -45,7 +46,7 @@ class GbpWriter
 
         return GbpPost::create([
             'type' => array_key_exists($type, GbpPost::TYPES) ? $type : 'update',
-            'topic' => Str::limit(trim(($service !== '' ? $service.' · ' : '').($topic !== '' ? $topic.' · ' : '').$area, ' ·'), 195, ''),
+            'topic' => Str::limit(trim(($persona !== '' ? 'Untuk '.$persona.' · ' : '').($service !== '' ? $service.' · ' : '').($topic !== '' ? $topic.' · ' : '').$area, ' ·'), 195, ''),
             'body' => $body,
             'photo_idea' => Str::limit(strip_tags((string) ($d['photo_idea'] ?? '')), 295, '') ?: null,
             'ai_generated' => true,
