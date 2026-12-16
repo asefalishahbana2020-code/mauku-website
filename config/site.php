@@ -166,6 +166,9 @@ return [
         'gads_label' => null,
         'gads_offline_name' => null,
         'gads_qualified_name' => null,
+        // ERP: jam buka salon (jadwal standar terapis bila belum diatur)
+        'erp_open' => '09:00',
+        'erp_close' => '21:00',
         // Aturan baca chat WA (menu Leads WhatsApp › Tempel chat)
         'chat_min_msgs' => 3,
         'chat_qualify_keywords' => "jadwal\njam berapa\nbisa jam\nbesok\nhari ini\nalamat\nlokasi\nhome care\nhomecare\nshare loc\nbooking\nreservasi\nmau pesan",

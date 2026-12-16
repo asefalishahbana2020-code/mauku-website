@@ -69,11 +69,11 @@ class LeadResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('stage')->label('Status')->options(['belum' => 'Belum', 'qualified' => 'Qualified (belum booking)', 'booking' => 'Jadi booking'])
-                    ->query(fn (Builder $q, array $data) => match ($data['value'] ?? null) {
-                        'belum' => $q->whereNull('qualified_at')->whereNull('booked_at'),
-                        'qualified' => $q->whereNotNull('qualified_at')->whereNull('booked_at'),
-                        'booking' => $q->whereNotNull('booked_at'),
-                        default => $q,
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        'belum' => $query->whereNull('qualified_at')->whereNull('booked_at'),
+                        'qualified' => $query->whereNotNull('qualified_at')->whereNull('booked_at'),
+                        'booking' => $query->whereNotNull('booked_at'),
+                        default => $query,
                     }),
                 SelectFilter::make('channel')->label('Sumber')->options(Visit::CHANNELS),
             ])

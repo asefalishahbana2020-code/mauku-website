@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Filament\Resources\Bookings;
+
+use App\Filament\Resources\Bookings\Pages\ManageBookings;
+use App\Models\Booking;
+use App\Models\Customer;
+use App\Models\Employee;
+use App\Models\Treatment;
+use App\Services\Erp\BookingService;
+use App\Support\Erp;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use RuntimeException;
+
+class BookingResource extends Resource
+{
+    protected static ?string $model = Booking::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
+
+    protected static ?string $modelLabel = 'booking';
+
+    protected static ?string $pluralModelLabel = 'Booking';
+
+    protected static ?string $navigationLabel = 'Booking';
+
+    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+
+    protected static ?string $slug = 'erp/booking';
+
+    protected static ?int $navigationSort = 2;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $n = Booking::whereDate('date', today())->whereIn('status', Booking::ACTIVE)->count();
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Booking aktif hari ini';
+    }
+
+    /** Form booking (dipakai tombol Tambah & Ubah). */
+    public static function formSchema(): array
+    {
+        $treatments = fn () => Treatment::where('active', true)->orderBy('name')->get()
+            ->mapWithKeys(fn ($t) => [$t->id => $t->name.' · '.$t->duration_min.' mnt']);
+
+        return [
+            Grid::make(2)->schema([
+                DatePicker::make('date')->label('Tanggal')->required()->native(false)->displayFormat('D, d M Y')->default(today())->minDate(today()->subDays(7)),
+                Radio::make('location')->label('Tempat')->options(['store' => 'Di salon', 'home' => 'Home care'])->default('store')->inline()->live(),
+                Select::make('customer_id')->label('Pelanggan terdaftar')->searchable()->live()
+                    ->getSearchResultsUsing(fn (string $search) => Customer::where('name', 'like', "%{$search}%")->orWhere('phone', 'like', '%'.preg_replace('/\D/', '', $search).'%')
+                        ->limit(20)->get()->mapWithKeys(fn ($c) => [$c->id => $c->name.($c->phone ? ' · '.$c->phone : '')]))
+                    ->getOptionLabelUsing(fn ($value) => ($c = Customer::find($value)) ? $c->name.($c->phone ? ' · '.$c->phone : '') : null)
+                    ->afterStateUpdated(function ($state, Set $set) {
+                        if ($c = Customer::find($state)) {
+                            $set('address', $c->address);
+                        }
+                    })
+                    ->helperText('Cari nama / nomor. Kosongkan untuk pelanggan baru.'),
+                Grid::make(2)->hidden(fn (Get $get) => filled($get('customer_id')))->schema([
+                    TextInput::make('customer_name')->label('Nama pelanggan baru')->maxLength(120)->requiredWithout('customer_id'),
+                    TextInput::make('customer_phone')->label('No. WhatsApp')->tel()->maxLength(20)->placeholder('08xx'),
+                ]),
+                TextInput::make('address')->label('Alamat home care')->maxLength(255)->columnSpanFull()
+                    ->visible(fn (Get $get) => $get('location') === 'home')->helperText('Gratis transport area Bekasi. Khusus wanita & anak.'),
+            ]),
+            Repeater::make('items')->label('Layanan')->minItems(1)->defaultItems(1)->addActionLabel('Tambah layanan')->reorderable(false)
+                ->columns(4)->schema([
+                    Select::make('treatment_id')->label('Layanan')->options($treatments)->required()->searchable()->live()->columnSpan(2)
+                        ->afterStateUpdated(fn ($state, Set $set) => $set('duration', Treatment::find($state)?->duration_min)),
+                    Select::make('therapist_id')->label('Terapis')->options(fn () => Employee::therapists()->pluck('name', 'id'))->placeholder('Siapa saja'),
+                    TextInput::make('time')->label('Jam mulai')->type('time')->required()->step(900),
+                    TextInput::make('duration')->label('Durasi (menit)')->numeric()->minValue(5)->maxValue(600)->placeholder('ikut layanan'),
+                ]),
+            TextInput::make('lead_code')->label('Kode web dari chat (opsional)')->placeholder('MK-7F3K2')->maxLength(8)
+                ->helperText('Dari pesan pertama pelanggan "Kode web: MK-…". Menghubungkan booking dengan iklan asalnya.'),
+            Textarea::make('notes')->label('Catatan')->rows(2)->maxLength(500),
+            Toggle::make('force')->label('Terapis setuju di luar jam kerja (lembur)')->dehydrated(),
+        ];
+    }
+
+    /** Data form dari booking yang ada. */
+    public static function formData(Booking $b): array
+    {
+        return [
+            'date' => $b->date->toDateString(), 'location' => $b->location, 'address' => $b->address,
+            'customer_id' => $b->customer_id, 'customer_name' => $b->customer_name, 'customer_phone' => $b->customer_phone,
+            'lead_code' => $b->lead_code, 'notes' => $b->notes, 'force' => false,
+            'items' => $b->items->map(fn ($i) => [
+                'treatment_id' => $i->treatment_id, 'therapist_id' => $i->therapist_id,
+                'time' => $i->start_at->format('H:i'), 'duration' => $i->start_at->diffInMinutes($i->end_at),
+            ])->all(),
+        ];
+    }
+
+    /** Jalankan simpan; tampilkan pesan dan hentikan modal bila ditolak. */
+    public static function persist(?Booking $b, array $data, Action $action): void
+    {
+        try {
+            BookingService::save($b, $data, (bool) ($data['force'] ?? false));
+            Notification::make()->success()->title('Booking disimpan')->send();
+        } catch (RuntimeException $e) {
+            Notification::make()->danger()->title('Belum bisa disimpan')->body($e->getMessage())->persistent()->send();
+            $action->halt();
+        }
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['items.therapist']))
+            ->defaultSort('date')
+            ->columns([
+                TextColumn::make('date')->label('Tanggal')->date('D, d M')->sortable()->description(fn (Booking $r) => $r->timeLabel()),
+                TextColumn::make('customer_name')->label('Pelanggan')->weight('bold')->searchable(['customer_name', 'customer_phone'])
+                    ->description(fn (Booking $r) => $r->location === 'home' ? 'Home care · '.str($r->address)->limit(30) : 'Di salon'),
+                TextColumn::make('services')->label('Layanan & terapis')->state(fn (Booking $r) => $r->items->map(fn ($i) => $i->start_at->format('H:i').' '.$i->service_name.($i->therapist ? ' · '.$i->therapist->name : ''))->all())
+                    ->listWithLineBreaks(),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => Booking::STATUSES[$state] ?? $state)
+                    ->color(fn ($state) => match ($state) { 'dipesan' => 'info', 'datang' => 'warning', 'selesai' => 'success', default => 'gray' }),
+            ])
+            ->filters([
+                Filter::make('when')->label('Tanggal')->schema([
+                    Select::make('range')->label('Tampilkan')->options(['today' => 'Hari ini', 'upcoming' => 'Hari ini & ke depan', 'past' => 'Sudah lewat', 'all' => 'Semua'])->default('upcoming')->native(false),
+                ])->query(fn (Builder $query, array $data) => match ($data['range'] ?? 'upcoming') {
+                    'today' => $query->whereDate('date', today()),
+                    'upcoming' => $query->whereDate('date', '>=', today()),
+                    'past' => $query->whereDate('date', '<', today()),
+                    default => $query,
+                }),
+                SelectFilter::make('status')->label('Status')->options(Booking::STATUSES),
+            ])
+            ->recordActions([
+                Action::make('wa')->label('Kirim konfirmasi')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
+                    ->visible(fn (Booking $r) => $r->customer_phone && in_array($r->status, Booking::ACTIVE, true))
+                    ->url(fn (Booking $r) => Erp::wa($r->customer_phone, BookingService::confirmText($r)), true),
+                Action::make('edit')->label('Ubah')->icon(Heroicon::OutlinedPencilSquare)
+                    ->visible(fn (Booking $r) => in_array($r->status, Booking::ACTIVE, true) && ! $r->transaction_id)
+                    ->modalHeading('Ubah booking')->modalWidth('4xl')->schema(self::formSchema())
+                    ->fillForm(fn (Booking $r) => self::formData($r))
+                    ->action(fn (Booking $record, array $data, Action $action) => self::persist($record, $data, $action)),
+                ActionGroup::make([
+                    self::statusAction('datang', 'Pelanggan datang', Heroicon::OutlinedCheck),
+                    self::statusAction('tidak_datang', 'Tidak datang', Heroicon::OutlinedUserMinus),
+                    self::statusAction('batal', 'Batalkan', Heroicon::OutlinedXMark),
+                    self::statusAction('dipesan', 'Aktifkan lagi', Heroicon::OutlinedArrowUturnLeft),
+                ])->label('Status')->button()->color('gray'),
+            ])
+            ->emptyStateHeading('Belum ada booking')
+            ->emptyStateDescription('Klik "Tambah booking". Jadwal per terapis ada di menu Jadwal terapis.');
+    }
+
+    private static function statusAction(string $status, string $label, $icon): Action
+    {
+        return Action::make('st_'.$status)->label($label)->icon($icon)
+            ->visible(fn (Booking $r) => ! $r->transaction_id && $r->status !== $status && ($status === 'dipesan' ? ! in_array($r->status, Booking::ACTIVE, true) : in_array($r->status, Booking::ACTIVE, true)))
+            ->requiresConfirmation(in_array($status, ['batal', 'tidak_datang'], true))
+            ->action(function (Booking $record) use ($status) {
+                try {
+                    BookingService::setStatus($record, $status);
+                    Notification::make()->success()->title('Status: '.Booking::STATUSES[$status])->send();
+                } catch (RuntimeException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->send();
+                }
+            });
+    }
+
+    public static function canCreate(): bool
+    {
+        return false; // dibuat lewat tombol "Tambah booking" (validasi jadwal)
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ManageBookings::route('/')];
+    }
+}
