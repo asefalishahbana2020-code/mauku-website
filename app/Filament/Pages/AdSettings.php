@@ -118,7 +118,7 @@ class AdSettings extends SiteSettings
             Tab::make('Google Ads')->icon(Heroicon::OutlinedMagnifyingGlassCircle)->badge($gb)->badgeColor($gc)->schema([
                 Section::make('1. Sambungkan Google')->columns(2)->schema([
                     TextInput::make('ga4_id')->label('Google Analytics 4 – Measurement ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]+$/')
-                        ->helperText('Analytics › Admin › Aliran data › Web.'),
+                        ->helperText('Analytics › Admin › Aliran data › Web. Langkah lengkap: Pengaturan › Google Analytics.'),
                     TextInput::make('gads_id')->label('Google Ads – Conversion ID')->placeholder('AW-123456789')->regex('/^AW-\d+$/')
                         ->helperText('Google Ads › Sasaran › Konversi › tindakan "Klik WhatsApp" › Penyiapan tag.'),
                     TextInput::make('gads_label')->label('Google Ads – Conversion label (klik WA)')->placeholder('AbCdEfGhIjKlMnOp')->maxLength(60)
