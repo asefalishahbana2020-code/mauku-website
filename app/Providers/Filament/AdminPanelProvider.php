@@ -76,7 +76,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationItem::make('Lihat website')
                     ->url('/', shouldOpenInNewTab: true)
                     ->icon('heroicon-o-arrow-top-right-on-square')
-                    ->group('Website')
+                    ->group('Isi Website')
                     ->visible(fn () => Access::full())
                     ->sort(99),
             ])
@@ -88,8 +88,10 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make(Erp::G_STAFF)->collapsible(),
                 NavigationGroup::make(Erp::G_MONEY)->collapsible(),
                 NavigationGroup::make('Iklan')->collapsible(),
-                NavigationGroup::make('Website')->collapsible(),
-                NavigationGroup::make('Akuisisi Pelanggan Lokal')->collapsible(),
+                NavigationGroup::make('Isi Website')->collapsible(),
+                NavigationGroup::make('SEO & Pengunjung')->collapsible(),
+                NavigationGroup::make('Google Maps')->collapsible(),
+                NavigationGroup::make('KOL & Media Lokal')->collapsible(),
                 NavigationGroup::make('Pengaturan')->collapsible(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

@@ -107,8 +107,8 @@ class AdSettings extends SiteSettings
                     ['Kunjungan', 'PageView', 'Browser + server', $mPixel, 'Isi Pixel ID'],
                     ['Kunjungan berkualitas', 'QualityVisit', 'Browser + server', $mPixel, 'Isi Pixel ID'],
                     ['Klik WhatsApp', 'Contact', 'Browser + server', $mPixel, 'Isi Pixel ID'],
-                    ['Chat Qualified', 'Lead', 'Server (Leads WhatsApp)', $mCapi, 'Isi token'],
-                    ['Booking', 'Purchase + nilai Rp', 'Server (Leads WhatsApp)', $mCapi, 'Isi token'],
+                    ['Chat Qualified', 'Lead', 'Server (Asal Pelanggan)', $mCapi, 'Isi token'],
+                    ['Booking', 'Purchase + nilai Rp', 'Server (Asal Pelanggan)', $mCapi, 'Isi token'],
                 ])]),
                 Section::make('3. Uji (opsional)')->collapsed()->schema([
                     TextInput::make('meta_test_event_code')->label('Test event code')->placeholder('TEST12345')->maxLength(20)
@@ -118,7 +118,7 @@ class AdSettings extends SiteSettings
             Tab::make('Google Ads')->icon(Heroicon::OutlinedMagnifyingGlassCircle)->badge($gb)->badgeColor($gc)->schema([
                 Section::make('1. Sambungkan Google')->columns(2)->schema([
                     TextInput::make('ga4_id')->label('Google Analytics 4 – Measurement ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]+$/')
-                        ->helperText('Analytics › Admin › Aliran data › Web. Langkah lengkap: Pengaturan › Google Analytics.'),
+                        ->helperText('Analytics › Admin › Aliran data › Web. Langkah lengkap: SEO & Pengunjung › Google Analytics.'),
                     TextInput::make('gads_id')->label('Google Ads – Conversion ID')->placeholder('AW-123456789')->regex('/^AW-\d+$/')
                         ->helperText('Google Ads › Sasaran › Konversi › tindakan "Klik WhatsApp" › Penyiapan tag.'),
                     TextInput::make('gads_label')->label('Google Ads – Conversion label (klik WA)')->placeholder('AbCdEfGhIjKlMnOp')->maxLength(60)
@@ -157,8 +157,8 @@ class AdSettings extends SiteSettings
                     ['Kunjungan', 'Pageview', 'Browser', $tPixel, 'Isi Pixel ID'],
                     ['Lihat layanan / lokasi', 'ViewContent, FindLocation', 'Browser', $tPixel, 'Isi Pixel ID'],
                     ['Klik WhatsApp', 'Contact', 'Browser', $tPixel, 'Isi Pixel ID'],
-                    ['Chat Qualified', 'Lead', 'Server (Leads WhatsApp)', $tApi, 'Isi token'],
-                    ['Booking', 'Purchase + nilai Rp', 'Server (Leads WhatsApp)', $tApi, 'Isi token'],
+                    ['Chat Qualified', 'Lead', 'Server (Asal Pelanggan)', $tApi, 'Isi token'],
+                    ['Booking', 'Purchase + nilai Rp', 'Server (Asal Pelanggan)', $tApi, 'Isi token'],
                 ])]),
                 Section::make('3. Uji (opsional)')->collapsed()->schema([
                     TextInput::make('tiktok_test_event_code')->label('Test event code')->placeholder('TEST12345')->maxLength(20)
@@ -167,7 +167,7 @@ class AdSettings extends SiteSettings
             ]),
             Tab::make('Aturan chat WA')->icon(Heroicon::OutlinedChatBubbleLeftRight)->schema([
                 Section::make('Kapan chat dianggap Qualified dan Booking')
-                    ->description('Dipakai tombol "Tempel chat WA" di Leads WhatsApp. Isi chat tidak disimpan.')->schema([
+                    ->description('Dipakai tombol "Tempel chat WA" di menu Asal Pelanggan. Isi chat tidak disimpan.')->schema([
                         TextInput::make('chat_min_msgs')->label('Qualified jika pelanggan mengirim lebih dari … chat')->numeric()->minValue(1)->maxValue(30)->required()->maxWidth('xs'),
                         Textarea::make('chat_qualify_keywords')->label('Atau jika pelanggan menulis salah satu kata ini (satu per baris)')->rows(6),
                         Textarea::make('chat_booking_lines')->label('Booking jika CS menulis kalimat ini (satu per baris)')->rows(4)

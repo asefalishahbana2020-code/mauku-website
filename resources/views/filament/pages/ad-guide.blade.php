@@ -50,7 +50,7 @@
   <div class="gd-card">
     <div class="gd-eye">Cara kerja</div>
     <h2>Yang sudah otomatis di website</h2>
-    <p class="lead" style="margin-bottom:0">Bapak tidak perlu memasang kode apa pun. Cukup isi ID di admin, dan website langsung mengirim: <b>Contact</b> (Meta) dan <b>konversi Google Ads</b> setiap tombol WhatsApp diklik, <b>Purchase + nilai rupiah</b> saat lead ditandai booking, serta data kedalaman gulir dan kunjungan berkualitas. Setiap pesan WhatsApp membawa <b>kode web</b> (mis. MK-7F3K2) untuk dicocokkan di menu Leads WhatsApp.</p>
+    <p class="lead" style="margin-bottom:0">Bapak tidak perlu memasang kode apa pun. Cukup isi ID di admin, dan website langsung mengirim: <b>Contact</b> (Meta) dan <b>konversi Google Ads</b> setiap tombol WhatsApp diklik, <b>Purchase + nilai rupiah</b> saat lead ditandai booking, serta data kedalaman gulir dan kunjungan berkualitas. Setiap pesan WhatsApp membawa <b>kode web</b> (mis. MK-7F3K2) untuk dicocokkan di menu Asal Pelanggan.</p>
   </div>
 
   <div class="two">
@@ -125,7 +125,7 @@
       <li><b>Saat membuat iklan</b>: tujuan <b>Lead generation</b> atau <b>Website conversions</b>, event optimasi <b>Contact</b>. Di level iklan, isi <b>URL parameters</b>:
         <code class="cp" x-on:click="copy">utm_source=tiktok&amp;utm_medium=paid&amp;utm_campaign=__CAMPAIGN_NAME__&amp;utm_term=__AID_NAME__&amp;utm_content=__CID_NAME__</code></li>
     </ol>
-    <div class="tip">💡 Booking yang ditandai di menu Leads WhatsApp otomatis dikirim ke TikTok sebagai <b>Purchase</b> + nilai rupiah. Setelah booking rutin masuk, ganti event optimasi ke Purchase.</div>
+    <div class="tip">💡 Booking yang ditandai di menu Asal Pelanggan otomatis dikirim ke TikTok sebagai <b>Purchase</b> + nilai rupiah. Setelah booking rutin masuk, ganti event optimasi ke Purchase.</div>
   </div>
   </div>
 
@@ -134,7 +134,7 @@
     <h2>Kebiasaan admin supaya iklan makin pintar</h2>
     <ol class="st">
       <li>Saat ada chat WhatsApp masuk, lihat <b>Kode web</b> di pesan pelanggan (mis. MK-7F3K2).</li>
-      <li>Setelah pelanggan booking/bayar, buka <a href="{{ $leadsUrl }}" style="color:#535E33;font-weight:600">Leads WhatsApp</a>, cari kodenya, klik <b>Jadi booking</b>, isi nilai rupiah.</li>
+      <li>Setelah pelanggan booking/bayar, buka <a href="{{ $leadsUrl }}" style="color:#535E33;font-weight:600">Asal Pelanggan</a>, cari kodenya, klik <b>Jadi booking</b>, isi nilai rupiah.</li>
       <li>Selesai. Data booking terkirim ke Meta saat itu juga, dan ke Google Ads lewat jadwal harian. Hasilnya bisa dilihat di <b>Analitik iklan</b>.</li>
     </ol>
   </div>

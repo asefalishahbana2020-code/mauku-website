@@ -132,3 +132,4 @@ Route::fallback(function () use ($kolRedirect) {
     }
     abort(404);
 });
+Route::redirect('/admin/erp/pengaturan', '/admin/pengaturan/jam-buka');

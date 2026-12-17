@@ -42,7 +42,7 @@ class KolPostResource extends Resource
 
     protected static ?string $navigationLabel = 'Posting KOL & media';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Akuisisi Pelanggan Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media Lokal';
 
     protected static ?string $slug = 'kol-posting';
 

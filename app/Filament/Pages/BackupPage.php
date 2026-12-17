@@ -32,7 +32,7 @@ class BackupPage extends SiteSettings
 
     protected static ?string $title = 'Backup data';
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 32;
 
     protected static ?string $slug = 'backup';
 

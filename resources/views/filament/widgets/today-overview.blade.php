@@ -61,7 +61,7 @@
         <div class="to-t"><span>Omzet hari ini</span><b>Rp{{ number_format($omzet, 0, ',', '.') }}</b><em>nota lunas</em></div>
     @endif
     @if (! is_null($chat))
-        <a class="to-t {{ $chat ? 'to-warn' : '' }}" href="{{ $inboxUrl }}"><span>Chat perlu CS</span><b>{{ $chat }}</b><em>{{ $chat ? 'buka Inbox' : 'semua terjawab' }}</em></a>
+        <a class="to-t {{ $chat ? 'to-warn' : '' }}" href="{{ $inboxUrl }}"><span>Chat perlu CS</span><b>{{ $chat }}</b><em>{{ $chat ? 'buka Chat WhatsApp' : 'semua terjawab' }}</em></a>
     @endif
     @if (! is_null($low))
         <a class="to-t {{ $low ? 'to-warn' : '' }}" href="{{ $lowUrl }}"><span>Bahan menipis</span><b>{{ $low }}</b><em>{{ $low ? 'perlu belanja' : 'stok aman' }}</em></a>

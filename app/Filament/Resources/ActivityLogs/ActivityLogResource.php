@@ -37,7 +37,7 @@ class ActivityLogResource extends Resource
 
     protected static ?string $slug = 'riwayat-perubahan';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 31;
 
     public static function getPages(): array
     {

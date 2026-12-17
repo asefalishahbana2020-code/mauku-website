@@ -42,7 +42,7 @@ class UserResource extends Resource
 
     protected static ?string $slug = 'akun-login';
 
-    protected static ?int $navigationSort = 50;
+    protected static ?int $navigationSort = 30;
 
     public static function prepare(array $data): array
     {

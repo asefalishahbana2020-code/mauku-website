@@ -36,7 +36,7 @@ class WebPages extends Page
 
     protected static ?string $navigationLabel = 'Halaman & SEO';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Website';
+    protected static string|\UnitEnum|null $navigationGroup = 'SEO & Pengunjung';
 
     protected static ?string $title = 'Website & SEO';
 

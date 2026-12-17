@@ -19,9 +19,9 @@ class WaInbox extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxStack;
 
-    protected static ?string $navigationLabel = 'Inbox WhatsApp';
+    protected static ?string $navigationLabel = 'Chat WhatsApp';
 
-    protected static ?string $title = 'Inbox WhatsApp';
+    protected static ?string $title = 'Chat WhatsApp';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Leads';
 

@@ -28,7 +28,7 @@ class MarketTargetPage extends Page
 
     protected static ?string $navigationLabel = 'Target Pasar';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Akuisisi Pelanggan Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media Lokal';
 
     protected static ?string $title = 'Target Pasar';
 

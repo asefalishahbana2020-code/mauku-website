@@ -19,7 +19,7 @@ class TechSettings extends SiteSettings
 
     protected static ?string $title = 'Token AI';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 11;
 
     protected static ?string $slug = 'token-ai';
 

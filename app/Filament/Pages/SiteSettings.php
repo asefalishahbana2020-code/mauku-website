@@ -39,7 +39,7 @@ class SiteSettings extends Page
 
     protected static ?string $navigationLabel = 'Isi website';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Website';
+    protected static string|\UnitEnum|null $navigationGroup = 'Isi Website';
 
     protected static ?string $title = 'Isi website';
 
@@ -311,7 +311,7 @@ class SiteSettings extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Simpan perubahan')->submit('save')->keyBindings(['mod+s']),
-                        Action::make('view')->label('Lihat website')->color('gray')->url('/', shouldOpenInNewTab: true),
+                        Action::make('view')->label('Lihat website')->color('gray')->url('/', shouldOpenInNewTab: true)->visible(fn () => $this->isWebsitePage()),
                     ])->sticky(),
                 ]),
         ]);
@@ -325,6 +325,12 @@ class SiteSettings extends Page
         }
         Setting::putMany($data);
 
-        Notification::make()->success()->title('Perubahan disimpan')->body('Website sudah diperbarui.')->send();
+        Notification::make()->success()->title('Perubahan disimpan')->body($this->isWebsitePage() ? 'Website sudah diperbarui.' : 'Pengaturan sudah diperbarui.')->send();
+    }
+
+    /** Halaman pengaturan website (tombol "Lihat website" tampil). Halaman ERP mengembalikan false. */
+    protected function isWebsitePage(): bool
+    {
+        return true;
     }
 }

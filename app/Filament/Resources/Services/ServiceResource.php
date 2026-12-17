@@ -34,7 +34,7 @@ class ServiceResource extends Resource
 
     protected static ?string $navigationLabel = 'Layanan utama';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Website';
+    protected static string|\UnitEnum|null $navigationGroup = 'Isi Website';
 
     protected static ?int $navigationSort = 3;
 

@@ -20,7 +20,7 @@ class GaSettings extends SiteSettings
 
     protected static ?string $navigationLabel = 'Google Analytics';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
+    protected static string|\UnitEnum|null $navigationGroup = 'SEO & Pengunjung';
 
     protected static ?string $title = 'Google Analytics';
 
