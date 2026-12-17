@@ -7,7 +7,7 @@
     $wafg = $site->waFg();
 @endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="{{ \App\Support\WebTheme::htmlClass() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,7 +40,10 @@
   --wa:{{ $site->get('color_wa') }};--wafg:{{ $wafg }};
   --fh:'{{ $site->get('font_heading') }}',Georgia,serif;--fb:'{{ $site->get('font_body') }}',system-ui,sans-serif;
 }
+/* Tombol WhatsApp: desain final, sama di semua tema website */
+.bar{--ink:{{ $site->get('color_dark') }};--bg:{{ $site->get('color_bg') }};--c1:{{ $site->get('color_primary') }};--c2:{{ $site->get('color_accent') }};--fh:'{{ $site->get('font_heading') }}',Georgia,serif;--fb:'{{ $site->get('font_body') }}',system-ui,sans-serif;font-family:var(--fb)}
 </style>
+{!! \App\Support\WebTheme::head() !!}
 <script type="application/ld+json">{!! json_encode(array_filter([
     '@context' => 'https://schema.org',
     '@type' => 'DaySpa',

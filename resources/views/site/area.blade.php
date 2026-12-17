@@ -7,7 +7,7 @@
     $draft = $page->status !== 'published';
 @endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="{{ \App\Support\WebTheme::htmlClass() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,7 +44,10 @@
 .ar-body p{margin:0 0 14px;line-height:1.8;font-size:16.5px}
 .ar-links{display:flex;flex-wrap:wrap;gap:10px}.ar-links a{padding:9px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);text-decoration:none;color:inherit;font-size:14px;font-weight:600}
 .ar-draft{position:sticky;top:0;z-index:60;background:#C98A1E;color:#fff;text-align:center;padding:8px 12px;font:600 13px var(--fb)}
+/* Tombol WhatsApp: desain final, sama di semua tema website */
+.bar{--ink:{{ $site->get('color_dark') }};--bg:{{ $site->get('color_bg') }};--c1:{{ $site->get('color_primary') }};--c2:{{ $site->get('color_accent') }};--fh:'{{ $site->get('font_heading') }}',Georgia,serif;--fb:'{{ $site->get('font_body') }}',system-ui,sans-serif;font-family:var(--fb)}
 </style>
+{!! \App\Support\WebTheme::head() !!}
 <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@graph' => array_values(array_filter([
     array_filter(['@type' => 'DaySpa', 'name' => $brand.' '.$site->get('tagline'), 'url' => url('/'), 'image' => $og, 'telephone' => $site->get('phone'),
         'address' => ['@type' => 'PostalAddress', 'streetAddress' => $site->get('address'), 'addressLocality' => $site->get('city'), 'addressCountry' => 'ID'],

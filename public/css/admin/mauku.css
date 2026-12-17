@@ -66,3 +66,4 @@ html:not(.dark) .fi-ta-row:hover{background:rgba(201,168,106,.06)!important}
 .fi-simple-layout .mk-logo{justify-content:center}
 .fi-simple-layout .mk-logo b{color:var(--mk-ink)}
 .dark .fi-simple-layout .mk-logo b{color:#F6F3EC}
+:root{--mk-mlogo-ink:#F6F3EC}

@@ -5,11 +5,13 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use App\Services\AiAnalyst;
 use App\Support\RoleGate;
+use App\Support\WebTheme;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -27,6 +29,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 
 class SiteSettings extends Page
 {
@@ -216,6 +219,12 @@ class SiteSettings extends Page
             ]),
 
             Tab::make('Tampilan')->icon(Heroicon::OutlinedSwatch)->schema([
+                Section::make('Tema website')->description('Hanya mengganti tampilan. Isi, urutan bagian dan tombol WhatsApp tetap sama di semua tema.')->schema([
+                    Radio::make('site_theme')->label('Pilih tema')->required()
+                        ->options(collect(WebTheme::THEMES)->map(fn ($t) => $t[0])->all())
+                        ->descriptions(collect(WebTheme::THEMES)->map(fn ($t, $k) => new HtmlString(WebTheme::preview($k).e($t[1]).' <a href="'.url('/').'?tema='.$k.'" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Lihat contoh</a>'))->all()),
+                    Text::make(new HtmlString(WebTheme::previewFonts().'<span style="font-size:.85rem;opacity:.8">"Lihat contoh" membuka website dengan tema itu hanya untuk Anda yang sedang login. Pengunjung baru melihatnya setelah tema dipilih lalu disimpan. Warna & huruf di bawah hanya berlaku untuk tema Level 1 Premium.</span>')),
+                ]),
                 Section::make('Warna')->columns(3)->schema([
                     ColorPicker::make('color_primary')->label('Warna utama')->required(),
                     ColorPicker::make('color_accent')->label('Warna aksen')->required(),
