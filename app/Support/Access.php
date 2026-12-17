@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Filament\Pages\BackupPage;
 use App\Filament\Pages\Cashier;
 use App\Filament\Pages\FollowupPage;
 use App\Filament\Pages\MyAttendance;
@@ -32,7 +33,7 @@ class Access
     ];
 
     /** Menu khusus owner. */
-    public const OWNER_ONLY = [UserResource::class];
+    public const OWNER_ONLY = [UserResource::class, BackupPage::class];
 
     public static function role(): ?string
     {

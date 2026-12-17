@@ -206,5 +206,6 @@ return [
         'meta_capi_token' => null,
         'meta_test_event_code' => null,
         'custom_head' => null,
+        'backup_r2_every' => 60,
     ],
 ];

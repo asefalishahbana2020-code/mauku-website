@@ -3,11 +3,12 @@
 namespace App\Http\Middleware;
 
 use App\Services\AiAnalyst;
+use App\Services\Backup;
 use Closure;
 use Illuminate\Http\Request;
 use Throwable;
 
-/** Pengganti cron di shared hosting: laporan AI mingguan dibuat setelah halaman terkirim (Senin ≥ 07.00 WIB). */
+/** Pengganti cron di shared hosting: laporan AI mingguan (Senin ≥ 07.00 WIB) & backup otomatis, dijalankan setelah halaman terkirim. */
 class AiWeeklyReport
 {
     public function handle(Request $request, Closure $next)
@@ -24,6 +25,11 @@ class AiWeeklyReport
             AiAnalyst::maybeRunWeekly();
         } catch (Throwable) {
             // jangan ganggu pengunjung
+        }
+        try {
+            Backup::maybeRun();
+        } catch (Throwable) {
+            // dicatat di Backup::maybeRun; jangan ganggu pengunjung
         }
     }
 }
