@@ -41,7 +41,7 @@ class CustomerResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pelanggan';
 
-    protected static ?string $navigationLabel = 'Pelanggan';
+    protected static ?string $navigationLabel = 'Data Pelanggan';
 
     protected static string|\UnitEnum|null $navigationGroup = Erp::G_CUSTOMER;
 
