@@ -193,11 +193,13 @@ body.menu-open .hdr{z-index:41}
 .svc__body h3{font-family:var(--fh);font-size:26px;font-weight:600;line-height:1.15}
 .svc__body p{margin:0;font-size:14px;color:#5B6660;flex-grow:1}
 .svc__note{margin-top:8px;padding-top:14px;border-top:1px solid rgba(0,0,0,.06);font-size:13px;color:#5B6660}
-/* Info PL: catatan harga premium (bukan tombol: tombol WhatsApp tetap satu di bawah) */
-.svc__pl{margin:10px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent);display:flex;align-items:center;gap:12px}
-.svc__pl-ic{flex:none;width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--c1t,var(--c1));background:color-mix(in srgb,var(--c1) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 22%,transparent)}
-.svc__pl-tx{font-size:14px;line-height:1.35;color:var(--mut,#5B6660)}
-.svc__pl-tx b{display:block;font-family:var(--fh);font-size:17px;font-weight:600;letter-spacing:.01em;color:var(--ink)}
+/* Info PL: di samping judul layanan (bukan tombol: tombol WhatsApp tetap di bawah) */
+.svc__top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.svc__top h3{flex:1 1 0;min-width:0}
+.svc__pl,.svc__body .svc__pl{flex:0 0 auto;margin:0;display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border-radius:999px;background:color-mix(in srgb,var(--c1) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 16%,transparent)}
+.svc__pl-ic{flex:none;width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--c1t,var(--c1));background:color-mix(in srgb,var(--c1) 12%,transparent)}
+.svc__pl-tx{font-size:11.5px;line-height:1.3;color:var(--mut,#5B6660)}
+.svc__pl-tx b{display:block;font-family:var(--fh);font-size:15px;font-weight:600;letter-spacing:.01em;color:var(--ink);line-height:1.15}
 
 /* Galeri */
 .gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
