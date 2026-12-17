@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\SeoPage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Support\MarketTarget;
 use App\Support\Site;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -27,21 +28,21 @@ class SeoWriter
             ? 'Semua terapis wanita (boleh disebut sebagai keunggulan).'
             : 'JANGAN menyebut jenis kelamin terapis (belum dipastikan).';
 
-        return "Target pelanggan: {$t}\n".\App\Support\MarketTarget::prompt()."\nGaya bahasa: menyapa wanita (Bunda/Kak/Anda), hangat, sopan, aman, privat; contoh dan situasi selalu dari sudut pandang wanita. {$staff}";
+        return "Target pelanggan: {$t}\n".MarketTarget::prompt()."\nGaya bahasa: menyapa wanita (Bunda/Kak/Anda), hangat, sopan, aman, privat; contoh dan situasi selalu dari sudut pandang wanita. {$staff}";
     }
 
     public static function facts(): string
     {
         $s = new Site(Setting::all_());
         $svc = Service::visible()->get()
-            ->map(fn ($v) => '- '.$v->name.($v->home_care ? ' (store & home care)' : ' (hanya di store)').($v->description ? ': '.Str::limit($v->description, 140) : ''))->implode("\n");
+            ->map(fn ($v) => '- '.$v->name.($v->home_care ? ' (Outlet & Home Care)' : ' (hanya di Outlet)').($v->description ? ': '.Str::limit($v->description, 140) : ''))->implode("\n");
 
         return 'Nama: '.$s->get('brand_name').' '.$s->get('tagline')."\n"
             .'Slogan: "Me Time, Cara Mauku."'."\n"
             .'Kota: '.$s->get('city').'. Jam buka: setiap hari '.$s->get('hours').".\n"
             .'Ringkasan: '.$s->get('hero_text')."\n"
             .'Home care: '.$s->get('care_text')."\n"
-            .'Aturan layanan: salon hanya di store; spa/pijat tersedia di store dan home care khusus wanita & anak; free transport untuk area '.$s->get('home_care_area').".\n"
+            .'Aturan layanan: salon hanya di Outlet; spa/pijat tersedia di Outlet dan Home Care khusus wanita & anak; free transport untuk area '.$s->get('home_care_area').".\n"
             .'Pemesanan: chat WhatsApp (harga diinfokan via WhatsApp).'."\n"
             .self::audience()."\n"
             ."Layanan:\n".($svc ?: '- (lihat website)');
@@ -80,9 +81,10 @@ class SeoWriter
             .($notes ? ' Catatan pemilik: '.$notes.'.' : '')."\n"
             ."ATURAN WAJIB:\n"
             ."- Hanya pakai fakta di atas. Jangan mengarang alamat, nomor, jumlah pelanggan, tahun berdiri, sertifikat, penghargaan, testimoni, atau nama terapis.\n"
-            ."- JANGAN menyebut harga, tarif, diskon, atau promo. Untuk harga: 'info harga via WhatsApp'.\n"
+            ."- JANGAN menyebut harga, tarif, diskon, atau promo. Untuk harga: 'Info PL hubungi admin di WhatsApp'.\n"
             ."- Jangan menjanjikan hasil medis/penyembuhan. Bahasa sopan, hangat, mudah dibaca, kalimat pendek (maks 20 kata).\n"
-            ."- Salon hanya di store; home care hanya untuk wanita & anak. Sebut free transport hanya untuk area {$branch}.\n"
+            ."- Salon hanya di Outlet; Home Care hanya untuk wanita & anak. Sebut free transport hanya untuk area {$branch}.\n"
+            ."- Ejaan: tulis 'Outlet' (bukan 'store') dan 'Home Care' (huruf besar).\n"
             ."- Kata kunci utama muncul di title (di awal), meta_description, h1, kalimat pertama intro, minimal 1 subjudul, dan 3–6 kali alami di isi.\n"
             ."- title maks 60 huruf, meta_description 120–155 huruf, h1 maks 70 huruf.\n"
             ."- intro 2 paragraf. sections 4–5 bagian (h2 + body 1–3 paragraf, pisahkan paragraf dengan baris kosong). faqs 4–5 tanya-jawab khas area {$area}.\n"

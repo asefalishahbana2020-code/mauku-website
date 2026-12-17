@@ -72,7 +72,7 @@
       <nav class="ar-crumb" aria-label="Breadcrumb"><a href="{{ url('/') }}">Beranda</a> › {{ $page->area ?: $page->branch }}</nav>
       <h1>{{ $page->h1 }}</h1>
       <div class="ar-lead">{!! $paras($page->intro) !!}</div>
-      <div class="ar-chips"><span>Home care wanita & anak</span><span>Free transport area {{ $page->branch }}</span><span>Buka setiap hari {{ $site->get('hours') }}</span></div>
+      <div class="ar-chips"><span>Home Care wanita & anak</span><span>Free transport area {{ $page->branch }}</span><span>Buka setiap hari {{ $site->get('hours') }}</span></div>
     </div>
   </section>
 
@@ -110,7 +110,7 @@
       <div class="ar-links">
         <a href="{{ url('/') }}">{{ $brand }} – beranda</a>
         @foreach ($others as $o)<a href="{{ $o->url() }}">{{ $o->h1 }}</a>@endforeach
-        <a href="{{ $site->mapsUrl() }}" target="_blank" rel="noopener">Petunjuk arah ke store</a>
+        <a href="{{ $site->mapsUrl() }}" target="_blank" rel="noopener">Petunjuk arah ke Outlet</a>
       </div>
     </div>
   </section>

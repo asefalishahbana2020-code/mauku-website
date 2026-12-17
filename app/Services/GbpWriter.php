@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\GbpPost;
 use App\Models\Setting;
+use App\Support\MarketTarget;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -26,13 +27,13 @@ class GbpWriter
             .($service !== '' ? "Layanan yang diangkat: {$service}\n" : '')
             ."Area sasaran: {$area}\n"
             .($topic !== '' ? "Arahan admin: {$topic}\n" : '')
-            .(($pp = \App\Support\MarketTarget::persona($persona)) ? 'Tulis khusus untuk persona '.$pp['name'].' ('.($pp['age'] ?? '').'): '.($pp['profile'] ?? '').' Kebutuhan: '.($pp['needs'] ?? '').' Kekhawatiran: '.($pp['worries'] ?? '')."; jawab kekhawatiran itu secara halus.\n" : '')
+            .(($pp = MarketTarget::persona($persona)) ? 'Tulis khusus untuk persona '.$pp['name'].' ('.($pp['age'] ?? '').'): '.($pp['profile'] ?? '').' Kebutuhan: '.($pp['needs'] ?? '').' Kekhawatiran: '.($pp['worries'] ?? '')."; jawab kekhawatiran itu secara halus.\n" : '')
             .($recent !== '' ? "\nPostingan sebelumnya (jangan mengulang sudut pandang yang sama):\n{$recent}\n" : '')
             ."\nATURAN WAJIB:\n"
             ."- 60–150 kata, maksimal 900 karakter. Kalimat pendek, hangat, tenang, kesan premium. Boleh 1–2 emoji yang lembut, tanpa hashtag.\n"
             ."- Kalimat pertama langsung menarik dan menyebut layanan + {$area} secara alami (penting untuk pencarian lokal).\n"
             ."- DILARANG: harga, angka rupiah, diskon, promo, kata murah, nomor telepon, link/URL, klaim 'terbaik'/'nomor 1', testimoni atau jumlah pelanggan karangan.\n"
-            ."- Ikuti aturan layanan: salon hanya di store; home care khusus wanita & anak; free transport hanya untuk area yang disebut.\n"
+            ."- Ikuti aturan layanan: salon hanya di Outlet; Home Care khusus wanita & anak; free transport hanya untuk area yang disebut.\n"
             ."- Akhiri dengan ajakan: klik tombol di bawah untuk chat WhatsApp dan tanya jadwal/harga.\n"
             ."- photo_idea: saran 1 foto (model Asia/Indonesia; terapis dan seragam tidak terlihat; fokus suasana, tangan, produk, atau ruangan).\n\n"
             ."Jawab HANYA JSON dalam blok ```json:\n"

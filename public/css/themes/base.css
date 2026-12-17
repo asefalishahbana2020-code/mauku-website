@@ -60,3 +60,4 @@ body::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:none;opa
   .hero__img{animation:none}
   .sec__head.tv .eye::before{width:28px;transition:none}
 }
+.hdr__call--wa .hdr__call-ic{background:#25D366;color:#fff}
