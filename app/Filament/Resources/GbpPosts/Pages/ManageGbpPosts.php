@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Services\GbpWriter;
 use App\Services\KolHashtags;
 use App\Services\SeoWriter;
+use App\Support\MarketTarget;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Select;
@@ -32,13 +33,13 @@ class ManageGbpPosts extends ManageRecords
         return [
             Action::make('write')->label('Tulis dengan AI')->icon(Heroicon::OutlinedSparkles)
                 ->disabled(! SeoWriter::enabled())
-                ->tooltip(SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › Token AI')
+                ->tooltip(SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › WhatsApp & AI › Token AI')
                 ->modalHeading('Tulis postingan Google Maps')
                 ->modalDescription('AI menulis teks tanpa harga, diskon, nomor telepon atau link (aturan Google). Butuh sekitar 10–30 detik.')
                 ->modalSubmitActionLabel('Tulis sekarang')
                 ->schema([
                     Select::make('type')->label('Jenis postingan')->options(GbpPost::TYPES)->default('layanan')->required(),
-                    Select::make('persona')->label('Untuk persona (opsional)')->options(fn () => array_combine(\App\Support\MarketTarget::personaNames(), \App\Support\MarketTarget::personaNames()) ?: [])
+                    Select::make('persona')->label('Untuk persona (opsional)')->options(fn () => array_combine(MarketTarget::personaNames(), MarketTarget::personaNames()) ?: [])
                         ->helperText('Diatur di menu Target Pasar.'),
                     Select::make('service')->label('Layanan yang diangkat (opsional)')
                         ->options(fn () => Service::visible()->pluck('name', 'name')->all())->searchable(),

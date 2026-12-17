@@ -21,6 +21,9 @@ use Illuminate\Support\HtmlString;
 /** Riwayat perubahan (khusus Owner): siapa menambah / mengubah / menghapus data penting. */
 class ActivityLogResource extends Resource
 {
+    // Tampil lewat sub menu Pengaturan (App\Support\SettingsMenu)
+    protected static bool $shouldRegisterNavigation = false;
+
     use RoleGate;
 
     protected static ?string $model = ActivityLog::class;

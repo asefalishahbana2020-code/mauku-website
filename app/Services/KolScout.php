@@ -42,7 +42,7 @@ class KolScout
      */
     public static function search(string $branch, array $kinds, string $area = '', int $count = 8, string $extra = ''): array
     {
-        $key = self::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan › Token AI.');
+        $key = self::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan › WhatsApp & AI › Token AI.');
         @set_time_limit(180);
 
         $kindLabels = collect($kinds)->map(fn ($k) => Kol::KINDS[$k] ?? $k)->implode(', ');

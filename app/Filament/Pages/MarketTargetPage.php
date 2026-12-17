@@ -95,7 +95,7 @@ class MarketTargetPage extends Page
         return [
             Action::make('ai')->label('Susun ulang dengan AI')->icon(Heroicon::OutlinedSparkles)
                 ->disabled(! SeoWriter::enabled())
-                ->tooltip(SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › Token AI')
+                ->tooltip(SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › WhatsApp & AI › Token AI')
                 ->requiresConfirmation()
                 ->modalHeading('Susun ICP & persona dengan AI')
                 ->modalDescription('AI membaca layanan Mauku dan data booking 180 hari terakhir, lalu mengisi ICP dan 3 persona. Hasilnya muncul di form, periksa dulu lalu klik Simpan.')

@@ -3,10 +3,9 @@
 namespace App\Filament\Pages;
 
 use BackedEnum;
-use Filament\Schemas\Components\View;
 use Filament\Support\Icons\Heroicon;
 
-/** Pengaturan › Tema website: pilihan tema, warna & huruf website (pindahan dari Isi website › Tampilan). */
+/** Pengaturan › Sistem › Tema website: pilihan tema, warna & huruf website (pindahan dari Isi website › Tampilan). */
 class WebThemeSettings extends SiteSettings
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSwatch;
@@ -31,7 +30,6 @@ class WebThemeSettings extends SiteSettings
     protected function plain(): ?array
     {
         return [
-            View::make('filament.partials.theme-tabs')->viewData(['active' => 'web']),
             ...self::appearanceSchema(),
         ];
     }

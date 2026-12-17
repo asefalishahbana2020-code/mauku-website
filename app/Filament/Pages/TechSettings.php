@@ -9,6 +9,9 @@ use Filament\Support\Icons\Heroicon;
 /** Pengaturan teknis: token AI, verifikasi Google. Kode iklan ada di AdSettings. Isi website ada di SiteSettings. */
 class TechSettings extends SiteSettings
 {
+    // Tampil lewat sub menu Pengaturan (App\Support\SettingsMenu)
+    protected static bool $shouldRegisterNavigation = false;
+
     use RoleGate;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;

@@ -22,7 +22,7 @@ class KolVision
      */
     public static function read(array $files, string $mode, string $branch = 'Bekasi'): array
     {
-        $key = KolScout::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan › Token AI.');
+        $key = KolScout::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan › WhatsApp & AI › Token AI.');
         @set_time_limit(120);
 
         $parts = [['text' => $mode === 'post' ? self::postPrompt($branch) : self::profilePrompt($branch)]];
@@ -102,7 +102,9 @@ class KolVision
             return null;
         }
         $n = $m[1];
-        $mult = match ($m[2] ?? '') { 'rb', 'ribu', 'k' => 1e3, 'jt', 'juta', 'm' => 1e6, default => 1 };
+        $mult = match ($m[2] ?? '') {
+            'rb', 'ribu', 'k' => 1e3, 'jt', 'juta', 'm' => 1e6, default => 1
+        };
         if ($mult > 1) {
             $n = str_replace(',', '.', $n);
             $n = substr_count($n, '.') > 1 ? str_replace('.', '', $n) : $n;

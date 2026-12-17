@@ -97,7 +97,7 @@ class WaInbox extends Page
         $c->update(['ai_paused' => true, 'needs_human' => false]);
         $this->reply = '';
         $ok ? Notification::make()->success()->title('Terkirim')->send()
-            : Notification::make()->danger()->title('Gagal terkirim')->body('Cek Pengaturan › WhatsApp otomatis / saldo Sendwia.')->send();
+            : Notification::make()->danger()->title('Gagal terkirim')->body('Cek Pengaturan › WhatsApp & AI / saldo Sendwia.')->send();
     }
 
     public function done(): void

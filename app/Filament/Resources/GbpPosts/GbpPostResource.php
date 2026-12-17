@@ -112,7 +112,7 @@ class GbpPostResource extends Resource
             ->emptyStateHeading('Belum ada postingan')
             ->emptyStateDescription(SeoWriter::enabled()
                 ? 'Klik "Tulis dengan AI" di atas. Cukup 1 postingan per minggu.'
-                : 'Isi token AI dulu di Pengaturan › Token AI, atau klik "Tulis manual".');
+                : 'Isi token AI dulu di Pengaturan › WhatsApp & AI › Token AI, atau klik "Tulis manual".');
     }
 
     public static function getPages(): array

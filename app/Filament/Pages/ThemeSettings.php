@@ -14,6 +14,9 @@ use Filament\Support\Icons\Heroicon;
 /** Pilihan tema tampilan admin: tiap akun memilih sendiri; Owner/Admin juga mengatur tema bawaan. Website utama tidak berubah. */
 class ThemeSettings extends Page
 {
+    // Tampil lewat sub menu Pengaturan (App\Support\SettingsMenu)
+    protected static bool $shouldRegisterNavigation = false;
+
     use RoleGate;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSwatch;
@@ -33,12 +36,6 @@ class ThemeSettings extends Page
     public function getSubheading(): ?string
     {
         return 'Tema admin: tampilan halaman admin untuk akun Anda. Website maukusalonspa.id diatur di tab Tema website.';
-    }
-
-    /** Menu "Tema tampilan" tetap aktif saat membuka tab Tema website. */
-    public static function getNavigationItemActiveRoutePattern(): string|array
-    {
-        return [static::getRouteName(), WebThemeSettings::getRouteName()];
     }
 
     public function mine(): string

@@ -242,7 +242,7 @@ class SiteSettings extends Page
     }
 
     /** Tab pengaturan teknis: token AI, kode iklan, Search Console. */
-    /** Tema website, warna & huruf (halaman Pengaturan › Tema website). */
+    /** Tema website, warna & huruf (halaman Pengaturan › Sistem › Tema website). */
     public static function appearanceSchema(): array
     {
         return [

@@ -12,7 +12,7 @@
         <div><span>Saldo bank hari ini</span><b>{{ $rp($bal['bank']) }}</b></div>
     </div>
     @if (! \App\Models\Setting::get('erp_fin_open_date'))
-        <p class="km-muted" style="margin-top:6px">Saldo awal belum diisi — atur di <a href="{{ \App\Filament\Pages\Settings\FinanceSettings::getUrl() }}" style="text-decoration:underline">Pengaturan › Saldo awal keuangan</a>.</p>
+        <p class="km-muted" style="margin-top:6px">Saldo awal belum diisi — atur di <a href="{{ \App\Filament\Pages\Settings\FinanceSettings::getUrl() }}" style="text-decoration:underline">Pengaturan › Toko & kasir › Saldo awal keuangan</a>.</p>
     @endif
     </div>
 </div>

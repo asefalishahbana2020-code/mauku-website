@@ -29,6 +29,9 @@ use Throwable;
 /** Setup CS WhatsApp AI (Sendwia Official): kunci, nomor, webhook, saklar AI, pengetahuan tambahan, barcode nomor CS. */
 class CsSettings extends SiteSettings
 {
+    // Tampil lewat sub menu Pengaturan (App\Support\SettingsMenu)
+    protected static bool $shouldRegisterNavigation = false;
+
     use RoleGate;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftEllipsis;
@@ -42,12 +45,6 @@ class CsSettings extends SiteSettings
     protected static ?int $navigationSort = 5;
 
     protected static ?string $slug = 'cs-whatsapp';
-
-    /** Satu menu untuk CS AI dan Pesan otomatis (tab). */
-    public static function getNavigationItemActiveRoutePattern(): string|array
-    {
-        return [static::getRouteName(), Settings\MessageSettings::getRouteName()];
-    }
 
     public function getSubheading(): ?string
     {
@@ -69,7 +66,7 @@ class CsSettings extends SiteSettings
                 ]),
             Section::make('2. Saklar AI')->columns(2)->schema([
                 Toggle::make('cs_ai_on')->label('CS AI menjawab otomatis')
-                    ->helperText(AiAnalyst::enabled() ? 'Mati = semua chat masuk ke CS manusia (Chat WhatsApp).' : 'Isi dulu token AI (Gemini/DeepSeek) di Pengaturan › Token AI.'),
+                    ->helperText(AiAnalyst::enabled() ? 'Mati = semua chat masuk ke CS manusia (Chat WhatsApp).' : 'Isi dulu token AI (Gemini/DeepSeek) di Pengaturan › WhatsApp & AI › Token AI.'),
             ]),
             Section::make('3. Pengetahuan tambahan')
                 ->description('Harga & durasi diambil otomatis dari menu Layanan, promo dari menu Promo (hanya promo otomatis, kode voucher tidak disebut), alamat & jam buka dari Isi website. Tulis di sini info lain yang sering ditanya.')
@@ -85,7 +82,6 @@ class CsSettings extends SiteSettings
     public function content(Schema $schema): Schema
     {
         return $schema->components([
-            View::make('filament.partials.wa-tabs')->viewData(['active' => 'cs']),
             View::make('filament.pages.cs-settings'),
             Form::make([EmbeddedSchema::make('form')])
                 ->id('form')

@@ -22,6 +22,9 @@ use Throwable;
 /** Backup database: harian di server + salinan luar server (Cloudflare R2), seperti CRM Fastpro. Khusus Owner. */
 class BackupPage extends SiteSettings
 {
+    // Tampil lewat sub menu Pengaturan (App\Support\SettingsMenu)
+    protected static bool $shouldRegisterNavigation = false;
+
     use RoleGate;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCircleStack;

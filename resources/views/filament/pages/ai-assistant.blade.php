@@ -13,7 +13,7 @@
 </style>
 @if (! $this->enabled())
     <div class="km-card">
-        <p>Asisten AI butuh kunci AI (DeepSeek atau Gemini). Isi di menu <a href="{{ \App\Filament\Pages\TechSettings::getUrl() }}" style="text-decoration:underline;font-weight:600">Pengaturan › Token AI</a>, lalu kembali ke sini.</p>
+        <p>Asisten AI butuh kunci AI (DeepSeek atau Gemini). Isi di menu <a href="{{ \App\Filament\Pages\TechSettings::getUrl() }}" style="text-decoration:underline;font-weight:600">Pengaturan › WhatsApp & AI › Token AI</a>, lalu kembali ke sini.</p>
     </div>
 @else
     <div class="km-card" style="min-height:240px">

@@ -11,8 +11,8 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Support\Icons\Heroicon;
@@ -33,7 +33,7 @@ class ManageKols extends ManageRecords
         return [
             Action::make('scout')->label('Cari dengan AI')->icon(Heroicon::OutlinedSparkles)
                 ->disabled(! KolScout::enabled())
-                ->tooltip(KolScout::enabled() ? null : 'Isi token Gemini di Pengaturan › Token AI')
+                ->tooltip(KolScout::enabled() ? null : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
                 ->modalHeading('Cari KOL & media lokal dengan AI')
                 ->modalDescription('Gemini mencari di Google lalu menambahkan hasilnya sebagai "Kandidat". Hanya akun yang ditemukan di internet; angka followers tetap dicek manual sebelum deal. Butuh sekitar 20–90 detik.')
                 ->modalSubmitActionLabel('Cari sekarang')
@@ -83,7 +83,7 @@ class ManageKols extends ManageRecords
                         ->persistent()->send();
                 }),
             Action::make('csv')->label('Unduh daftar')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
-                ->action(fn () => response()->streamDownload(fn () => print(KolBudget::csv()), 'daftar-kol-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv'])),
+                ->action(fn () => response()->streamDownload(fn () => print (KolBudget::csv()), 'daftar-kol-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv'])),
             Action::make('guide')->label('Metrik wajib')->icon(Heroicon::OutlinedClipboardDocumentCheck)->color('gray')
                 ->modalHeading('Metrik wajib KOL')->modalSubmitAction(false)->modalCancelActionLabel('Tutup')
                 ->modalContent(fn () => new HtmlString(view('filament.kol-metrics')->render())),
