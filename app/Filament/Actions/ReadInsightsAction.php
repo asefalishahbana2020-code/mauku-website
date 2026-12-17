@@ -41,7 +41,7 @@ class ReadInsightsAction
 
         return Action::make('readInsights')->label('Baca screenshot')->icon(Heroicon::OutlinedDocumentMagnifyingGlass)->color('info')
             ->disabled(! KolScout::enabled())
-            ->tooltip(KolScout::enabled() ? null : 'Isi token Gemini di Pengaturan › Token AI')
+            ->tooltip(KolScout::enabled() ? null : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
             ->modalHeading(fn (Model $record) => 'Baca screenshot – '.($record instanceof KolPost ? $record->kol?->name : $record->name))
             ->modalDescription('AI membaca angka di screenshot lalu mengisinya otomatis. Screenshot tidak disimpan. Cek hasilnya setelah selesai.')
             ->modalSubmitActionLabel('Baca & isi')

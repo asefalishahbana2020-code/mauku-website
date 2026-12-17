@@ -142,7 +142,7 @@ class SeoWriter
             return $text;
         }
         if (! AiAnalyst::enabled()) {
-            throw new RuntimeException('Token AI belum diisi. Isi di Pengaturan › Token AI.');
+            throw new RuntimeException('Token AI belum diisi. Isi di Pengaturan › WhatsApp & AI › Token AI.');
         }
 
         return AiAnalyst::complete('Kamu konsultan dan penulis SEO lokal Indonesia. Ikuti format jawaban persis.', $prompt, $temp);

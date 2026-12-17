@@ -26,6 +26,9 @@ use Illuminate\Validation\Rules\Unique;
 /** Akun login & peran (khusus owner). Sandi diisi owner sendiri di form ini; tidak pernah ditampilkan. */
 class UserResource extends Resource
 {
+    // Tampil lewat sub menu Pengaturan (App\Support\SettingsMenu)
+    protected static bool $shouldRegisterNavigation = false;
+
     use RoleGate;
 
     protected static ?string $model = User::class;

@@ -7,6 +7,7 @@ use App\Http\Middleware\RequireMfaForManagers;
 use App\Support\Access;
 use App\Support\AdminTheme;
 use App\Support\Erp;
+use App\Support\SettingsMenu;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -47,11 +48,21 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Mauku Admin')
             ->brandLogo(fn () => view('filament.brand'))
             ->brandLogoHeight('2rem')
-            // Tema tampilan admin (Pengaturan › Tema tampilan); website utama tidak terpengaruh
+            // Tema tampilan admin (Pengaturan › Sistem › Tema); website utama tidak terpengaruh
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString(AdminTheme::head()))
             // Tampilan HP: logo di bar atas + menu cepat di bawah (Dasbor/Booking/Kasir/Inbox)
             ->renderHook(PanelsRenderHook::TOPBAR_START, fn () => view('filament.hooks.mobile-logo'))
             ->renderHook(PanelsRenderHook::BODY_END, fn () => auth()->check() ? view('filament.hooks.mobile-tabs') : '')
+            // Pengaturan bertingkat: sub-sub menu tampil sebagai tab di atas halaman
+            ->renderHook(PanelsRenderHook::PAGE_START, function (array $scopes) {
+                foreach ($scopes as $class) {
+                    if ($group = SettingsMenu::groupOf($class)) {
+                        return view('filament.partials.settings-tabs', ['group' => $group, 'active' => $class]);
+                    }
+                }
+
+                return '';
+            }, scopes: SettingsMenu::members())
             ->colors([
                 // Palet hijau zaitun Mauku (#535E33 = shade 600, dipakai tombol)
                 'primary' => [
@@ -79,6 +90,7 @@ class AdminPanelProvider extends PanelProvider
                     ->group('Isi Website')
                     ->visible(fn () => Access::full())
                     ->sort(99),
+                ...SettingsMenu::navigationItems(),
             ])
             ->navigationGroups([
                 NavigationGroup::make('Leads')->collapsible(),

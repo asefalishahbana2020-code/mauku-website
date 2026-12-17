@@ -1,5 +1,4 @@
 <x-filament-panels::page>
-@include('filament.partials.theme-tabs', ['active' => 'admin'])
 @php($mine = $this->mine())
 @php($chosen = $this->chosen())
 @php($def = $this->defaultTheme())

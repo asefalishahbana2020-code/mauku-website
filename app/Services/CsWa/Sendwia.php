@@ -69,7 +69,7 @@ class Sendwia
     {
         $acc = (string) Setting::get('cs_account_id');
         if ($acc === '') {
-            throw new RuntimeException('Nomor CS belum dipilih di Pengaturan › WhatsApp otomatis.');
+            throw new RuntimeException('Nomor CS belum dipilih di Pengaturan › WhatsApp & AI.');
         }
         $to = self::phone($to);
         $text = mb_substr($text, 0, 4096);
