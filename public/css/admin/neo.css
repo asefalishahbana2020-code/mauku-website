@@ -1,0 +1,58 @@
+/* ===== Tema admin "Neo-Brutalism": kuning cerah, garis hitam tebal, bayangan kotak, warna berani ===== */
+:root:root{--font-family:'Space Grotesk';--mk-serif:'Space Grotesk',sans-serif;--mk-ink:#000;--mk-ink2:#111;--mk-olive:#000;--mk-sage:#333;--mk-gold:#000;--mk-gold2:#000;--mk-cream:#ffe27a;--mk-line:#000;
+  --primary-50:#fff7d6;--primary-100:#ffe27a;--primary-200:#ffd447;--primary-300:#9a9a9a;--primary-400:#555;--primary-500:#262626;--primary-600:#000;--primary-700:#000;--primary-800:#000;--primary-900:#000;--primary-950:#000;
+  --nb-b:3px solid #000;--nb-s:4px 4px 0 #000;--to-r:10px}
+:root:root:not(.dark){--gray-400:#5a5a5a;--gray-500:#404040;--gray-600:#2e2e2e}
+:root:root.dark{--primary-50:#2e1065;--primary-100:#3b0764;--primary-200:#ddd6fe;--primary-300:#c4b5fd;--primary-400:#a78bfa;--primary-500:#7c3aed;--primary-600:#6d28d9;--primary-700:#5b21b6;--primary-800:#4c1d95;--primary-900:#3b0764;--primary-950:#2e1065;
+  --nb-b:3px solid #f5f5f5;--nb-s:4px 4px 0 #ffe27a}
+html:not(.dark){
+  .fi-body{background:#ffe27a;color:#000}
+  .fi-topbar{background:#fff;border-bottom:var(--nb-b);box-shadow:none}
+  .fi-main-sidebar{background:#fff;border-right:var(--nb-b)}
+  .fi-sidebar-header{background:#fff;border-color:#000}
+  .fi-sidebar-group-label{color:#000;font-weight:700}
+  .fi-sidebar-item-label,.fi-sidebar-item-icon{color:#000}
+  .fi-sidebar-item-btn:hover{background:#fff1b8}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#000;border-radius:6px}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label,.fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#fff;font-weight:700}
+  .fi-sidebar .fi-badge{background:#ff90e8;color:#000;border:2px solid #000}
+  .fi-wi-stats-overview-stat:nth-child(4n+1){background:#ff90e8}
+  .fi-wi-stats-overview-stat:nth-child(4n+2){background:#7de2ff}
+  .fi-wi-stats-overview-stat:nth-child(4n+3){background:#b8ff8a}
+  .fi-wi-stats-overview-stat:nth-child(4n+4){background:#ffb27a}
+  .fi-wi-stats-overview-stat *{color:#000}
+  .fi-ta-header-cell{background:#fff7d6;border-bottom:2px solid #000}
+  .fi-input-wrp{border:2px solid #000;box-shadow:none;--tw-ring-color:transparent}
+  .fi-simple-layout{background:#ffe27a}
+  .fi-tabs{background:#fff}
+  .mk-logo b{font-weight:700;font-size:22px;color:#000} .mk-logo b i{color:#ff5c35;font-style:normal}
+  .mk-logo span{font-size:10px;letter-spacing:.18em;font-weight:700;color:#000;background:#ff90e8;border:2px solid #000;padding:1px 5px;border-radius:4px}
+  /* ringkasan hari ini */
+  .to-t{border:var(--nb-b);box-shadow:var(--nb-s);color:#000}
+  .to-t span,.to-t em{color:#000}
+  .to-big{background:#ff90e8;color:#000}
+  .to-big span,.to-big em,.to-days{color:#000}
+  .to-bars i{background:rgba(0,0,0,.22)} .to-bars i.on{background:#000}
+  .to-grid > .to-t:nth-child(2){background:#7de2ff} .to-grid > .to-t:nth-child(3){background:#b8ff8a} .to-grid > .to-t:nth-child(4){background:#ffb27a}
+  .to-warn b{color:#000}
+  .to-next h3 a{color:#000}
+  .to-loc{background:#ffe27a;color:#000;border:2px solid #000}
+  .mk-tabs{--mk-tab-bg:#fff;border-top:var(--nb-b)}
+  .mk-tab{color:#000}
+  .mk-tab.on .mk-tab-ic{background:#ffe27a;border:2px solid #000}
+}
+.fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-chart,.fi-wi-stats-overview-stat,.fi-simple-main,.fi-modal-window,.fi-dropdown-panel,.fi-tabs{
+  border:var(--nb-b);box-shadow:var(--nb-s);border-radius:10px;--tw-ring-color:transparent}
+.fi-btn{border:2px solid #000;box-shadow:3px 3px 0 #000;border-radius:8px;font-weight:700;transition:transform .12s,box-shadow .12s}
+.fi-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
+.fi-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 #000}
+.dark .fi-btn{border-color:#f5f5f5;box-shadow:3px 3px 0 #ffe27a}
+.dark .fi-btn:hover{box-shadow:4px 4px 0 #ffe27a}
+.fi-badge{border:1.5px solid currentColor;border-radius:6px;font-weight:700}
+.fi-header-heading{font-weight:700;letter-spacing:-.02em}
+.fi-section-header-heading{font-weight:700}
+.fi-wi-stats-overview-stat-value{font-weight:700}
+.dark .to-t{border:var(--nb-b);box-shadow:var(--nb-s)}
+.dark .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#ffe27a;border-radius:6px}
+.dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,.dark .fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#000;font-weight:700}
+@media (prefers-reduced-motion:reduce){.fi-btn{transition:none}.fi-btn:hover,.fi-btn:active{transform:none}}
