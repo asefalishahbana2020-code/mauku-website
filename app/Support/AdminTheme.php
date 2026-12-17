@@ -20,6 +20,7 @@ class AdminTheme
         'bento' => ['Bento Grid', 'Ringkasan dalam kotak-kotak berwarna, angka penting cepat terlihat.', 'Manrope:wght@500;700;800', ['#eceae4', '#ffffff', '#c2361a', '#18181b']],
         'swiss' => ['Swiss Editorial', 'Huruf tegas, garis hitam & aksen merah. Hierarki sangat jelas.', 'Inter+Tight:wght@500;700;900', ['#ffffff', '#000000', '#d10512', '#000000']],
         'clay' => ['Claymorphism', 'Lembut & ramah, sudut bulat dengan bayangan empuk.', 'Nunito:wght@600;700;800;900', ['#f1eaff', '#ffd3e6', '#6d4fd6', '#34295a']],
+        'neo' => ['Neo-Brutalism', 'Kuning cerah, garis hitam tebal & bayangan kotak. Berani dan jelas.', 'Space+Grotesk:wght@500;700', ['#ffe27a', '#ff90e8', '#000000', '#000000']],
     ];
 
     public static function valid(?string $key): bool

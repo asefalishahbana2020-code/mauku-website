@@ -3,7 +3,7 @@
 @php($chosen = $this->chosen())
 @php($def = $this->defaultTheme())
 {{-- Semua huruf tema dimuat di halaman ini supaya tiap contoh tampil dengan hurufnya sendiri --}}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;600;700&family=Roboto+Flex:opsz,wght@8..144,500;8..144,700&family=Manrope:wght@600;800&family=Inter+Tight:wght@700;900&family=Nunito:wght@700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;600;700&family=Roboto+Flex:opsz,wght@8..144,500;8..144,700&family=Manrope:wght@600;800&family=Inter+Tight:wght@700;900&family=Nunito:wght@700;900&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 .th-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
 .th-card{border:1px solid var(--mk-line,rgba(0,0,0,.12));border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.75)}
@@ -36,6 +36,9 @@
 .pv-bento{--bg:#eceae4;--sd:#fff;--st:#3f3f46;--ac:#c2361a;--hf:Manrope,sans-serif;--hw:800;--hl:-.02em;--nr:10px;--na:#18181b;--nt:#fff;--t:#18181b;--tb:#fff;--tr:14px;--tb2:#c2361a;--tt2:#fff;--bb:#c2361a;--bt:#fff;--br:10px}
 .pv-swiss{--bg:#fff;--sd:#000;--st:#e5e5e5;--lg:#fff;--ac:#ff2d37;--hf:'Inter Tight',sans-serif;--hw:900;--hl:-.04em;--nr:0;--na:#111;--nt:#fff;--ns:inset 3px 0 #ff2d37;--t:#000;--tb:#fff;--tr:0;--tbd:2px solid #000;--tb2:#000;--tt2:#fff;--bb:#d10512;--bt:#fff;--br:0}
 .pv-clay{--bg:#f1eaff;--sd:#fff;--st:#4b3f75;--ac:#6d4fd6;--hf:Nunito,sans-serif;--hw:900;--nr:99px;--na:#e6dcff;--nt:#34295a;--ns:inset -2px -2px 5px rgba(60,30,120,.12),inset 2px 2px 4px #fff;--t:#34295a;--tb:#ffd3e6;--tr:16px;--tsh:inset -3px -3px 6px rgba(120,40,90,.12),inset 3px 3px 6px rgba(255,255,255,.8),0 6px 12px -6px rgba(60,30,120,.3);--tb2:#fff;--tt2:#6d4fd6;--bb:#6d4fd6;--bt:#fff;--br:99px;--bsh:0 5px 10px -4px rgba(109,79,214,.6)}
+.pv-neo{--bg:#ffe27a;--sd:#fff;--st:#000;--ac:#ff5c35;--hf:'Space Grotesk',sans-serif;--nr:5px;--na:#000;--nt:#fff;--t:#000;--tb:#7de2ff;--tr:7px;--tbd:2px solid #000;--tsh:3px 3px 0 #000;--tb2:#ff90e8;--tt2:#000;--bb:#000;--bt:#fff;--br:6px;--bsh:3px 3px 0 #ff5c35;border:2px solid #000}
+.pv-neo .pv-side{border-right:2px solid #000}
+.th-name.f-neo{font-family:'Space Grotesk',sans-serif}
 .th-name.f-mauku,.th-name.f-salonspa{font-family:'Cormorant Garamond',serif;font-size:1.45rem}
 .th-name.f-material{font-family:'Roboto Flex',sans-serif}.th-name.f-bento{font-family:Manrope,sans-serif;font-weight:800}
 .th-name.f-swiss{font-family:'Inter Tight',sans-serif;font-weight:900;letter-spacing:-.02em}.th-name.f-clay{font-family:Nunito,sans-serif;font-weight:900}
