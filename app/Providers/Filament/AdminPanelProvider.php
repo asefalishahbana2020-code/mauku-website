@@ -3,8 +3,10 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Http\Middleware\RequireMfaForManagers;
 use App\Support\Access;
 use App\Support\Erp;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -34,6 +36,13 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
+            ->profile(isSimple: false)
+            // Login 2 langkah: wajib untuk Owner & Admin, karyawan lain tidak (diatur RequireMfaForManagers)
+            ->multiFactorAuthentication(
+                [AppAuthentication::make()->recoverable()->brandName('Mauku Admin')],
+                isRequired: true,
+            )
+            ->multiFactorAuthenticationRequiredMiddlewareName(RequireMfaForManagers::class)
             ->brandName('Mauku Admin')
             ->brandLogo(fn () => view('filament.brand'))
             ->brandLogoHeight('2rem')

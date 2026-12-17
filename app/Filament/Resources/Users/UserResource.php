@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Access;
 use App\Support\RoleGate;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -86,6 +87,11 @@ class UserResource extends Resource
             ])
             ->recordActions([
                 EditAction::make()->mutateDataUsing(fn (array $data) => self::prepare($data)),
+                Action::make('resetMfa')->label('Reset login 2 langkah')->icon(Heroicon::OutlinedShieldExclamation)->color('warning')
+                    ->visible(fn (User $r) => $r->id !== auth()->id() && filled($r->app_authentication_secret))
+                    ->requiresConfirmation()->modalHeading('Reset login 2 langkah?')
+                    ->modalDescription('Pakai bila HP orang ini hilang / ganti HP. Saat login berikutnya ia diminta memasang aplikasi authenticator lagi.')
+                    ->action(fn (User $r) => $r->forceFill(['app_authentication_secret' => null, 'app_authentication_recovery_codes' => null])->save()),
                 DeleteAction::make()->hidden(fn (User $r) => $r->id === auth()->id()),
             ]);
     }
