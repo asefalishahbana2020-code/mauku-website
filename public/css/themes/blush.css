@@ -1,0 +1,61 @@
+/* ===== Tema website "Blush Arch": mawar lembut + sage, bingkai foto lengkung ===== */
+:root:root{--bg:#FBF5F1;--ink:#3B2A2C;--mut:#6E5A5C;--c1:#8E4A57;--c2:#B76E79;--c2t:#8E4A57;--soft:#F4E4E0;--card:#fff;--line:rgba(142,74,87,.12);--line2:rgba(142,74,87,.3);
+  --fh:'Playfair Display',Georgia,serif;--fb:'DM Sans',system-ui,sans-serif;--sage:#5B6A48;--arch:999px 999px 24px 24px;--tv-from:translateY(30px) scale(.98)}
+
+.topbar{background:#3B2A2C;color:#F7E9E5}
+.hdr{background:rgba(251,245,241,.84);border-bottom-color:var(--line)}
+.nav{background:rgba(255,255,255,.7);border-color:var(--line)}
+.nav a{letter-spacing:.4px;text-transform:none;font-size:14px;font-weight:500;color:var(--mut)}
+.nav a:hover{background:var(--soft)}
+.mbtn{background:#3B2A2C}
+
+/* Hero: teks kiri, foto/video dalam bingkai lengkung di kanan */
+.hero{background:radial-gradient(700px 420px at 80% 30%,#F4E1DC,transparent 70%),var(--bg);color:var(--ink);min-height:0;align-items:center}
+.hero.hero--video{height:auto}
+.hero__scrim{display:none}
+.hero__media{left:auto;right:max(48px,calc((100% - 1240px)/2));top:40px;bottom:40px;width:min(40%,470px);border-radius:var(--arch);overflow:hidden;box-shadow:0 40px 80px -40px rgba(142,74,87,.6);animation:bl-arch 1.3s cubic-bezier(.2,.7,.2,1) both}
+.hero::before{content:"";position:absolute;right:calc(max(48px,(100% - 1240px)/2) - 16px);top:24px;bottom:70px;width:min(40%,470px);border:1.5px solid #D9A9B0;border-radius:var(--arch);pointer-events:none}
+.hero__in{min-height:640px;align-items:center;padding:64px 48px}
+.hero__copy{max-width:min(560px,52%)}
+.hero h1{color:var(--ink);text-shadow:none;font-weight:500;letter-spacing:-.5px}
+.hero h1 em{color:var(--c1)}
+.hero__text,.hero__rating p{color:var(--mut)}
+.hero__badge{background:var(--soft);border-color:var(--line);color:var(--ink);backdrop-filter:none}
+.hero__badge span{background:var(--c1);color:#fff}
+.hero .btn-ghost{background:var(--c1);border-color:transparent;color:#fff;backdrop-filter:none;transition:transform .25s}
+.hero .btn-ghost:hover{transform:translateY(-2px)}
+.hero__side{position:absolute;right:calc(max(48px,(100% - 1240px)/2) + min(40%,470px) - 70px);bottom:84px;align-items:flex-start}
+.slot-card{box-shadow:0 18px 40px -18px rgba(142,74,87,.45);animation:bl-float 5s ease-in-out infinite}
+.slot-card__ic{background:var(--soft);color:var(--c1)}
+.vid-btn{background:rgba(255,255,255,.85);color:var(--ink);border-color:var(--line)}
+
+.mq{background:var(--soft);color:var(--c1)}
+
+/* Bentuk lengkung di foto */
+.care__card{border-radius:32px}
+.care__card.is-dark{background:var(--sage)}
+.care__media{border-radius:var(--arch)}
+.svc{border-radius:200px 200px 22px 22px}
+.svc__media{border-radius:200px 200px 14px 14px}
+.gal__item{border-radius:24px}
+.gal__item.is-big{border-radius:var(--arch)}
+.faq__media{border-radius:var(--arch)}
+.sec--dark{background:linear-gradient(135deg,#8E4A57,#6D3743)}
+.booking__pt{background:rgba(255,255,255,.1)}
+.rv{border-radius:24px}
+.rv__q{color:var(--c1)}
+.ft{background:#3B2A2C}
+
+@keyframes bl-arch{from{clip-path:inset(100% 0 0 0 round 999px 999px 0 0)}to{clip-path:inset(0 0 0 0 round 0)}}
+@keyframes bl-float{50%{transform:translateY(-8px)}}
+
+@media (max-width:820px){
+  .hero{flex-direction:column;align-items:stretch}
+  .hero__media{position:relative;inset:auto;order:2;width:auto;height:min(100vw,420px);margin:0 20px 40px}
+  .hero::before{display:none}
+  .hero__in{order:1;min-height:0;padding:36px 20px 28px}
+  .hero__copy{max-width:none}
+  .hero__side{position:static}
+  .svc{border-radius:140px 140px 20px 20px}.svc__media{border-radius:140px 140px 12px 12px}
+}
+@media (prefers-reduced-motion:reduce){.hero__media,.slot-card{animation:none}}

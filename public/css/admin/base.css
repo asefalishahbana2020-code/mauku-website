@@ -35,3 +35,37 @@
   .fi-btn:active:not([disabled]),.fi-icon-btn:active:not([disabled]),.fi-btn:hover:not([disabled]){transform:none}
   .fi-no-notification,.fi-page>.fi-page-header-main-ctn,.fi-page-content,.fi-modal-window{animation:none}
 }
+
+/* ===== Tampilan HP: logo di bar atas + menu cepat bawah (semua tema) ===== */
+.mk-mlogo,.mk-tabs{display:none}
+@media (max-width:1023px){
+  .fi-topbar .fi-topbar-open-sidebar-btn,.fi-topbar .fi-topbar-close-sidebar-btn{order:-1}
+  .mk-mlogo{display:flex;align-items:center;margin-inline-end:auto;text-decoration:none;min-height:44px}
+  .mk-mlogo .mk-logo b{font-size:20px}
+  .mk-mlogo .mk-logo span{display:none}
+  .mk-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;inset:auto 0 0 0;z-index:30;
+    padding:6px 8px calc(8px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--mk-tab-bg,#fff) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--mk-tab-line,rgba(0,0,0,.08))}
+  .dark .mk-tabs{--mk-tab-bg:var(--gray-900);--mk-tab-line:rgba(255,255,255,.1)}
+  .mk-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;
+    font-size:11px;font-weight:600;color:var(--gray-600);text-decoration:none}
+  .dark .mk-tab{color:var(--gray-400)}
+  .mk-tab-ic{position:relative;display:grid;place-items:center;width:56px;height:28px;border-radius:999px;
+    transition:background .2s,transform .22s cubic-bezier(.3,1.5,.5,1)}
+  .mk-tab:active .mk-tab-ic{transform:scale(.9)}
+  .mk-tab.on{color:var(--primary-800)}
+  .mk-tab.on .mk-tab-ic{background:var(--primary-100)}
+  .dark .mk-tab.on{color:#fff}
+  .dark .mk-tab.on .mk-tab-ic{background:rgba(255,255,255,.14)}
+  .mk-tab:focus-visible{outline:2px solid var(--primary-600);outline-offset:-2px;border-radius:12px}
+  .mk-tab-badge{position:absolute;top:-4px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;
+    background:#b42318;color:#fff;font-size:10px;font-weight:700;line-height:18px;text-align:center}
+  body:has(.mk-tabs) .fi-main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  body:has(.fi-sidebar.fi-sidebar-open) .mk-tabs{display:none}
+}
+@media (prefers-reduced-motion:reduce){.mk-tab-ic{transition:none}}
+@media (max-width:1023px){
+  .mk-mlogo .mk-logo b{color:var(--mk-mlogo-ink,var(--gray-950))}
+  .dark .mk-mlogo .mk-logo b{color:#fff}
+}

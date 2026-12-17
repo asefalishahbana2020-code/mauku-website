@@ -137,6 +137,7 @@ return [
         'color_wa' => '#25D366',
         'font_heading' => 'Cormorant Garamond',
         'font_body' => 'Inter',
+        'site_theme' => 'premium',
 
         // Susunan halaman
         'sections' => [

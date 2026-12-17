@@ -1,0 +1,30 @@
+/* Dasar semua tema website selain Premium. Tiap tema mengisi token warna di bawah lewat :root:root.
+   Tombol WhatsApp (.bar) TIDAK disentuh: desainnya final dan dikunci di <head>. */
+:root:root{--mut:#5B6660;--card:#fff;--soft:color-mix(in srgb,var(--c1) 10%,white);--line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.2);--c2t:var(--c2);--on1:#fff;--tv-from:translateY(24px)}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--fb)}
+.sec__lead,.faq__lead,.svc__body p,.svc__note,.stat__l,.faq__item p,.loc__row small,.rv__who small,.rv figcaption,.rv-sum small,.slot-card small,.perk small{color:var(--mut);opacity:1}
+.care__card:not(.is-dark),.svc,.faq__item,.loc__card,.rv,.perk{background:var(--card);border-color:var(--line)}
+.rv blockquote{color:var(--ink)}
+.eye{color:var(--c2t)}
+.sec--white{background:var(--card)}
+.stat{border-left-color:var(--line2)}
+.stat__v{color:var(--c1t,var(--c1))}
+.perk__ic,.loc__ic,.care__chip>span{background:var(--soft);color:var(--c1t,var(--c1))}
+.checks .ic{color:var(--c1t,var(--c1))}
+.faq__ic{background:var(--soft);color:var(--c1t,var(--c1))}
+.btn-main{background:var(--c1);color:var(--on1)}
+.btn-line{border-color:var(--line2);color:var(--ink)}
+.rv__av{background:var(--c1);color:var(--on1)}
+.nav a.is-active{background:var(--c1);color:var(--on1)}
+.hdr__call-ic{background:var(--c1);color:var(--on1)}
+
+/* Gerak muncul saat digulir (diaktifkan js/theme-reveal.js; tanpa JS semua langsung terlihat) */
+.tv{opacity:0;transform:var(--tv-from);transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--tv-d,0ms),transform .8s cubic-bezier(.2,.7,.2,1) var(--tv-d,0ms)}
+.tv.tv-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.tv{opacity:1;transform:none;transition:none}}
+
+/* Kontras (WCAG AA) */
+.hdr__call-tx small{opacity:1;color:var(--mut)}
+.is-dark .care__foot{opacity:1}
+.ft__bottom a{text-decoration:underline}

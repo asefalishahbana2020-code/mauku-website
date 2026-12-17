@@ -19,3 +19,4 @@ html:not(.dark){
 }
 .fi-btn{border-radius:999px}
 .fi-wi-stats-overview-stat-value{font-weight:700}
+:root{--to-r:10px}

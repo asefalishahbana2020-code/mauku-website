@@ -27,3 +27,4 @@ html:not(.dark){
 .fi-btn{border-radius:999px;font-weight:800}
 .fi-modal-window{border-radius:28px}
 .fi-wi-stats-overview-stat-value{font-weight:900}
+:root{--to-r:24px}

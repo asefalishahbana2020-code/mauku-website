@@ -49,6 +49,9 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2rem')
             // Tema tampilan admin (Pengaturan › Tema tampilan); website utama tidak terpengaruh
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString(AdminTheme::head()))
+            // Tampilan HP: logo di bar atas + menu cepat di bawah (Dasbor/Booking/Kasir/Inbox)
+            ->renderHook(PanelsRenderHook::TOPBAR_START, fn () => view('filament.hooks.mobile-logo'))
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => auth()->check() ? view('filament.hooks.mobile-tabs') : '')
             ->colors([
                 // Palet hijau zaitun Mauku (#535E33 = shade 600, dipakai tombol)
                 'primary' => [

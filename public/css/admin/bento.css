@@ -25,3 +25,4 @@ html:not(.dark){
 .fi-btn{border-radius:14px;font-weight:700}
 .fi-modal-window{border-radius:24px}
 .fi-wi-stats-overview-stat-value{font-weight:800}
+:root{--to-r:20px}

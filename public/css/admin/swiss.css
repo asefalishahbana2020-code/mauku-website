@@ -28,3 +28,4 @@ html:not(.dark){
 }
 .fi-btn,.fi-badge,.fi-modal-window,.fi-dropdown-panel,.fi-tabs{border-radius:0}
 .fi-wi-stats-overview-stat-value{font-weight:900;letter-spacing:-.03em}
+:root{--to-r:0}
