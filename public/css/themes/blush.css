@@ -59,3 +59,8 @@
   .svc{border-radius:140px 140px 20px 20px}.svc__media{border-radius:140px 140px 12px 12px}
 }
 @media (prefers-reduced-motion:reduce){.hero__media,.slot-card{animation:none}}
+/* Mewah: cahaya mawar lembut */
+:root:root{--lx-ease:cubic-bezier(.22,.8,.24,1);--lx-lift:-6px;--lx-zoom:1.05;--lx-sheen:rgba(255,230,236,.45);--lx-grain:.045;
+  --lx-sh:0 2px 8px rgba(142,74,87,.06),0 34px 64px -30px rgba(142,74,87,.38);--lx-ring:rgba(142,74,87,.25)}
+/* Label durasi & lokasi di bawah foto lengkung supaya tidak terpotong */
+.svc__media .chip{top:auto;bottom:10px}

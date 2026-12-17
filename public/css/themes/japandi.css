@@ -58,3 +58,6 @@
   .sec{padding-top:64px;padding-bottom:64px}
 }
 @media (prefers-reduced-motion:reduce){.hero__img.kb{animation:none}}
+/* Mewah: sangat tenang, hampir tanpa angkat, tekstur kertas washi */
+:root:root{--lx-ease:cubic-bezier(.25,.6,.2,1);--lx-lift:-2px;--lx-zoom:1.03;--lx-sheen:rgba(255,255,255,.18);--lx-grain:.07;
+  --lx-sh:0 18px 40px -30px rgba(43,42,39,.35);--lx-ring:rgba(125,91,63,.45)}

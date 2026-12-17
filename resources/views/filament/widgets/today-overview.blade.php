@@ -7,9 +7,8 @@
 .to-hi p{margin:0;font-size:.92rem;color:var(--gray-600)}
 .dark .to-hi p{color:var(--gray-400)}
 .to-grid{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
-.to-t{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--to-r,16px);background:var(--to-bg,#fff);border:1px solid var(--to-line,rgba(0,0,0,.07));color:var(--gray-950);text-decoration:none;min-height:96px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .2s}
+.to-t{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--to-r,16px);background:var(--to-bg,#fff);border:1px solid var(--to-line,rgba(0,0,0,.07));color:var(--gray-950);text-decoration:none;min-height:96px}
 .dark .to-t{--to-bg:rgba(255,255,255,.05);--to-line:rgba(255,255,255,.1);color:#fff}
-a.to-t:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(0,0,0,.35)}
 .to-t span{font-size:.8rem;font-weight:600;color:var(--gray-600)}
 .dark .to-t span{color:var(--gray-400)}
 .to-t b{font-size:1.7rem;font-weight:700;line-height:1.1}
@@ -41,7 +40,7 @@ a.to-t:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(0,0,0,
  .to-big{grid-column:1/-1;grid-row:auto}
  .to-next{grid-column:1/-1}
 }
-@media (prefers-reduced-motion:reduce){.to-t{transition:none}a.to-t:hover{transform:none}}
+
 </style>
 <div class="to-hi">
     <small>{{ $dateLabel }}</small>

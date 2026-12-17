@@ -26,3 +26,6 @@ html:not(.dark){
 .fi-modal-window{border-radius:24px}
 .fi-wi-stats-overview-stat-value{font-weight:800}
 :root{--to-r:20px}
+/* Mewah: kotak memantul ringan, bayangan dalam */
+:root{--lx-ease:cubic-bezier(.34,1.45,.64,1);--lx-dur:.4s;--lx-lift:-4px;--lx-sheen:rgba(255,255,255,.22);--lx-bar:#c2361a;
+  --lx-sh-h:0 2px 4px rgba(24,24,27,.05),0 24px 40px -20px rgba(24,24,27,.35)}
