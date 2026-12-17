@@ -33,15 +33,21 @@ class CsSettings extends SiteSettings
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftEllipsis;
 
-    protected static ?string $navigationLabel = 'CS WhatsApp AI';
+    protected static ?string $navigationLabel = 'WhatsApp otomatis';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
 
     protected static ?string $title = 'CS WhatsApp AI';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $slug = 'cs-whatsapp';
+
+    /** Satu menu untuk CS AI dan Pesan otomatis (tab). */
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return [static::getRouteName(), Settings\MessageSettings::getRouteName()];
+    }
 
     public function getSubheading(): ?string
     {
@@ -79,6 +85,7 @@ class CsSettings extends SiteSettings
     public function content(Schema $schema): Schema
     {
         return $schema->components([
+            View::make('filament.partials.wa-tabs')->viewData(['active' => 'cs']),
             View::make('filament.pages.cs-settings'),
             Form::make([EmbeddedSchema::make('form')])
                 ->id('form')

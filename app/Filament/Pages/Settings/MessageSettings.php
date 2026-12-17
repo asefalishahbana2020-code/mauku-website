@@ -7,6 +7,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Support\Icons\Heroicon;
 
 class MessageSettings extends ErpSettingsPage
@@ -16,6 +17,9 @@ class MessageSettings extends ErpSettingsPage
     protected static ?string $navigationLabel = 'Pesan WhatsApp otomatis';
 
     protected static ?string $title = 'Pesan WhatsApp otomatis';
+
+    /** Tampil sebagai tab di menu "WhatsApp otomatis" (CsSettings). */
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?int $navigationSort = 5;
 
@@ -29,6 +33,7 @@ class MessageSettings extends ErpSettingsPage
     protected function plain(): ?array
     {
         return [
+            View::make('filament.partials.wa-tabs')->viewData(['active' => 'pesan']),
             Section::make('Pengingat booking (H-1)')->schema([
                 Textarea::make('erp_reminder_template')->label('Pesan pengingat')->rows(5)->maxLength(600)
                     ->helperText('Kode otomatis: {nama} {hari} {tanggal} {jam} {layanan} {terapis} {tempat}. Jangan cantumkan harga.'),

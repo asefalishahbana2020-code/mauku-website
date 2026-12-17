@@ -17,7 +17,7 @@
 @php($list = $this->conversations())
 @php($cur = $this->current())
 @if (! $this->aiGlobal())
-    <div class="km-card" style="padding:10px 16px"><span class="km-badge warn">CS AI mati</span> <span class="km-muted">Semua chat masuk ke sini. Nyalakan di <a href="{{ \App\Filament\Pages\CsSettings::getUrl() }}" style="text-decoration:underline">Pengaturan › CS WhatsApp AI</a>.</span></div>
+    <div class="km-card" style="padding:10px 16px"><span class="km-badge warn">CS AI mati</span> <span class="km-muted">Semua chat masuk ke sini. Nyalakan di <a href="{{ \App\Filament\Pages\CsSettings::getUrl() }}" style="text-decoration:underline">Pengaturan › WhatsApp otomatis</a>.</span></div>
 @endif
 <div class="wi {{ $cur ? 'has-c' : '' }}" wire:poll.10s>
     <div class="km-card wi-list">
