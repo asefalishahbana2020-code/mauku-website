@@ -4,6 +4,8 @@ namespace App\Services\Erp;
 
 use App\Models\Employee;
 use App\Models\Setting;
+use App\Support\Audit;
+use App\Support\Erp;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -174,6 +176,8 @@ class Commission
 
         return DB::transaction(function () use ($changes, $d, $eff) {
             foreach ($changes as $c) {
+                Audit::note('ubah', 'Persen komisi', ($c['scope'] === 'division' ? 'Divisi '.(Erp::DIVISIONS[$c['division']] ?? $c['division']) : (Employee::find($c['employee_id'])?->name ?? 'Karyawan')).' · berlaku '.$d,
+                    ['rate' => [$c['scope'] === 'division' ? self::divisionRate($c['division'], $d) : self::employeeRate($c['employee_id'], $d), $c['rate']]]);
                 DB::table('commission_rates')->where(['scope' => $c['scope'], 'division' => $c['division'], 'employee_id' => $c['employee_id']])
                     ->whereDate('effective_from', $d)->delete(); // perubahan lain di tanggal yang sama digantikan
                 DB::table('commission_rates')->insert($c + ['effective_from' => $d, 'created_by' => auth()->id(), 'created_at' => now(), 'updated_at' => now()]);
@@ -256,6 +260,7 @@ class Commission
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('transaction_items')->whereIn('id', $items->pluck('id'))->update(['payout_id' => $id]);
+            Audit::note('buat', 'Bayar komisi', (Employee::find($employeeId)?->name ?? 'Karyawan').' · '.$from->toDateString().' s/d '.$to->toDateString(), ['amount' => [null, $amount]]);
 
             return ['id' => $id, 'amount' => $amount, 'items' => $items->count()];
         });
@@ -268,7 +273,9 @@ class Commission
         }
         DB::transaction(function () use ($payoutId) {
             DB::table('transaction_items')->where('payout_id', $payoutId)->update(['payout_id' => null]);
+            $p = DB::table('commission_payouts')->where('id', $payoutId)->first();
             DB::table('commission_payouts')->where('id', $payoutId)->delete();
+            Audit::note('hapus', 'Bayar komisi', (Employee::find($p->employee_id ?? 0)?->name ?? 'Karyawan').' · '.($p->period_from ?? '').' s/d '.($p->period_to ?? ''), ['amount' => [$p->amount ?? null, null]]);
         });
     }
 }

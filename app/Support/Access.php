@@ -7,6 +7,7 @@ use App\Filament\Pages\Cashier;
 use App\Filament\Pages\FollowupPage;
 use App\Filament\Pages\MyAttendance;
 use App\Filament\Pages\TherapistCalendar;
+use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\GiftVouchers\GiftVoucherResource;
@@ -33,7 +34,7 @@ class Access
     ];
 
     /** Menu khusus owner. */
-    public const OWNER_ONLY = [UserResource::class, BackupPage::class];
+    public const OWNER_ONLY = [UserResource::class, BackupPage::class, ActivityLogResource::class];
 
     public static function role(): ?string
     {
