@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Materials\Pages;
 
 use App\Filament\Resources\Materials\MaterialResource;
 use App\Models\Material;
+use App\Services\Erp\Export;
 use App\Services\Erp\Stock;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -26,6 +27,15 @@ class ManageMaterials extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('export')->label('Ekspor Excel')->icon(Heroicon::OutlinedDocumentArrowDown)->color('gray')
+                ->modalHeading('Ekspor stok bahan')->modalWidth('md')->modalSubmitActionLabel('Unduh Excel')
+                ->modalDescription('Berisi stok sekarang dan semua mutasi (masuk, dipakai, opname) pada tanggal yang dipilih.')
+                ->fillForm(['from' => today()->startOfMonth()->toDateString(), 'to' => today()->toDateString()])
+                ->schema([
+                    DatePicker::make('from')->label('Dari')->required()->native(false)->displayFormat('d M Y'),
+                    DatePicker::make('to')->label('Sampai')->required()->native(false)->displayFormat('d M Y'),
+                ])
+                ->action(fn (array $data) => Export::stock($data['from'], $data['to'])),
             Action::make('receive')->label('Stok masuk')->icon(Heroicon::OutlinedArrowDownTray)
                 ->modalHeading('Stok masuk (beli bahan)')->modalWidth('3xl')->modalSubmitActionLabel('Simpan stok masuk')
                 ->fillForm(['date' => today()->toDateString(), 'account' => 'kas', 'rows' => [['material_id' => null, 'qty' => null, 'total' => null]]])

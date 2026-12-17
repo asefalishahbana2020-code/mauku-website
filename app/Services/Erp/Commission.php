@@ -211,7 +211,7 @@ class Commission
     }
 
     // ---------------- laporan & pembayaran ----------------
-    private static function items(Carbon $from, Carbon $to)
+    public static function items(Carbon $from, Carbon $to)
     {
         return DB::table('transaction_items as i')->join('transactions as t', 't.id', '=', 'i.transaction_id')
             ->where('t.status', 'lunas')->where('i.item_type', 'service')->whereNotNull('i.therapist_id')

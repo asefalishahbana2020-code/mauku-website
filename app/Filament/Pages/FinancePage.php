@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\CashEntry;
 use App\Models\FinanceCategory;
 use App\Models\Shift;
+use App\Services\Erp\Export;
 use App\Services\Erp\Finance;
 use App\Support\Erp;
 use App\Support\RoleGate;
@@ -113,6 +114,10 @@ class FinancePage extends Page
 
     protected function getHeaderActions(): array
     {
-        return [$this->addAction()];
+        return [
+            Action::make('export')->label('Ekspor Excel')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+                ->action(fn () => Export::sales(...$this->range())),
+            $this->addAction(),
+        ];
     }
 }

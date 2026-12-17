@@ -7,6 +7,7 @@ use App\Models\EmployeeLoan;
 use App\Models\PayrollRun;
 use App\Models\PayrollSlip;
 use App\Services\Erp\Commission;
+use App\Services\Erp\Export;
 use App\Services\Erp\Payroll;
 use App\Support\Access;
 use App\Support\Erp;
@@ -256,6 +257,11 @@ class PayrollPage extends Page
 
     protected function getHeaderActions(): array
     {
-        return [$this->openAction(), $this->loanAction()];
+        return [
+            Action::make('export')->label('Ekspor Excel')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+                ->visible(fn () => $this->current() !== null)
+                ->action(fn () => Export::payroll($this->current())),
+            $this->openAction(), $this->loanAction(),
+        ];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Employee;
 use App\Models\Setting;
 use App\Services\Erp\Commission;
+use App\Services\Erp\Export;
 use App\Support\Erp;
 use App\Support\RoleGate;
 use BackedEnum;
@@ -94,6 +95,8 @@ class Commissions extends Page
         $cut = Commission::cutoffDay();
 
         return [
+            Action::make('export')->label('Ekspor Excel')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+                ->action(fn () => Export::commission($this->current()['from'], $this->current()['to'])),
             Action::make('rates')->label('Atur persen')->icon(Heroicon::OutlinedAdjustmentsHorizontal)
                 ->modalHeading('Atur persen komisi')->modalWidth('2xl')->modalSubmitActionLabel('Simpan')
                 ->modalDescription('Dasar komisi = harga setelah diskon, sebelum pajak. Persen khusus terapis menggantikan persen divisinya.')
