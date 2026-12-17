@@ -31,7 +31,7 @@ class StatResource extends Resource
 
     protected static ?string $navigationLabel = 'Angka pencapaian';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Website';
+    protected static string|\UnitEnum|null $navigationGroup = 'Isi Website';
 
     protected static ?int $navigationSort = 8;
 

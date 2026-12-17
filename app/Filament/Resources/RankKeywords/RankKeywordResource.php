@@ -38,11 +38,11 @@ class RankKeywordResource extends Resource
 
     protected static ?string $navigationLabel = 'Posisi Google Maps';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Akuisisi Pelanggan Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'Google Maps';
 
     protected static ?string $slug = 'posisi-google-maps';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 3;
 
     public static function getNavigationBadge(): ?string
     {

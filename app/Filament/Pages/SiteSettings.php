@@ -39,7 +39,7 @@ class SiteSettings extends Page
 
     protected static ?string $navigationLabel = 'Isi website';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Website';
+    protected static string|\UnitEnum|null $navigationGroup = 'Isi Website';
 
     protected static ?string $title = 'Isi website';
 

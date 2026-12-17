@@ -35,11 +35,11 @@ class GbpPostResource extends Resource
 
     protected static ?string $navigationLabel = 'Postingan Google Maps';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Akuisisi Pelanggan Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'Google Maps';
 
     protected static ?string $slug = 'postingan-google-maps';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 2;
 
     public static function getNavigationBadge(): ?string
     {

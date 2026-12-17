@@ -49,7 +49,7 @@ class KolResource extends Resource
 
     protected static ?string $navigationLabel = 'KOL Lokal';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Akuisisi Pelanggan Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media Lokal';
 
     /** true = daftar Media Lokal (akun info, media berita, komunitas). */
     protected static bool $media = false;

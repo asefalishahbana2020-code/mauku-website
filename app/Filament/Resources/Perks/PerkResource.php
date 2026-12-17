@@ -32,7 +32,7 @@ class PerkResource extends Resource
 
     protected static ?string $navigationLabel = 'Keunggulan';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Website';
+    protected static string|\UnitEnum|null $navigationGroup = 'Isi Website';
 
     protected static ?int $navigationSort = 4;
 
