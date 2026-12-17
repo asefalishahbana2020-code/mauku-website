@@ -76,7 +76,7 @@ class BookingResource extends Resource
         return [
             Grid::make(2)->schema([
                 DatePicker::make('date')->label('Tanggal')->required()->native(false)->displayFormat('D, d M Y')->default(today())->minDate(today()->subDays(7)),
-                Radio::make('location')->label('Tempat')->options(['store' => 'Di salon', 'home' => 'Home care'])->default('store')->inline()->live(),
+                Radio::make('location')->label('Tempat')->options(['store' => 'Di Outlet', 'home' => 'Home Care'])->default('store')->inline()->live(),
                 Select::make('customer_id')->label('Pelanggan terdaftar')->searchable()->live()
                     ->getSearchResultsUsing(fn (string $search) => Customer::where('name', 'like', "%{$search}%")->orWhere('phone', 'like', '%'.preg_replace('/\D/', '', $search).'%')
                         ->limit(20)->get()->mapWithKeys(fn ($c) => [$c->id => $c->name.($c->phone ? ' · '.$c->phone : '')]))
@@ -143,7 +143,7 @@ class BookingResource extends Resource
             ->columns([
                 TextColumn::make('date')->label('Tanggal')->date('D, d M')->sortable()->description(fn (Booking $r) => $r->timeLabel()),
                 TextColumn::make('customer_name')->label('Pelanggan')->weight('bold')->searchable(['customer_name', 'customer_phone'])
-                    ->description(fn (Booking $r) => $r->location === 'home' ? 'Home care · '.str($r->address)->limit(30) : 'Di salon'),
+                    ->description(fn (Booking $r) => $r->location === 'home' ? 'Home Care · '.str($r->address)->limit(30) : 'Di Outlet'),
                 TextColumn::make('services')->label('Layanan & terapis')->state(fn (Booking $r) => $r->items->map(fn ($i) => $i->start_at->format('H:i').' '.$i->service_name.($i->therapist ? ' · '.$i->therapist->name : ''))->all())
                     ->listWithLineBreaks(),
                 TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => Booking::STATUSES[$state] ?? $state)

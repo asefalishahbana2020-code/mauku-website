@@ -132,7 +132,7 @@ class Cashier extends Page
                         ->getSearchResultsUsing(fn (string $search) => Customer::where('name', 'like', "%{$search}%")->orWhere('phone', 'like', '%'.preg_replace('/\D/', '', $search).'%')
                             ->limit(20)->get()->mapWithKeys(fn ($c) => [$c->id => $c->name.($c->phone ? ' · '.$c->phone : '')]))
                         ->getOptionLabelUsing(fn ($value) => ($c = Customer::find($value)) ? $c->name.($c->phone ? ' · '.$c->phone : '') : null),
-                    Radio::make('location')->label('Tempat layanan')->options(['store' => 'Di salon', 'home' => 'Home care'])->default('store')->inline()->live()
+                    Radio::make('location')->label('Tempat layanan')->options(['store' => 'Di Outlet', 'home' => 'Home Care'])->default('store')->inline()->live()
                         ->afterStateUpdated(fn ($state) => $this->reprice($state)),
                     TextInput::make('customer_name')->label('Nama (bila belum terdaftar)')->maxLength(120)->placeholder('Umum')
                         ->hidden(fn (Get $get) => filled($get('customer_id'))),

@@ -401,7 +401,7 @@ class Pos
         $w = 30;
         $ln = fn ($a, $b) => $a.str_repeat(' ', max(1, $w - mb_strlen($a) - mb_strlen($b))).$b;
         $n = fn ($v) => number_format((int) $v, 0, ',', '.');
-        $out = [(Setting::get('brand_name') ?: 'Mauku').' Salon & Spa', 'No: '.$t->number, 'Tgl: '.$t->created_at->translatedFormat('d M Y H:i'), ...($t->location === 'home' ? ['Layanan: Home care'] : []), str_repeat('-', $w)];
+        $out = [(Setting::get('brand_name') ?: 'Mauku').' Salon & Spa', 'No: '.$t->number, 'Tgl: '.$t->created_at->translatedFormat('d M Y H:i'), ...($t->location === 'home' ? ['Layanan: Home Care'] : []), str_repeat('-', $w)];
         foreach ($t->items as $i) {
             $out[] = $i->name.($i->therapist ? ' ('.$i->therapist->name.')' : '');
             $out[] = $ln(' '.$i->qty.' x '.$n($i->price), $n($i->price * $i->qty));

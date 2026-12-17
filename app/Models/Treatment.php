@@ -22,7 +22,7 @@ class Treatment extends Model
     public function priceLabel(): string
     {
         return $this->name.' · '.Erp::rp($this->price)
-            .($this->home_care && $this->home_price !== null && (int) $this->home_price !== (int) $this->price ? ' / home '.Erp::rp($this->home_price) : '');
+            .($this->home_care && $this->home_price !== null && (int) $this->home_price !== (int) $this->price ? ' / Home Care '.Erp::rp($this->home_price) : '');
     }
 
     public function materials()

@@ -55,12 +55,12 @@ class TreatmentResource extends Resource
             Select::make('division')->label('Divisi')->options(['salon' => 'Salon', 'spa' => 'Spa'])->default('spa')->required()->native(false)
                 ->helperText('Dasar persen komisi terapis.'),
             TextInput::make('code')->label('Kode (opsional)')->maxLength(20),
-            TextInput::make('price')->label('Harga di salon')->numeric()->prefix('Rp')->minValue(0)->maxValue(100000000)->required(),
+            TextInput::make('price')->label('Harga di Outlet')->numeric()->prefix('Rp')->minValue(0)->maxValue(100000000)->required(),
             TextInput::make('duration_min')->label('Durasi')->numeric()->suffix('menit')->minValue(5)->maxValue(600)->default(60)->required(),
             Toggle::make('home_care')->label('Bisa home care')->helperText('Hanya layanan spa untuk wanita & anak.')->live(),
-            TextInput::make('home_price')->label('Harga home care')->numeric()->prefix('Rp')->minValue(0)->maxValue(100000000)
+            TextInput::make('home_price')->label('Harga Home Care')->numeric()->prefix('Rp')->minValue(0)->maxValue(100000000)
                 ->visible(fn (Get $get) => (bool) $get('home_care'))
-                ->helperText('Kosongkan bila sama dengan harga di salon.'),
+                ->helperText('Kosongkan bila sama dengan harga di Outlet.'),
             Toggle::make('active')->label('Aktif')->default(true),
             Textarea::make('description')->label('Keterangan (opsional)')->rows(2)->maxLength(500)->columnSpanFull(),
             Repeater::make('materials')->relationship()->label('Bahan terpakai per 1x layanan (stok otomatis berkurang)')
@@ -83,8 +83,8 @@ class TreatmentResource extends Resource
                 TextColumn::make('division')->label('Divisi')->badge()->formatStateUsing(fn ($state) => Erp::DIVISIONS[$state] ?? $state)
                     ->color(fn ($state) => $state === 'spa' ? 'success' : 'warning'),
                 TextColumn::make('duration_min')->label('Durasi')->suffix(' mnt')->sortable(),
-                TextColumn::make('price')->label('Harga di salon')->formatStateUsing(fn ($state) => Erp::rp($state))->sortable(),
-                TextColumn::make('home_care')->label('Home care')->formatStateUsing(fn ($state, Treatment $r) => $state ? Erp::rp($r->priceFor('home')) : '–'),
+                TextColumn::make('price')->label('Harga di Outlet')->formatStateUsing(fn ($state) => Erp::rp($state))->sortable(),
+                TextColumn::make('home_care')->label('Harga Home Care')->formatStateUsing(fn ($state, Treatment $r) => $state ? Erp::rp($r->priceFor('home')) : '–'),
                 ToggleColumn::make('active')->label('Aktif'),
             ])
             ->filters([
