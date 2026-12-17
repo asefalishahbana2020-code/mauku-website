@@ -7,6 +7,7 @@ use App\Filament\Pages\Cashier;
 use App\Filament\Pages\FollowupPage;
 use App\Filament\Pages\MyAttendance;
 use App\Filament\Pages\TherapistCalendar;
+use App\Filament\Pages\WaInbox;
 use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Filament\Resources\Customers\CustomerResource;
@@ -31,6 +32,7 @@ class Access
         CustomerResource::class => ['kasir', 'karyawan'],
         GiftVoucherResource::class => ['kasir'],
         FollowupPage::class => ['kasir'],
+        WaInbox::class => ['kasir', 'karyawan'],
     ];
 
     /** Menu khusus owner. */

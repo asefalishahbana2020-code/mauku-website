@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\AiAnalyst;
 use App\Services\Backup;
+use App\Services\CsWa\CsAi;
 use Closure;
 use Illuminate\Http\Request;
 use Throwable;
@@ -25,6 +26,10 @@ class AiWeeklyReport
             AiAnalyst::maybeRunWeekly();
         } catch (Throwable) {
             // jangan ganggu pengunjung
+        }
+        try {
+            CsAi::prune();
+        } catch (Throwable) {
         }
         try {
             Backup::maybeRun();

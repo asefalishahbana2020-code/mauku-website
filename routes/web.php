@@ -1,42 +1,65 @@
 <?php
 
+use App\Http\Controllers\GoogleAdsFeedController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SendwiaWebhookController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\WaClickController;
+use App\Models\Faq;
+use App\Models\GalleryImage;
+use App\Models\Kol;
+use App\Models\Review;
+use App\Models\SeoPage;
+use App\Models\Service;
+use App\Models\Setting;
+use App\Support\ReviewLink;
+use App\Support\Site;
+use App\Support\SitePages;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 Route::get('/', HomeController::class)->name('home');
 
 Route::post('/t/wa', [WaClickController::class, 'store'])
     ->middleware('throttle:30,1')
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('track.wa');
 
 Route::post('/t/v', [VisitController::class, 'store'])
     ->middleware('throttle:120,1')
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('track.visit');
 
+// Webhook Sendwia (CS WhatsApp AI); keaslian dicek lewat tanda tangan HMAC
+Route::post('/hook/sendwia', SendwiaWebhookController::class)
+    ->middleware('throttle:300,1')
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->name('hook.sendwia');
+
 // Konversi offline Google Ads (link rahasia, diambil Google Ads tiap hari)
-Route::get('/gads/{token}/konversi.csv', \App\Http\Controllers\GoogleAdsFeedController::class)
+Route::get('/gads/{token}/konversi.csv', GoogleAdsFeedController::class)
     ->middleware('throttle:30,1')
     ->where('token', '[A-Za-z0-9]{32,64}')
     ->name('gads.feed');
 
 Route::get('/sitemap.xml', function () {
-    $last = collect([\App\Models\Setting::max('updated_at'), \App\Models\Service::max('updated_at'), \App\Models\Faq::max('updated_at'),
-        \App\Models\Review::max('updated_at'), \App\Models\GalleryImage::max('updated_at')])->filter()->max();
+    $last = collect([Setting::max('updated_at'), Service::max('updated_at'), Faq::max('updated_at'),
+        Review::max('updated_at'), GalleryImage::max('updated_at')])->filter()->max();
     $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach (\App\Support\SitePages::indexed() as $path) {
-        $xml .= '<url><loc>'.e(url($path)).'</loc>'.($last ? '<lastmod>'.\Illuminate\Support\Carbon::parse($last)->toAtomString().'</lastmod>' : '').'</url>';
+    foreach (SitePages::indexed() as $path) {
+        $xml .= '<url><loc>'.e(url($path)).'</loc>'.($last ? '<lastmod>'.Carbon::parse($last)->toAtomString().'</lastmod>' : '').'</url>';
     }
 
     return response($xml.'</urlset>', 200, ['Content-Type' => 'application/xml; charset=utf-8', 'Cache-Control' => 'public, max-age=3600']);
 })->name('sitemap');
-Route::get('/kebijakan-privasi', fn () => view('site.privacy', ['site' => new \App\Support\Site(\App\Models\Setting::all_())]))->name('privacy');
+Route::get('/kebijakan-privasi', fn () => view('site.privacy', ['site' => new Site(Setting::all_())]))->name('privacy');
 
 // Link bio media sosial: pengunjung tercatat sesuai sumbernya (IG/TikTok sering menyembunyikan asal kunjungan)
-foreach (collect(\App\Support\SitePages::SHORT)->flatMap(fn ($v, $k) => array_fill_keys(array_merge([$k], $v[3]), [$v[0], $v[1]]))->all() as $path => [$src, $med]) {
+foreach (collect(SitePages::SHORT)->flatMap(fn ($v, $k) => array_fill_keys(array_merge([$k], $v[3]), [$v[0], $v[1]]))->all() as $path => [$src, $med]) {
     Route::get('/'.$path, fn () => redirect('/?'.http_build_query(array_merge(
         ['utm_source' => $src, 'utm_medium' => $med, 'utm_campaign' => $med === 'maps' ? 'profil-google' : 'link-bio'],
         array_filter(request()->only(['utm_content'])),
@@ -46,16 +69,16 @@ foreach (collect(\App\Support\SitePages::SHORT)->flatMap(fn ($v, $k) => array_fi
 // Link ulasan Google: maukusalonspa.id/ulasan (?s=kasir|homecare|wa). Hanya dihitung per sumber, tanpa data pribadi.
 Route::get('/ulasan', function () {
     $src = (string) request('s', 'web');
-    $src = array_key_exists($src, \App\Support\ReviewLink::SOURCES) ? $src : 'web';
+    $src = array_key_exists($src, ReviewLink::SOURCES) ? $src : 'web';
     $bot = preg_match('/bot|crawl|spider|preview|facebookexternalhit|whatsapp|headless/i', (string) request()->userAgent());
     if (! $bot) {
         try {
-            \Illuminate\Support\Facades\DB::table('review_clicks')->insert(['source' => $src, 'created_at' => now()]);
-        } catch (\Throwable) {
+            DB::table('review_clicks')->insert(['source' => $src, 'created_at' => now()]);
+        } catch (Throwable) {
         }
     }
-    $site = \App\Models\Setting::all_();
-    $to = \App\Support\ReviewLink::target() ?: ($site['google_reviews_url'] ?? null) ?: ($site['maps_url'] ?? null) ?: url('/');
+    $site = Setting::all_();
+    $to = ReviewLink::target() ?: ($site['google_reviews_url'] ?? null) ?: ($site['maps_url'] ?? null) ?: url('/');
 
     return redirect()->away($to, 302)->header('Cache-Control', 'no-store')->header('X-Robots-Tag', 'noindex');
 })->middleware('throttle:60,1')->name('go.review');
@@ -65,22 +88,22 @@ Route::get('/admin-cetak/ulasan/{source}', function (string $source) {
     if (! auth()->check()) {
         return redirect('/admin/login');
     }
-    abort_unless(array_key_exists($source, \App\Support\ReviewLink::SOURCES), 404);
-    $svg = \App\Support\ReviewLink::qrSvg($source);
+    abort_unless(array_key_exists($source, ReviewLink::SOURCES), 404);
+    $svg = ReviewLink::qrSvg($source);
     if (request()->boolean('unduh')) {
         return response($svg, 200, ['Content-Type' => 'image/svg+xml', 'Content-Disposition' => 'attachment; filename="qr-ulasan-'.$source.'.svg"']);
     }
-    $s = \App\Models\Setting::all_();
+    $s = Setting::all_();
 
     return view('review-card', ['svg' => $svg, 'brand' => $s['brand_name'] ?? 'Mauku', 'tagline' => $s['tagline'] ?? '',
-        'short' => preg_replace('#^https?://#', '', \App\Support\ReviewLink::url())]);
+        'short' => preg_replace('#^https?://#', '', ReviewLink::url())]);
 })->name('review.print');
 
 // Link khusus KOL / media lokal: maukusalonspa.id/rina (TikTok: /rina/tt). /k/rina tetap berfungsi.
 $kolRedirect = function (string $slug, ?string $via = null) {
-    $kol = \App\Models\Kol::query()->where('slug', strtolower($slug))->first();
+    $kol = Kol::query()->where('slug', strtolower($slug))->first();
     $medium = ['ig' => 'instagram', 'tt' => 'tiktok', 'fb' => 'facebook', 'yt' => 'youtube'][strtolower((string) $via)] ?? $kol?->platform;
-    $q = $kol ? ['utm_source' => 'kol', 'utm_medium' => $medium, 'utm_campaign' => $kol->slug, 'utm_content' => \Illuminate\Support\Str::slug($kol->branch)] : [];
+    $q = $kol ? ['utm_source' => 'kol', 'utm_medium' => $medium, 'utm_campaign' => $kol->slug, 'utm_content' => Str::slug($kol->branch)] : [];
 
     return redirect('/'.($q ? '?'.http_build_query($q) : ''), 302)->header('Cache-Control', 'no-store');
 };
@@ -90,21 +113,21 @@ Route::get('/k/{slug}/{via?}', $kolRedirect)->where(['slug' => '[A-Za-z0-9-]{1,4
 Route::fallback(function () use ($kolRedirect) {
     $parts = explode('/', trim(request()->path(), '/'));
     // Halaman SEO per area (dibuat agen AI di admin)
-    if (count($parts) === 1 && preg_match('/^[a-z0-9-]{3,80}$/', $parts[0]) && \Illuminate\Support\Facades\Schema::hasTable('seo_pages')) {
-        $page = \App\Models\SeoPage::query()->where('slug', $parts[0])->first();
+    if (count($parts) === 1 && preg_match('/^[a-z0-9-]{3,80}$/', $parts[0]) && Schema::hasTable('seo_pages')) {
+        $page = SeoPage::query()->where('slug', $parts[0])->first();
         if ($page && ($page->status === 'published' || auth()->check())) {
-            $s = \App\Models\Setting::all_();
+            $s = Setting::all_();
 
             return response()->view('site.area', [
-                'page' => $page, 's' => $s, 'site' => new \App\Support\Site($s),
-                'services' => \App\Models\Service::visible()->get(),
-                'others' => \App\Models\SeoPage::query()->published()->whereKeyNot($page->id)->orderByDesc('published_at')->limit(8)->get(),
+                'page' => $page, 's' => $s, 'site' => new Site($s),
+                'services' => Service::visible()->get(),
+                'others' => SeoPage::query()->published()->whereKeyNot($page->id)->orderByDesc('published_at')->limit(8)->get(),
             ])->header('Cache-Control', $page->status === 'published' ? 'public, max-age=300' : 'no-store');
         }
     }
     if (count($parts) <= 2 && preg_match('/^[a-z0-9-]{2,40}$/i', $parts[0] ?? '')
         && (! isset($parts[1]) || in_array(strtolower($parts[1]), ['ig', 'tt', 'fb', 'yt'], true))
-        && \App\Models\Kol::query()->where('slug', strtolower($parts[0]))->exists()) {
+        && Kol::query()->where('slug', strtolower($parts[0]))->exists()) {
         return $kolRedirect($parts[0], $parts[1] ?? null);
     }
     abort(404);
