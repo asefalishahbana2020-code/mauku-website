@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\AiAnalyst;
 use App\Services\Backup;
 use App\Services\CsWa\CsAi;
+use App\Services\Erp\Survey;
 use Closure;
 use Illuminate\Http\Request;
 use Throwable;
@@ -26,6 +27,10 @@ class AiWeeklyReport
             AiAnalyst::maybeRunWeekly();
         } catch (Throwable) {
             // jangan ganggu pengunjung
+        }
+        try {
+            Survey::tick();
+        } catch (Throwable) {
         }
         try {
             CsAi::prune();

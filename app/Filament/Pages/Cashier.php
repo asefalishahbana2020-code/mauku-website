@@ -6,7 +6,6 @@ use App\Filament\Resources\Transactions\TransactionResource;
 use App\Models\Booking;
 use App\Models\CashEntry;
 use App\Models\Customer;
-use App\Models\CustomerRating;
 use App\Models\Employee;
 use App\Models\FinanceCategory;
 use App\Models\MembershipTier;
@@ -76,7 +75,7 @@ class Cashier extends Page
 
     private function blank(): array
     {
-        return ['booking_id' => null, 'location' => 'store', 'customer_id' => null, 'customer_name' => null, 'discount' => null, 'notes' => null, 'promo_code' => null,
+        return ['booking_id' => null, 'location' => 'store', 'customer_id' => null, 'customer_name' => null, 'customer_phone' => null, 'discount' => null, 'notes' => null, 'promo_code' => null,
             'items' => [['type' => 'service', 'treatment_id' => null, 'therapist_id' => null, 'qty' => 1, 'price' => null, 'discount' => null]],
             'payments' => [['method' => 'tunai', 'amount' => null, 'reference' => null]]];
     }
@@ -89,7 +88,7 @@ class Cashier extends Page
     private function fromBooking(Booking $b): array
     {
         return [
-            'booking_id' => $b->id, 'location' => $b->location === 'home' ? 'home' : 'store', 'customer_id' => $b->customer_id, 'customer_name' => $b->customer_name,
+            'booking_id' => $b->id, 'location' => $b->location === 'home' ? 'home' : 'store', 'customer_id' => $b->customer_id, 'customer_name' => $b->customer_name, 'customer_phone' => $b->customer_phone,
             'items' => $b->items->map(fn ($i) => ['type' => 'service', 'treatment_id' => $i->treatment_id, 'therapist_id' => $i->therapist_id, 'qty' => 1,
                 'price' => $i->treatment?->priceFor($b->location) ?? $i->price, 'discount' => null])->all(),
         ];
@@ -138,7 +137,12 @@ class Cashier extends Page
                         ->disabled(fn (Get $get) => filled($get('booking_id')))
                         ->helperText(fn (Get $get) => filled($get('booking_id')) ? 'Mengikuti booking.' : null)
                         ->afterStateUpdated(fn ($state) => $this->reprice($state)),
-                    TextInput::make('customer_name')->label('Nama (bila belum terdaftar)')->maxLength(120)->placeholder('Umum')
+                    TextInput::make('customer_name')->label('Nama pelanggan baru')->maxLength(120)
+                        ->required(fn (Get $get) => blank($get('customer_id')) && blank($get('booking_id')))
+                        ->hidden(fn (Get $get) => filled($get('customer_id'))),
+                    TextInput::make('customer_phone')->label('No. WhatsApp')->tel()->maxLength(20)->placeholder('08…')
+                        ->required(fn (Get $get) => blank($get('customer_id')) && blank($get('booking_id')))
+                        ->helperText('Wajib: untuk nota, survei kepuasan & pengingat kembali. Pelanggan lama cukup dicari di "Pelanggan terdaftar".')
                         ->hidden(fn (Get $get) => filled($get('customer_id'))),
                 ]),
             ]),
@@ -277,14 +281,6 @@ class Cashier extends Page
         if ($low = Stock::warningsFor($trx)) {
             Notification::make()->warning()->title('Stok bahan perlu diisi')
                 ->body(implode("\n", $low)."\nCatat stok masuk di Keuangan & Stok › Stok bahan.")->persistent()->send();
-        }
-    }
-
-    /** Nilai bintang dari pelanggan untuk nota terakhir (dasar KPI terapis). */
-    public function rate(int $n): void
-    {
-        if ($this->lastId && $n >= 1 && $n <= 5 && Transaction::whereKey($this->lastId)->where('status', 'lunas')->exists()) {
-            CustomerRating::updateOrCreate(['transaction_id' => $this->lastId], ['rating' => $n, 'created_by' => auth()->id()]);
         }
     }
 

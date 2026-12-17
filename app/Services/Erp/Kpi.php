@@ -5,7 +5,7 @@ namespace App\Services\Erp;
 use App\Models\Employee;
 use Illuminate\Support\Facades\DB;
 
-/** Kinerja terapis: penilaian bintang pelanggan + layanan, nilai layanan, komisi, kehadiran. */
+/** Kinerja terapis: nilai survei WhatsApp per layanan (dulu: bintang di kasir) + layanan, nilai layanan, komisi, kehadiran. */
 class Kpi
 {
     public const GRADES = [[4.5, 'A', 'Sangat baik'], [4.0, 'B', 'Baik'], [3.5, 'C', 'Cukup'], [0, 'D', 'Perlu perbaikan']];
@@ -36,6 +36,10 @@ class Kpi
             ->join('transactions as t', 't.id', '=', 'r.transaction_id')->where('t.status', 'lunas')->where('i.item_type', 'service')->whereNotNull('i.therapist_id')
             ->whereDate('t.trx_date', '>=', $from)->whereDate('t.trx_date', '<=', $to)
             ->distinct()->get(['r.id', 'r.rating', 'r.comment', 'i.therapist_id'])->groupBy('therapist_id');
+        // survei WhatsApp: nilai per layanan untuk terapis/kapster yang mengerjakannya
+        foreach (Survey::ratings($from, $to) as $tid => $rows) {
+            $ratings[$tid] = collect($ratings[$tid] ?? [])->concat($rows);
+        }
 
         $toAtt = min($to, today()->toDateString());
 

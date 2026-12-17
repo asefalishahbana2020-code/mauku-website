@@ -79,6 +79,24 @@ class Sendwia
         return $r['data']['message_id'] ?? $r['data']['id'] ?? null;
     }
 
+    /**
+     * Kirim template Meta yang sudah APPROVED (WhatsApp resmi, di luar jendela 24 jam).
+     * Format mengikuti Meta Cloud API; parameter {{1}}, {{2}}, … diisi berurutan.
+     */
+    public static function sendTemplate(string $to, string $name, string $lang, array $params = []): ?string
+    {
+        $acc = (string) Setting::get('cs_account_id');
+        if ($acc === '') {
+            throw new RuntimeException('Nomor CS belum dipilih di Pengaturan › WhatsApp & AI.');
+        }
+        $to = self::phone($to);
+        $r = self::call('POST', '/api/v2/messages', ['from' => $acc, 'to' => $to, 'type' => 'template', 'template' => ['name' => $name, 'language' => ['code' => $lang],
+            'components' => $params ? [['type' => 'body', 'parameters' => array_map(fn ($p) => ['type' => 'text', 'text' => mb_substr((string) $p, 0, 200)], array_values($params))]] : []]],
+            'mauku-tpl-'.$to.'-'.substr(sha1($name.implode('|', $params)), 0, 12).'-'.intdiv(time(), 300));
+
+        return $r['data']['message_id'] ?? $r['data']['id'] ?? null;
+    }
+
     /** Daftarkan alamat webhook website ke Sendwia; secret disimpan (tidak ditampilkan). */
     public static function registerWebhook(string $url): void
     {
