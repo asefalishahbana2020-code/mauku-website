@@ -28,9 +28,9 @@ class FollowupPage extends Page
 
     protected static ?string $title = 'Follow-up pelanggan';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_CUSTOMER;
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'erp/follow-up';
 

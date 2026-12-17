@@ -29,9 +29,9 @@ class MyAttendance extends Page
 
     protected static ?string $title = 'Absen saya';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_DAY;
 
-    protected static ?int $navigationSort = 0;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'erp/absen-saya';
 

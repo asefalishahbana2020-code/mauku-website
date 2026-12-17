@@ -38,11 +38,11 @@ class PackageResource extends Resource
 
     protected static ?string $navigationLabel = 'Paket';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_SALES;
 
     protected static ?string $slug = 'erp/paket';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 2;
 
     public static function form(Schema $schema): Schema
     {

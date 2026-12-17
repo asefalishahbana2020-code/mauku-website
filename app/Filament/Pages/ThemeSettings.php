@@ -18,7 +18,7 @@ class ThemeSettings extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSwatch;
 
-    protected static ?string $navigationLabel = 'Tema tampilan';
+    protected static ?string $navigationLabel = 'Tema admin';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
 

@@ -40,11 +40,11 @@ class TreatmentResource extends Resource
 
     protected static ?string $navigationLabel = 'Layanan & harga';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_SALES;
 
     protected static ?string $slug = 'erp/layanan';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 1;
 
     public static function form(Schema $schema): Schema
     {

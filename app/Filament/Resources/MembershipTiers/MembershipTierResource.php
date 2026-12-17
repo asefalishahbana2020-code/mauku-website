@@ -34,11 +34,11 @@ class MembershipTierResource extends Resource
 
     protected static ?string $navigationLabel = 'Member';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_CUSTOMER;
 
     protected static ?string $slug = 'erp/member';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 3;
 
     public static function form(Schema $schema): Schema
     {

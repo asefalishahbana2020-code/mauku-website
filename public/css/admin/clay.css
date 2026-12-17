@@ -32,3 +32,4 @@ html:not(.dark){
 :root{--lx-ease:cubic-bezier(.34,1.56,.64,1);--lx-dur:.5s;--lx-lift:-5px;--lx-sheen:rgba(255,255,255,.4);--lx-bar:linear-gradient(90deg,#6d4fd6,#ff8fc0);
   --lx-sh-h:inset -4px -4px 8px rgba(60,30,120,.10),inset 4px 4px 8px rgba(255,255,255,.8),0 22px 34px -16px rgba(60,30,120,.4);
   --lx-aura:radial-gradient(600px 360px at 95% 5%,rgba(255,211,230,.8),transparent 60%),radial-gradient(600px 360px at 5% 95%,rgba(200,240,255,.7),transparent 60%)}
+:root{--gi-bg:#e6dcff;--gi-fg:#5a3fc0}

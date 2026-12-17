@@ -23,7 +23,7 @@ class AiAssistant extends Page
 
     protected static ?string $title = 'Asisten AI (manager)';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_DAY;
 
     protected static ?int $navigationSort = 0;
 

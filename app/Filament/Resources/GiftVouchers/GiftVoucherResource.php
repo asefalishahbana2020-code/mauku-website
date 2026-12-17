@@ -28,11 +28,11 @@ class GiftVoucherResource extends Resource
 
     protected static ?string $navigationLabel = 'Voucher hadiah';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_SALES;
 
     protected static ?string $slug = 'erp/voucher-hadiah';
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 4;
 
     public static function table(Table $table): Table
     {

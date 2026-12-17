@@ -5,7 +5,18 @@ namespace App\Support;
 /** Konstanta & helper ERP Salon & Spa. */
 class Erp
 {
-    public const GROUP = 'ERP Salon & Spa';
+    public const GROUP = 'Operasional Harian';
+
+    /** Kelompok menu ERP di sidebar, urut dari yang paling sering dipakai. */
+    public const G_DAY = 'Operasional Harian';
+
+    public const G_CUSTOMER = 'Pelanggan';
+
+    public const G_SALES = 'Layanan & Promo';
+
+    public const G_STAFF = 'Karyawan';
+
+    public const G_MONEY = 'Keuangan & Stok';
 
     public const DIVISIONS = ['salon' => 'Salon', 'spa' => 'Spa', 'backoffice' => 'Backoffice'];
 

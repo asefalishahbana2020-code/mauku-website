@@ -31,9 +31,9 @@ class AttendanceBoard extends Page
 
     protected static ?string $title = 'Absensi & jadwal karyawan';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_STAFF;
 
-    protected static ?int $navigationSort = 23;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'erp/absensi';
 

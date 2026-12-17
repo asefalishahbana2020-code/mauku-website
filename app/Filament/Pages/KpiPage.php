@@ -22,9 +22,9 @@ class KpiPage extends Page
 
     protected static ?string $title = 'Kinerja terapis (KPI)';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_STAFF;
 
-    protected static ?int $navigationSort = 12;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $slug = 'erp/kinerja';
 

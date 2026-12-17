@@ -27,9 +27,9 @@ class TherapistCalendar extends Page
 
     protected static ?string $title = 'Jadwal terapis';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_DAY;
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'erp/jadwal';
 

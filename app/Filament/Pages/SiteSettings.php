@@ -218,26 +218,6 @@ class SiteSettings extends Page
                 ]),
             ]),
 
-            Tab::make('Tampilan')->icon(Heroicon::OutlinedSwatch)->schema([
-                Section::make('Tema website')->description('Hanya mengganti tampilan. Isi, urutan bagian dan tombol WhatsApp tetap sama di semua tema.')->schema([
-                    Radio::make('site_theme')->label('Pilih tema')->required()
-                        ->options(collect(WebTheme::THEMES)->map(fn ($t) => $t[0])->all())
-                        ->descriptions(collect(WebTheme::THEMES)->map(fn ($t, $k) => new HtmlString(WebTheme::preview($k).e($t[1]).' <a href="'.url('/').'?tema='.$k.'" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Lihat contoh</a>'))->all()),
-                    Text::make(new HtmlString(WebTheme::previewFonts().'<span style="font-size:.85rem;opacity:.8">"Lihat contoh" membuka website dengan tema itu hanya untuk Anda yang sedang login. Pengunjung baru melihatnya setelah tema dipilih lalu disimpan. Warna & huruf di bawah hanya berlaku untuk tema Level 1 Premium.</span>')),
-                ]),
-                Section::make('Warna')->columns(3)->schema([
-                    ColorPicker::make('color_primary')->label('Warna utama')->required(),
-                    ColorPicker::make('color_accent')->label('Warna aksen')->required(),
-                    ColorPicker::make('color_bg')->label('Warna latar')->required(),
-                    ColorPicker::make('color_dark')->label('Warna gelap')->required(),
-                    ColorPicker::make('color_wa')->label('Warna tombol WhatsApp')->required(),
-                ]),
-                Section::make('Huruf')->columns(2)->schema([
-                    Select::make('font_heading')->label('Huruf judul')->options(array_combine(config('site.fonts.heading'), config('site.fonts.heading')))->required(),
-                    Select::make('font_body')->label('Huruf teks')->options(array_combine(config('site.fonts.body'), config('site.fonts.body')))->required(),
-                ]),
-            ]),
-
             Tab::make('Susunan halaman')->icon(Heroicon::OutlinedQueueList)->schema([
                 Repeater::make('sections')->hiddenLabel()
                     ->schema([
@@ -262,6 +242,30 @@ class SiteSettings extends Page
     }
 
     /** Tab pengaturan teknis: token AI, kode iklan, Search Console. */
+    /** Tema website, warna & huruf (halaman Pengaturan › Tema website). */
+    public static function appearanceSchema(): array
+    {
+        return [
+            Section::make('Tema website')->description('Hanya mengganti tampilan. Isi, urutan bagian dan tombol WhatsApp tetap sama di semua tema.')->schema([
+                Radio::make('site_theme')->label('Pilih tema')->required()
+                    ->options(collect(WebTheme::THEMES)->map(fn ($t) => $t[0])->all())
+                    ->descriptions(collect(WebTheme::THEMES)->map(fn ($t, $k) => new HtmlString(WebTheme::preview($k).e($t[1]).' <a href="'.url('/').'?tema='.$k.'" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Lihat contoh</a>'))->all()),
+                Text::make(new HtmlString(WebTheme::previewFonts().'<span style="font-size:.85rem;opacity:.8">"Lihat contoh" membuka website dengan tema itu hanya untuk Anda yang sedang login. Pengunjung baru melihatnya setelah tema dipilih lalu disimpan. Warna & huruf di bawah hanya berlaku untuk tema Level 1 Premium.</span>')),
+            ]),
+            Section::make('Warna')->columns(3)->schema([
+                ColorPicker::make('color_primary')->label('Warna utama')->required(),
+                ColorPicker::make('color_accent')->label('Warna aksen')->required(),
+                ColorPicker::make('color_bg')->label('Warna latar')->required(),
+                ColorPicker::make('color_dark')->label('Warna gelap')->required(),
+                ColorPicker::make('color_wa')->label('Warna tombol WhatsApp')->required(),
+            ]),
+            Section::make('Huruf')->columns(2)->schema([
+                Select::make('font_heading')->label('Huruf judul')->options(array_combine(config('site.fonts.heading'), config('site.fonts.heading')))->required(),
+                Select::make('font_body')->label('Huruf teks')->options(array_combine(config('site.fonts.body'), config('site.fonts.body')))->required(),
+            ]),
+        ];
+    }
+
     public static function tokenAiSchema(): array
     {
         return [

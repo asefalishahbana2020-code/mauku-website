@@ -34,9 +34,9 @@ class FinancePage extends Page
 
     protected static ?string $title = 'Keuangan';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_MONEY;
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'erp/keuangan';
 
