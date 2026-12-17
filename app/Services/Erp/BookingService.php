@@ -83,6 +83,10 @@ class BookingService
         }
 
         foreach ($items as $i => $a) {
+            // Belum ada terapis: jam buka salon yang berlaku (ada terapis: jadwal kerjanya, dicek di bawah)
+            if (! $a['ther'] && ! $force && ($a['start']->format('H:i') < Schedule::open() || $a['end']->format('H:i') > Schedule::close() || ! $a['end']->isSameDay($a['start']))) {
+                throw new RuntimeException('Baris '.($i + 1).': jam '.$a['start']->format('H:i').'–'.$a['end']->format('H:i').' di luar jam buka salon ('.Schedule::open().'–'.Schedule::close().'). Geser jam, atau centang "Terapis setuju di luar jam kerja".');
+            }
             if (! $a['ther']) {
                 continue;
             }

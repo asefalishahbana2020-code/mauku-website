@@ -120,6 +120,30 @@ class Stock
         return $n;
     }
 
+    /**
+     * Bahan yang dipakai nota ini dan stoknya habis/minus atau di bawah batas minimum.
+     * Penjualan tetap jalan (layanan sudah dikerjakan); kasir diberi peringatan agar stok masuk dicatat.
+     *
+     * @return array<int, string> contoh: "Minyak pijat: -150 ml (habis)"
+     */
+    public static function warningsFor(Transaction $t): array
+    {
+        $ids = StockMove::where('transaction_id', $t->id)->where('type', 'treatment')->pluck('material_id')->unique();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+        $sums = StockMove::whereIn('material_id', $ids)->groupBy('material_id')->selectRaw('material_id, SUM(qty) AS s')->pluck('s', 'material_id');
+
+        return Material::whereIn('id', $ids)->orderBy('name')->get()->map(function (Material $m) use ($sums) {
+            $on = round((float) ($sums[$m->id] ?? 0), 2);
+            if ($on <= 0) {
+                return $m->name.': '.self::fmt($on).' '.$m->unit.' (habis)';
+            }
+
+            return $on <= (float) $m->min_stock ? $m->name.': sisa '.self::fmt($on).' '.$m->unit.' (menipis)' : null;
+        })->filter()->values()->all();
+    }
+
     /** Daftar bahan + stok saat ini. */
     public static function levels()
     {
