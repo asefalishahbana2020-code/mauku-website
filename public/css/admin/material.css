@@ -1,0 +1,25 @@
+/* ===== Tema admin "Material You": warna lembut, tombol bulat seperti Android ===== */
+:root:root{--font-family:'Roboto Flex';--mk-serif:'Roboto Flex',sans-serif;--mk-ink:#1d1b20;--mk-ink2:#21005d;--mk-olive:#6750a4;--mk-sage:#49454f;--mk-gold:#6750a4;--mk-gold2:#4f378b;--mk-cream:#fef7ff;--mk-line:#e7e0ec;
+  --gray-500:#5e5866;--gray-400:#7a7482;--primary-50:#f6f2ff;--primary-100:#eaddff;--primary-200:#d0bcff;--primary-300:#b69df8;--primary-400:#9a82db;--primary-500:#7f67be;--primary-600:#6750a4;--primary-700:#4f378b;--primary-800:#381e72;--primary-900:#21005d;--primary-950:#16003f}
+html:not(.dark){
+  .fi-body{background:#fef7ff;color:#1d1b20}
+  .fi-topbar{background:#fef7ff;border-bottom:0;box-shadow:none}
+  .fi-main-sidebar{background:#f3edf7;border-right:0}
+  .fi-sidebar-header{background:#f3edf7;border-color:transparent}
+  .fi-sidebar-item-btn{border-radius:999px}
+  .fi-sidebar-item-label{color:#49454f}
+  .fi-sidebar-item-icon{color:#49454f}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#e8def8}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label{color:#1d192b;font-weight:700}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#1d192b}
+  .fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-chart{background:#f7f2fa;border-radius:24px;box-shadow:none;--tw-ring-color:transparent}
+  .fi-wi-stats-overview-stat{background:#fff;border-radius:24px;box-shadow:none;--tw-ring-color:#e7e0ec}
+  .fi-ta-header-cell{background:#f3edf7}
+  .fi-input-wrp{border-radius:12px}
+  .fi-header-heading{font-weight:500}
+  .fi-simple-layout{background:#f3edf7}
+  .fi-simple-main{border-radius:28px}
+  .mk-logo b{font-weight:700;font-size:22px;color:#21005d} .mk-logo span{font-size:10px;letter-spacing:.2em;font-weight:700;color:#4f378b}
+}
+.fi-btn{border-radius:999px;font-weight:500}
+.fi-modal-window{border-radius:28px}

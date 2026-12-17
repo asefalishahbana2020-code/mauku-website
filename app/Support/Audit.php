@@ -40,7 +40,7 @@ class Audit
     ];
 
     /** Kolom yang tidak perlu dicatat. */
-    private const SKIP = ['id', 'created_at', 'updated_at', 'remember_token', 'reminded_at'];
+    private const SKIP = ['id', 'created_at', 'updated_at', 'remember_token', 'reminded_at', 'admin_theme'];
 
     /** Pengaturan yang ditulis sistem sendiri (bukan perubahan oleh orang). */
     private const SYSTEM_SETTINGS = ['backup_last_daily', 'backup_r2_last', 'gads_feed_token'];

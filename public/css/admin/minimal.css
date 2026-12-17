@@ -1,0 +1,21 @@
+/* ===== Tema admin "Minimalism": putih bersih, teks hitam, tanpa hiasan ===== */
+:root:root{--font-family:'Inter';--mk-serif:'Inter',sans-serif;--mk-ink:#111;--mk-ink2:#18181b;--mk-olive:#18181b;--mk-sage:#5c5c5c;--mk-gold:#18181b;--mk-gold2:#3f3f46;--mk-cream:#fff;--mk-line:#e6e6e6;
+  --primary-50:#fafafa;--primary-100:#f4f4f5;--primary-200:#e4e4e7;--primary-300:#d4d4d8;--primary-400:#a1a1aa;--primary-500:#52525b;--primary-600:#18181b;--primary-700:#111;--primary-800:#0a0a0a;--primary-900:#050505;--primary-950:#000}
+html:not(.dark){
+  .fi-body{background:#fff}
+  .fi-topbar{background:#fff;border-bottom:1px solid #eee;box-shadow:none}
+  .fi-main-sidebar{background:#fff;border-right:1px solid #eee}
+  .fi-sidebar-header{background:#fff;border-color:#eee}
+  .fi-sidebar-item-label{color:#3f3f46}
+  .fi-sidebar-item-icon{color:#8a8a8a}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#f4f4f4}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label{color:#111;font-weight:600}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#111}
+  .fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-stats-overview-stat,.fi-wi-chart{border-radius:18px;box-shadow:none;--tw-ring-color:#e6e6e6}
+  .fi-ta-header-cell{background:#fafafa}
+  .fi-header-heading{letter-spacing:-.02em;font-weight:600}
+  .fi-simple-layout{background:#fafafa}
+  .mk-logo b{font-weight:700;font-size:22px;color:#111} .mk-logo span{font-size:10px;letter-spacing:.24em;font-weight:600;color:#5c5c5c}
+}
+.fi-btn{border-radius:999px}
+.fi-wi-stats-overview-stat-value{font-weight:700}

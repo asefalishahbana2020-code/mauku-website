@@ -1,0 +1,30 @@
+/* ===== Tema admin "Swiss Editorial": huruf tegas, garis hitam, aksen merah, sudut lurus ===== */
+:root:root{--font-family:'Inter Tight';--mk-serif:'Inter Tight',sans-serif;--mk-ink:#000;--mk-ink2:#111;--mk-olive:#d10512;--mk-sage:#444;--mk-gold:#d10512;--mk-gold2:#a3040e;--mk-cream:#fff;--mk-line:#000;
+  --primary-50:#fff1f1;--primary-100:#ffdfe0;--primary-200:#ffc4c6;--primary-300:#ff9a9e;--primary-400:#ff5f66;--primary-500:#f2252f;--primary-600:#d10512;--primary-700:#a3040e;--primary-800:#86070f;--primary-900:#6f0c12;--primary-950:#3d0205}
+html:not(.dark){
+  .fi-body{background:#fff;color:#000}
+  .fi-topbar{background:#fff;border-bottom:3px solid #000;box-shadow:none}
+  .fi-main-sidebar{background:#000;border-right:0}
+  .fi-sidebar-header{background:#000;border-color:#000}
+  .fi-sidebar-group-label{color:#bbb}
+  .fi-sidebar-item-btn{border-radius:0}
+  .fi-sidebar-item-label{color:#d4d4d4}
+  .fi-sidebar-item-icon{color:#a3a3a3}
+  .fi-sidebar-item-btn:hover{background:#1a1a1a}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#111;box-shadow:inset 4px 0 #ff2d37}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label,.fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#fff;font-weight:700}
+  .fi-sidebar .fi-badge{background:#ff2d37;color:#000}
+  .fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-chart,.fi-wi-stats-overview-stat{border-radius:0;box-shadow:none;--tw-ring-color:#000}
+  .fi-wi-stats-overview-stat:first-child{background:#d10512;color:#fff}
+  .fi-wi-stats-overview-stat:first-child *{color:#fff}
+  .fi-ta-header-cell{background:#fff;border-bottom:2px solid #000}
+  .fi-header-heading{font-weight:900;letter-spacing:-.04em;font-size:2.6rem;line-height:.98}
+  .fi-section-header-heading{font-weight:900;letter-spacing:-.02em}
+  .fi-input-wrp{border-radius:0}
+  .fi-simple-layout{background:#fff}
+  .fi-simple-main{border-radius:0;box-shadow:none;outline:3px solid #000}
+  .mk-logo b{font-weight:900;font-size:22px;letter-spacing:-.03em;color:#000} .mk-logo b i{color:#d10512;font-style:normal} .mk-logo span{font-size:10px;letter-spacing:.2em;font-weight:700;color:#d10512}
+  .fi-main-sidebar .mk-logo b{color:#fff}
+}
+.fi-btn,.fi-badge,.fi-modal-window,.fi-dropdown-panel,.fi-tabs{border-radius:0}
+.fi-wi-stats-overview-stat-value{font-weight:900;letter-spacing:-.03em}

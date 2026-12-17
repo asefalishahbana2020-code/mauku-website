@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Auth\Login;
 use App\Http\Middleware\RequireMfaForManagers;
 use App\Support\Access;
+use App\Support\AdminTheme;
 use App\Support\Erp;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -46,11 +47,8 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Mauku Admin')
             ->brandLogo(fn () => view('filament.brand'))
             ->brandLogoHeight('2rem')
-            ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString(
-                '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-                .'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap">'
-                .'<link rel="stylesheet" href="'.asset('css/admin.css').'?v='.@filemtime(public_path('css/admin.css')).'">'
-            ))
+            // Tema tampilan admin (Pengaturan › Tema tampilan); website utama tidak terpengaruh
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString(AdminTheme::head()))
             ->colors([
                 // Palet hijau zaitun Mauku (#535E33 = shade 600, dipakai tombol)
                 'primary' => [
