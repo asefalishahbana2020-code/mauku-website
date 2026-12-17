@@ -20,7 +20,7 @@ class ManageTreatments extends ManageRecords
     {
         return [
             CreateAction::make()->label('Tambah layanan'),
-            CsvImport::action('kategori;nama;durasi;harga;kode;deskripsi', fn (array $r) => TreatmentResource::importRow($r)),
+            CsvImport::action('kategori;nama;durasi;harga;harga_home;kode;deskripsi', fn (array $r) => TreatmentResource::importRow($r)),
         ];
     }
 }

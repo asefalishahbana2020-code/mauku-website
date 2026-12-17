@@ -104,7 +104,7 @@ class BookingService
             foreach ($items as $x) {
                 $booking->items()->create([
                     'treatment_id' => $x['t']->id, 'service_name' => $x['t']->name, 'therapist_id' => $x['ther']?->id,
-                    'start_at' => $x['start'], 'end_at' => $x['end'], 'price' => $x['t']->price,
+                    'start_at' => $x['start'], 'end_at' => $x['end'], 'price' => $x['t']->priceFor($data['location'] ?? 'store'),
                 ]);
             }
 

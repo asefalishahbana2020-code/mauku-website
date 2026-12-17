@@ -22,6 +22,7 @@ use App\Support\Erp;
 use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -73,7 +74,7 @@ class Cashier extends Page
 
     private function blank(): array
     {
-        return ['booking_id' => null, 'customer_id' => null, 'customer_name' => null, 'discount' => null, 'notes' => null, 'promo_code' => null,
+        return ['booking_id' => null, 'location' => 'store', 'customer_id' => null, 'customer_name' => null, 'discount' => null, 'notes' => null, 'promo_code' => null,
             'items' => [['type' => 'service', 'treatment_id' => null, 'therapist_id' => null, 'qty' => 1, 'price' => null, 'discount' => null]],
             'payments' => [['method' => 'tunai', 'amount' => null, 'reference' => null]]];
     }
@@ -86,10 +87,22 @@ class Cashier extends Page
     private function fromBooking(Booking $b): array
     {
         return [
-            'booking_id' => $b->id, 'customer_id' => $b->customer_id, 'customer_name' => $b->customer_name,
+            'booking_id' => $b->id, 'location' => $b->location === 'home' ? 'home' : 'store', 'customer_id' => $b->customer_id, 'customer_name' => $b->customer_name,
             'items' => $b->items->map(fn ($i) => ['type' => 'service', 'treatment_id' => $i->treatment_id, 'therapist_id' => $i->therapist_id, 'qty' => 1,
-                'price' => $i->treatment?->price ?? $i->price, 'discount' => null])->all(),
+                'price' => $i->treatment?->priceFor($b->location) ?? $i->price, 'discount' => null])->all(),
         ];
+    }
+
+    /** Ganti lokasi → harga layanan di keranjang ikut harga lokasi itu. */
+    public function reprice(?string $location): void
+    {
+        $items = $this->data['items'] ?? [];
+        foreach ($items as $k => $it) {
+            if (($it['type'] ?? 'service') === 'service' && ! empty($it['treatment_id']) && empty($it['use_package_item_id'])) {
+                $items[$k]['price'] = Treatment::find($it['treatment_id'])?->priceFor($location);
+            }
+        }
+        $this->data['items'] = $items;
     }
 
     public function shift(): ?Shift
@@ -99,7 +112,8 @@ class Cashier extends Page
 
     public function form(Schema $schema): Schema
     {
-        $treatments = fn () => Treatment::where('active', true)->orderBy('name')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name.' · '.Erp::rp($t->price)]);
+        $treatments = fn (Get $get) => Treatment::where('active', true)->when($get('../../location') === 'home', fn ($q) => $q->where('home_care', true))
+            ->orderBy('name')->get()->mapWithKeys(fn ($t) => [$t->id => $t->priceLabel()]);
 
         return $schema->statePath('data')->components([
             Section::make('Pelanggan')->compact()->schema([
@@ -118,6 +132,8 @@ class Cashier extends Page
                         ->getSearchResultsUsing(fn (string $search) => Customer::where('name', 'like', "%{$search}%")->orWhere('phone', 'like', '%'.preg_replace('/\D/', '', $search).'%')
                             ->limit(20)->get()->mapWithKeys(fn ($c) => [$c->id => $c->name.($c->phone ? ' · '.$c->phone : '')]))
                         ->getOptionLabelUsing(fn ($value) => ($c = Customer::find($value)) ? $c->name.($c->phone ? ' · '.$c->phone : '') : null),
+                    Radio::make('location')->label('Tempat layanan')->options(['store' => 'Di salon', 'home' => 'Home care'])->default('store')->inline()->live()
+                        ->afterStateUpdated(fn ($state) => $this->reprice($state)),
                     TextInput::make('customer_name')->label('Nama (bila belum terdaftar)')->maxLength(120)->placeholder('Umum')
                         ->hidden(fn (Get $get) => filled($get('customer_id'))),
                 ]),
@@ -128,8 +144,8 @@ class Cashier extends Page
                     // layanan
                     Select::make('treatment_id')->label('Layanan')->options($treatments)->searchable()->live()->columnSpan(['default' => 2, 'md' => 5])
                         ->visible(fn (Get $get) => $get('type') === 'service')->required(fn (Get $get) => $get('type') === 'service')
-                        ->afterStateUpdated(function ($state, Set $set) {
-                            $set('price', Treatment::find($state)?->price);
+                        ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                            $set('price', Treatment::find($state)?->priceFor($get('../../location')));
                             $set('use_package_item_id', null);
                         }),
                     Select::make('use_package_item_id')->label('Bayar pakai paket')->placeholder('Tidak')->live()->columnSpan(['default' => 2, 'md' => 4])

@@ -53,7 +53,7 @@ class PackageResource extends Resource
                 TextInput::make('validity_days')->label('Berlaku')->numeric()->required()->minValue(1)->default(180)->suffix('hari'),
             ]),
             Repeater::make('items')->relationship()->label('Isi paket')->minItems(1)->defaultItems(1)->addActionLabel('Tambah layanan')->columns(3)->schema([
-                Select::make('treatment_id')->label('Layanan')->options(fn () => Treatment::where('active', true)->orderBy('name')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name.' · '.Erp::rp($t->price)]))
+                Select::make('treatment_id')->label('Layanan')->options(fn () => Treatment::where('active', true)->orderBy('name')->get()->mapWithKeys(fn ($t) => [$t->id => $t->priceLabel()]))
                     ->required()->searchable()->columnSpan(2),
                 TextInput::make('qty')->label('Jumlah sesi')->numeric()->required()->minValue(1)->default(1),
             ]),

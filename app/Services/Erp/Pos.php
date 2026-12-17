@@ -88,7 +88,12 @@ class Pos
      * Item keranjang → baris siap hitung.
      * Baris: type, treatment_id, use_package_item_id, package_id, tier_id, therapist_id, qty, price, discount.
      */
-    public static function lines(array $rows, ?Customer $customer = null, bool $canOverridePrice = true): array
+    public static function location(array $data): string
+    {
+        return ($data['location'] ?? 'store') === 'home' ? 'home' : 'store';
+    }
+
+    public static function lines(array $rows, ?Customer $customer = null, bool $canOverridePrice = true, string $location = 'store'): array
     {
         $out = [];
         $pkgUse = [];
@@ -102,6 +107,9 @@ class Pos
             $qty = max(1, min(100, (int) ($r['qty'] ?? 1)));
             if ($type === 'service') {
                 $t = Treatment::find($r['treatment_id'] ?? null) ?? throw new RuntimeException('Pilih layanan di '.$row.'.');
+                if ($location === 'home' && ! $t->home_care) {
+                    throw new RuntimeException($t->name.' tidak tersedia untuk home care.');
+                }
                 $base = ['type' => 'service', 'treatment_id' => $t->id, 'category_id' => $t->category_id, 'therapist_id' => $ther?->id, 'qty' => $qty];
                 if (! empty($r['use_package_item_id'])) {
                     $cpi = CustomerPackageItem::with('customerPackage')->find($r['use_package_item_id']);
@@ -123,8 +131,8 @@ class Pos
 
                     continue;
                 }
-                $price = $t->price;
-                if (isset($r['price']) && $r['price'] !== '' && $r['price'] !== null && (int) $r['price'] !== (int) $t->price) {
+                $price = $t->priceFor($location);
+                if (isset($r['price']) && $r['price'] !== '' && $r['price'] !== null && (int) $r['price'] !== $price) {
                     if (! $canOverridePrice) {
                         throw new RuntimeException('Hanya owner/admin yang boleh mengubah harga.');
                     }
@@ -171,7 +179,7 @@ class Pos
      */
     public static function quote(array $data, ?Customer $customer, bool $canOverridePrice = true): array
     {
-        $items = self::lines($data['items'] ?? [], $customer, $canOverridePrice);
+        $items = self::lines($data['items'] ?? [], $customer, $canOverridePrice, self::location($data));
         $newTier = collect($items)->firstWhere('type', 'membership')['tier'] ?? null; // member yang dibeli di nota ini langsung berlaku
         $tier = $newTier ?? ($customer ? Loyalty::membership($customer->id)?->tier : null);
         $info = Loyalty::info($tier?->id);
@@ -239,7 +247,7 @@ class Pos
 
         $trx = DB::transaction(function () use ($data, $shift, $items, $customer, $booking, $calc, $pays, $paid, $change, $promoModel, $saldoPaid, $cashback, $q) {
             $trx = Transaction::create([
-                'number' => self::nextNumber(), 'trx_date' => today(), 'customer_id' => $customer?->id,
+                'number' => self::nextNumber(), 'trx_date' => today(), 'location' => self::location($data), 'customer_id' => $customer?->id,
                 'customer_name' => $customer?->name ?: (trim((string) ($data['customer_name'] ?? '')) ?: ($booking?->customer_name ?: 'Umum')),
                 'booking_id' => $booking?->id, 'shift_id' => $shift->id, 'cashier_id' => auth()->id(),
                 'subtotal' => $calc['subtotal'], 'discount' => $calc['discount'], 'tax_total' => $calc['tax_added'], 'topup_total' => $calc['topup'],
@@ -393,7 +401,7 @@ class Pos
         $w = 30;
         $ln = fn ($a, $b) => $a.str_repeat(' ', max(1, $w - mb_strlen($a) - mb_strlen($b))).$b;
         $n = fn ($v) => number_format((int) $v, 0, ',', '.');
-        $out = [(Setting::get('brand_name') ?: 'Mauku').' Salon & Spa', 'No: '.$t->number, 'Tgl: '.$t->created_at->translatedFormat('d M Y H:i'), str_repeat('-', $w)];
+        $out = [(Setting::get('brand_name') ?: 'Mauku').' Salon & Spa', 'No: '.$t->number, 'Tgl: '.$t->created_at->translatedFormat('d M Y H:i'), ...($t->location === 'home' ? ['Layanan: Home care'] : []), str_repeat('-', $w)];
         foreach ($t->items as $i) {
             $out[] = $i->name.($i->therapist ? ' ('.$i->therapist->name.')' : '');
             $out[] = $ln(' '.$i->qty.' x '.$n($i->price), $n($i->price * $i->qty));
