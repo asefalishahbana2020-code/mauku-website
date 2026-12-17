@@ -56,3 +56,9 @@ html:not(.dark){
 .dark .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#ffe27a;border-radius:6px}
 .dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,.dark .fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#000;font-weight:700}
 @media (prefers-reduced-motion:reduce){.fi-btn{transition:none}.fi-btn:hover,.fi-btn:active{transform:none}}
+/* Mewah ala Neo: tekan-angkat tegas, latar titik-titik */
+:root{--lx-ease:cubic-bezier(.3,1.6,.5,1);--lx-dur:.18s;--lx-lift:-3px;--lx-sheen:transparent;--lx-bar:#ff5c35;--lx-sh-h:7px 7px 0 #000;
+  --lx-aura:radial-gradient(rgba(0,0,0,.13) 1.2px,transparent 1.4px)}
+.fi-main-ctn{background-size:18px 18px;background-repeat:repeat;background-attachment:scroll}
+:root.dark{--lx-sh-h:7px 7px 0 #ffe27a;--lx-aura-dark:radial-gradient(rgba(255,255,255,.08) 1.2px,transparent 1.4px)}
+.fi-btn{transition:transform .12s,box-shadow .12s,background-color .18s,color .18s}

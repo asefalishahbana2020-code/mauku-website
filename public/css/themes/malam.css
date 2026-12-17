@@ -66,3 +66,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline-color:#E8CF9A
   .hero::after{width:360px;height:360px;margin:-180px}
 }
 @media (prefers-reduced-motion:reduce){.hero::after,.hero h1 em{animation:none}}
+/* Mewah: kilau emas, garis emas tipis saat disentuh */
+:root:root{--lx-ease:cubic-bezier(.22,.9,.24,1);--lx-lift:-6px;--lx-zoom:1.06;--lx-sheen:rgba(241,220,170,.45);--lx-grain:.06;--lx-blend:soft-light;
+  --lx-sh:0 0 0 1px rgba(201,168,106,.35),0 34px 70px -30px rgba(0,0,0,.7);--lx-ring:rgba(201,168,106,.55)}
+.svc__media img,.gal__item img{filter:saturate(.92) brightness(.95)}
+.svc:hover .svc__media img,.gal__item:hover img{filter:saturate(1.05) brightness(1)}

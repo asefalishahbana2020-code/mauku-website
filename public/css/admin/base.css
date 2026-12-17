@@ -69,3 +69,43 @@
   .mk-mlogo .mk-logo b{color:var(--mk-mlogo-ink,var(--gray-950))}
   .dark .mk-mlogo .mk-logo b{color:#fff}
 }
+
+/* ===== Lapisan "mewah" semua tema admin: kedalaman, gerak berirama, detail halus =====
+   Tiap tema mengatur karakternya lewat variabel --lx-* (kecepatan, lengkung gerak, bayangan, aura latar). */
+:root{--lx-ease:cubic-bezier(.22,.8,.24,1);--lx-dur:.38s;--lx-lift:-3px;
+  --lx-sh-h:0 2px 4px rgba(20,24,16,.05),0 22px 44px -22px rgba(20,24,16,.32);
+  --lx-aura:none;--lx-aura-dark:none;--lx-sheen:rgba(255,255,255,.22);--lx-sel:color-mix(in srgb,var(--primary-500) 28%,transparent);--lx-bar:var(--primary-500)}
+::selection{background:var(--lx-sel)}
+.fi-main-ctn{background-image:var(--lx-aura);background-repeat:no-repeat;background-attachment:fixed}
+.dark .fi-main-ctn{background-image:var(--lx-aura-dark)}
+/* Angka rata (tidak "goyang" saat berubah) & judul lebih rapat */
+.fi-wi-stats-overview-stat-value,.fi-ta-text,.to-t b,.to-time{font-variant-numeric:tabular-nums}
+.fi-header-heading{letter-spacing:-.015em}
+/* Isi halaman muncul bergiliran (urutan diisi js/admin-motion.js) */
+.lx-stag{animation:lx-up .6s var(--lx-ease) backwards;animation-delay:calc(var(--lx-i,0) * 70ms)}
+@keyframes lx-up{from{opacity:0;transform:translateY(14px)}}
+/* Kartu angka & kotak ringkasan: terangkat saat disentuh */
+.fi-wi-stats-overview-stat,.to-t,.fi-section:not(.fi-section-not-contained){transition:transform var(--lx-dur) var(--lx-ease),box-shadow var(--lx-dur) var(--lx-ease),border-color var(--lx-dur)}
+.fi-wi-stats-overview-stat:hover,a.to-t:hover{transform:translateY(var(--lx-lift));box-shadow:var(--lx-sh-h)}
+/* Tombol utama: kilau lewat saat disentuh */
+.fi-btn{background-image:linear-gradient(110deg,transparent 35%,var(--lx-sheen) 50%,transparent 65%);background-size:260% 100%;background-position:130% 0;background-repeat:no-repeat}
+.fi-btn:hover:not([disabled]){background-position:-30% 0;transition:background-position .9s var(--lx-ease),transform .12s,box-shadow .18s,background-color .18s,color .18s}
+/* Menu samping: ikon bergeser halus, menu aktif masuk lembut */
+.fi-sidebar-item-icon{transition:transform var(--lx-dur) var(--lx-ease)}
+.fi-sidebar-item-btn:hover .fi-sidebar-item-icon{transform:translateX(2px) scale(1.06)}
+.fi-sidebar-item.fi-active .fi-sidebar-item-btn{animation:lx-in .45s var(--lx-ease) backwards}
+@keyframes lx-in{from{opacity:.4;transform:translateX(-6px)}}
+/* Tab & baris tabel */
+.fi-tabs-item.fi-active{animation:lx-pop .35s var(--lx-ease) backwards}
+@keyframes lx-pop{from{transform:scale(.94)}}
+.fi-ta-row{transition:background-color .25s ease}
+/* Garis proses tipis di atas saat menyimpan / memuat (js/admin-motion.js) */
+#lx-bar{position:fixed;inset:0 0 auto 0;height:3px;z-index:60;pointer-events:none;background:var(--lx-bar);transform-origin:0 50%;transform:scaleX(0);opacity:0;transition:transform .5s var(--lx-ease),opacity .3s}
+#lx-bar.on{opacity:1;transform:scaleX(.72);transition:transform 2.4s cubic-bezier(.1,.6,.2,1),opacity .2s}
+#lx-bar.done{opacity:0;transform:scaleX(1);transition:transform .25s ease,opacity .45s .2s}
+@media (prefers-reduced-motion:reduce){
+  .lx-stag,.fi-sidebar-item.fi-active .fi-sidebar-item-btn,.fi-tabs-item.fi-active{animation:none}
+  .fi-wi-stats-overview-stat:hover,a.to-t:hover,.fi-sidebar-item-btn:hover .fi-sidebar-item-icon{transform:none}
+  .fi-btn:hover:not([disabled]){background-position:130% 0}
+  #lx-bar{display:none}
+}

@@ -50,6 +50,7 @@ class AdminTheme
 
         return '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
             .'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family='.self::THEMES[$t][2].'&display=swap">'
-            .$css('base').$css($t);
+            .$css('base').$css($t)
+            .'<script src="'.asset('js/admin-motion.js').'?v='.@filemtime(public_path('js/admin-motion.js')).'" defer></script>';
     }
 }

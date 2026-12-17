@@ -28,3 +28,35 @@ body{background:var(--bg);color:var(--ink);font-family:var(--fb)}
 .hdr__call-tx small{opacity:1;color:var(--mut)}
 .is-dark .care__foot{opacity:1}
 .ft__bottom a{text-decoration:underline}
+
+/* ===== Lapisan "mewah" tema website (bukan Premium; tombol WhatsApp tidak disentuh) =====
+   Tiap tema mengatur karakternya lewat --lx-*. */
+:root:root{--lx-ease:cubic-bezier(.22,.8,.24,1);--lx-lift:-6px;--lx-zoom:1.06;--lx-sheen:rgba(255,255,255,.28);--lx-grain:.05;--lx-blend:multiply;
+  --lx-sh:0 2px 6px rgba(0,0,0,.04),0 30px 60px -30px rgba(0,0,0,.28);--lx-ring:transparent}
+/* Tekstur kertas halus di seluruh halaman (di bawah tombol WhatsApp) */
+body::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:none;opacity:var(--lx-grain);mix-blend-mode:var(--lx-blend);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Kartu terangkat pelan + foto memperbesar lambat (rasa galeri mahal) */
+.svc,.care__card,.perk,.rv,.loc__card{transition:opacity .8s var(--lx-ease) var(--tv-d,0ms),transform .8s var(--lx-ease) var(--tv-d,0ms),box-shadow .7s var(--lx-ease),border-color .5s}
+.svc:hover,.care__card:hover,.perk:hover,.rv:hover,.loc__card:hover{transform:translateY(var(--lx-lift));box-shadow:var(--lx-sh);border-color:var(--lx-ring)}
+.svc__media,.care__media,.gal__item{overflow:hidden}
+.svc__media img,.care__media img,.gal__item img{transition:transform 1.6s var(--lx-ease),filter 1.2s}
+.svc:hover .svc__media img,.care__card:hover .care__media img,.gal__item:hover img{transform:scale(var(--lx-zoom))}
+/* Tombol utama: kilau lewat */
+.btn-main{background-image:linear-gradient(110deg,transparent 35%,var(--lx-sheen) 50%,transparent 65%);background-size:260% 100%;background-position:130% 0;background-repeat:no-repeat;transition:background-position 1s var(--lx-ease),transform .25s var(--lx-ease),box-shadow .4s}
+.btn-main:hover{background-position:-30% 0;transform:translateY(-2px)}
+/* Garis kecil di label bagian "tergambar" saat muncul */
+.sec__head.tv .eye::before{width:0;transition:width 1s var(--lx-ease) .25s}
+.sec__head.tv-in .eye::before{width:28px}
+/* Foto pembuka bergeser pelan saat digulir (browser baru) */
+@supports (animation-timeline:view()){
+  .hero__img{animation:lx-par linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
+  @keyframes lx-par{to{transform:translateY(8%) scale(1.04)}}
+}
+@media (prefers-reduced-motion:reduce){
+  .svc:hover,.care__card:hover,.perk:hover,.rv:hover,.loc__card:hover,.btn-main:hover{transform:none}
+  .svc:hover .svc__media img,.care__card:hover .care__media img,.gal__item:hover img{transform:none}
+  .btn-main:hover{background-position:130% 0}
+  .hero__img{animation:none}
+  .sec__head.tv .eye::before{width:28px;transition:none}
+}

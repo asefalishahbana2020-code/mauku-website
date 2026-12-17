@@ -62,3 +62,6 @@
   .stat{margin:4px}
 }
 @media (prefers-reduced-motion:reduce){.hero__copy,.hero__media,.hero__side{animation:none}}
+/* Mewah: kotak memantul ringan, tanpa tekstur */
+:root:root{--lx-ease:cubic-bezier(.34,1.4,.64,1);--lx-lift:-5px;--lx-zoom:1.05;--lx-grain:0;
+  --lx-sh:0 2px 6px rgba(31,45,29,.05),0 28px 50px -26px rgba(31,45,29,.35)}
