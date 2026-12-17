@@ -1,4 +1,4 @@
-/* ===== Mauku Admin: tema premium (zaitun gelap + emas + krem) ===== */
+/* ===== Tema admin "Mauku": zaitun gelap + emas + krem (bawaan) ===== */
 :root{--mk-ink:#1c2116;--mk-ink2:#283021;--mk-olive:#535E33;--mk-sage:#8E9A6B;--mk-gold:#C9A86A;--mk-gold2:#A8823F;--mk-cream:#F6F3EC;
   --mk-line:rgba(83,94,51,.12);--mk-shadow:0 1px 2px rgba(28,33,22,.04),0 14px 36px -16px rgba(28,33,22,.18);--mk-serif:'Cormorant Garamond',Georgia,serif}
 
@@ -60,17 +60,9 @@ html:not(.dark) .fi-ta-row:hover{background:rgba(201,168,106,.06)!important}
 .fi-simple-header-heading{font-family:var(--mk-serif);font-size:2rem!important;font-weight:600!important}
 
 /* Logo */
-.mk-logo{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .mk-logo b{font-family:var(--mk-serif);font-weight:600;font-size:26px;letter-spacing:.01em;color:#F6F3EC}
 .mk-logo b i{color:var(--mk-gold);font-style:normal}
 .mk-logo span{font-size:9.5px;letter-spacing:.32em;font-weight:600;color:var(--mk-gold)}
 .fi-simple-layout .mk-logo{justify-content:center}
 .fi-simple-layout .mk-logo b{color:var(--mk-ink)}
 .dark .fi-simple-layout .mk-logo b{color:#F6F3EC}
-
-/* HP: judul section widget jangan melebar keluar layar */
-.fi-section,.fi-section-header-text-ctn{min-width:0}
-.fi-section-header-text-ctn{flex:1 1 auto}
-.fi-section-header-heading,.fi-section-header-description{white-space:normal;overflow-wrap:anywhere}
-.fi-section>.fi-section-header,.fi-section>.fi-section-content-ctn{max-width:100%;min-width:0}
-.fi-section-header-text-ctn{grid-template-columns:minmax(0,1fr)!important}

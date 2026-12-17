@@ -3,6 +3,7 @@
 .sh{display:grid;gap:18px}
 .sh-card{background:rgba(255,255,255,.9);border-radius:20px;box-shadow:var(--mk-shadow);border:1px solid var(--mk-line);padding:22px}
 .dark .sh-card{background:rgba(255,255,255,.04)}
+.dark .sh-eye,.dark .sh-opt{color:#e2c98f}
 .sh-hi{font-family:var(--mk-serif);font-size:1.7rem;font-weight:600;line-height:1.15}
 .sh-sub{opacity:.7;font-size:.92rem;margin-top:4px}
 .sh-eye{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--mk-gold2)}
@@ -11,7 +12,7 @@
 .sh-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--mk-sage),var(--mk-olive));border-radius:9px}
 .sh-steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
 .sh-step{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid var(--mk-line)}
-.sh-step.ok{opacity:.6}
+.sh-step.ok{background:rgba(47,143,91,.06)}
 .sh-dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;background:rgba(83,94,51,.1);color:var(--mk-olive)}
 .sh-step.ok .sh-dot{background:#2f8f5b;color:#fff}
 .sh-step b{display:block;font-size:.95rem}

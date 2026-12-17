@@ -1,0 +1,37 @@
+/* ===== Dasar semua tema admin: logo, perbaikan HP, gerak halus ===== */
+.mk-logo{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.fi-simple-layout .mk-logo{justify-content:center}
+
+/* HP: judul section widget jangan melebar keluar layar */
+.fi-section,.fi-section-header-text-ctn{min-width:0}
+.fi-section-header-text-ctn{flex:1 1 auto}
+.fi-section-header-heading,.fi-section-header-description{white-space:normal;overflow-wrap:anywhere}
+.fi-section>.fi-section-header,.fi-section>.fi-section-content-ctn{max-width:100%;min-width:0}
+.fi-section-header-text-ctn{grid-template-columns:minmax(0,1fr)!important}
+
+/* Mode gelap: teks abu-abu tetap terang di semua tema (beberapa tema menggelapkannya untuk mode terang) */
+:root:root.dark{--gray-400:#a1a1aa;--gray-500:#8f8f98}
+.dark .fi-wi-stats-overview-stat-label{opacity:.9}
+
+/* Fokus keyboard selalu terlihat (WCAG 2.4.7) */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--primary-600,#535E33);outline-offset:2px}
+
+/* Gerak halus: tombol terasa ditekan (< 0,1 dtk), notifikasi masuk dari kanan, isi halaman muncul lembut */
+.fi-btn,.fi-icon-btn,.fi-sidebar-item-btn,.fi-tabs-item,.fi-link{transition:transform .12s ease,background-color .18s ease,box-shadow .18s ease,color .18s ease}
+.fi-btn:active:not([disabled]),.fi-icon-btn:active:not([disabled]){transform:scale(.96)}
+.fi-btn:hover:not([disabled]){transform:translateY(-1px)}
+.fi-btn[disabled],.fi-btn.fi-disabled{cursor:progress;opacity:.7}
+.fi-no-notification{animation:mk-toast .32s cubic-bezier(.2,1.3,.4,1) both}
+.fi-page>.fi-page-header-main-ctn,.fi-page-content{animation:mk-rise .28s ease-out both}
+.fi-modal-window{animation:mk-pop .2s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes mk-toast{from{transform:translateX(24px) scale(.96);opacity:0}}
+@keyframes mk-rise{from{transform:translateY(6px);opacity:0}}
+@keyframes mk-pop{from{transform:scale(.97);opacity:0}}
+/* Baris tabel memudar saat data dimuat ulang (filter, cari, simpan) */
+.fi-ta-ctn [wire\:loading\.delay]{transition:opacity .2s}
+
+@media (prefers-reduced-motion:reduce){
+  .fi-btn,.fi-icon-btn,.fi-sidebar-item-btn,.fi-tabs-item,.fi-link{transition:none}
+  .fi-btn:active:not([disabled]),.fi-icon-btn:active:not([disabled]),.fi-btn:hover:not([disabled]){transform:none}
+  .fi-no-notification,.fi-page>.fi-page-header-main-ctn,.fi-page-content,.fi-modal-window{animation:none}
+}

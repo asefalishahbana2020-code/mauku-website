@@ -1,0 +1,29 @@
+/* ===== Tema admin "Claymorphism": lembut, sudut bulat, bayangan empuk ===== */
+:root:root{--font-family:'Nunito';--mk-serif:'Nunito',sans-serif;--mk-ink:#34295a;--mk-ink2:#2a2048;--mk-olive:#6d4fd6;--mk-sage:#5b4e86;--mk-gold:#6d4fd6;--mk-gold2:#5a3fc0;--mk-cream:#f1eaff;--mk-line:rgba(110,80,180,.14);
+  --mk-clay:8px 10px 22px rgba(110,80,180,.18),inset -4px -6px 12px rgba(60,30,120,.08),inset 4px 4px 10px rgba(255,255,255,.85);
+  --success-700:#00692c;--danger-700:#a3141b;--gray-500:#5b5470;--gray-400:#777090;--primary-50:#f5f1ff;--primary-100:#ebe4ff;--primary-200:#d8cbff;--primary-300:#bea8ff;--primary-400:#a183fb;--primary-500:#8b6cf0;--primary-600:#6d4fd6;--primary-700:#5a3fc0;--primary-800:#47329a;--primary-900:#34295a;--primary-950:#1f1838}
+html:not(.dark){
+  .fi-body{background:#f1eaff;color:#34295a}
+  .fi-topbar{background:#f1eaff;border-bottom:0;box-shadow:none}
+  .fi-main-sidebar{background:#fff;border-right:0;box-shadow:var(--mk-clay)}
+  .fi-sidebar-header{background:#fff;border-color:transparent}
+  .fi-sidebar-item-btn{border-radius:18px}
+  .fi-sidebar-item-label{color:#4a3f75;font-weight:700}
+  .fi-sidebar-item-icon{color:#6b5f99}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#e6dcff;box-shadow:inset -3px -4px 8px rgba(60,30,120,.10),inset 3px 3px 6px #fff}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label,.fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#4b2fb8;font-weight:800}
+  .fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-chart,.fi-wi-stats-overview-stat{background:#fff;border-radius:28px;box-shadow:var(--mk-clay);--tw-ring-color:transparent}
+  .fi-wi-stats-overview-stat:nth-child(4n+1){background:#ffe3ef}
+  .fi-wi-stats-overview-stat:nth-child(4n+2){background:#dff6ea}
+  .fi-wi-stats-overview-stat:nth-child(4n+3){background:#fff0c9}
+  .fi-wi-stats-overview-stat:nth-child(4n+4){background:#e1eaff}
+  .fi-ta-header-cell{background:#f7f3ff}
+  .fi-input-wrp{border-radius:16px}
+  .fi-header-heading{font-weight:900}
+  .fi-simple-layout{background:#f1eaff}
+  .fi-simple-main{border-radius:32px;box-shadow:var(--mk-clay)}
+  .mk-logo b{font-weight:900;font-size:22px;color:#34295a} .mk-logo b i{color:#6d4fd6;font-style:normal} .mk-logo span{font-size:10px;letter-spacing:.2em;font-weight:800;color:#5a3fc0}
+}
+.fi-btn{border-radius:999px;font-weight:800}
+.fi-modal-window{border-radius:28px}
+.fi-wi-stats-overview-stat-value{font-weight:900}

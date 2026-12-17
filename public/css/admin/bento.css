@@ -1,0 +1,27 @@
+/* ===== Tema admin "Bento Grid": kartu putih membulat di latar abu hangat, ringkasan berwarna ===== */
+:root:root{--font-family:'Manrope';--mk-serif:'Manrope',sans-serif;--mk-ink:#18181b;--mk-ink2:#27272a;--mk-olive:#c2361a;--mk-sage:#5d5d66;--mk-gold:#c2361a;--mk-gold2:#9a2a14;--mk-cream:#eceae4;--mk-line:#e2dfd6;
+  --gray-500:#5d5a55;--gray-400:#78746d;--primary-50:#fff4f1;--primary-100:#ffe6de;--primary-200:#ffc9b8;--primary-300:#ffa184;--primary-400:#ff7a55;--primary-500:#ff5b37;--primary-600:#c2361a;--primary-700:#9a2a14;--primary-800:#7a2312;--primary-900:#5e1c10;--primary-950:#3a0f08}
+html:not(.dark){
+  .fi-body{background:#eceae4}
+  .fi-topbar{background:#fff;border-bottom:0;box-shadow:none}
+  .fi-main-sidebar{background:#fff;border-right:0}
+  .fi-sidebar-header{background:#fff;border-color:transparent}
+  .fi-sidebar-item-btn{border-radius:14px}
+  .fi-sidebar-item-label{color:#3f3f46}
+  .fi-sidebar-item-icon{color:#71717a}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#18181b}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label,.fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#fff;font-weight:700}
+  .fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-chart,.fi-wi-stats-overview-stat{background:#fff;border-radius:24px;box-shadow:none;--tw-ring-color:transparent}
+  .fi-wi-stats-overview-stat:nth-child(4n+2){background:#18181b;color:#fff}
+  .fi-wi-stats-overview-stat:nth-child(4n+2) *{color:#fff}
+  .fi-wi-stats-overview-stat:nth-child(4n+3){background:#ffd23f}
+  .fi-wi-stats-overview-stat:nth-child(4n+4){background:#b9d6ff}
+  .fi-ta-header-cell{background:#f4f2ec}
+  .fi-header-heading{font-weight:800;letter-spacing:-.02em}
+  .fi-simple-layout{background:#eceae4}
+  .fi-simple-main{border-radius:24px}
+  .mk-logo b{font-weight:800;font-size:22px;color:#18181b} .mk-logo b i{color:#c2361a;font-style:normal} .mk-logo span{font-size:10px;letter-spacing:.2em;font-weight:800;color:#c2361a}
+}
+.fi-btn{border-radius:14px;font-weight:700}
+.fi-modal-window{border-radius:24px}
+.fi-wi-stats-overview-stat-value{font-weight:800}

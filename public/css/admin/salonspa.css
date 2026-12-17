@@ -1,0 +1,84 @@
+/* ===== Tema admin "Salon Spa": warna & huruf website Mauku + Minimalism, Bento, Material You,
+   Liquid Glass, Claymorphism, Swiss Editorial; animasi skill yang dilembutkan ===== */
+:root:root{--font-family:'Inter';--mk-serif:'Cormorant Garamond',Georgia,serif;--mk-ink:#1c2116;--mk-olive:#535E33;--mk-sage:#8E9A6B;--mk-gold:#A8823F;--mk-gold2:#C9A86A;--mk-cream:#F7F3EC;--mk-line:rgba(83,94,51,.13);
+  --ss-side:#EEF0E6;--ss-tonal:#DFE5CF;--ss-shadow:0 1px 2px rgba(28,33,22,.05),0 10px 28px -14px rgba(28,33,22,.22);
+  --gray-500:#5b6152;--gray-400:#767b6c;
+  --primary-50:#f5f6ef;--primary-100:#e6ead9;--primary-200:#cfd6b8;--primary-300:#b2bd8f;--primary-400:#8E9A6B;--primary-500:#6b7748;--primary-600:#535E33;--primary-700:#434c29;--primary-800:#363d22;--primary-900:#2b311c;--primary-950:#171b0e}
+
+/* Huruf: judul serif seperti website, isi Inter */
+.fi-header-heading{font-family:var(--mk-serif);font-weight:600;font-size:2.5rem;line-height:1.05;letter-spacing:-.005em}
+.fi-section-header-heading{font-family:var(--mk-serif);font-size:1.35rem;font-weight:600}
+.fi-wi-stats-overview-stat-value{font-family:var(--mk-serif);font-size:2.4rem;font-weight:600}
+.fi-simple-header-heading{font-family:var(--mk-serif);font-size:2rem;font-weight:600}
+.mk-logo b{font-family:var(--mk-serif);font-weight:700;font-size:24px}
+.mk-logo span{font-size:10px;letter-spacing:.14em;font-weight:700}
+
+/* Bentuk: kartu empuk (clay tipis), menu aktif berbentuk pil (Material You), tombol bulat lembut */
+.fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-stats-overview-stat,.fi-wi-chart,.fi-sc-tabs.fi-contained{border-radius:20px;box-shadow:var(--ss-shadow);--tw-ring-color:var(--mk-line)}
+.fi-sidebar-item-btn{border-radius:999px}
+.fi-btn{border-radius:14px;font-weight:600}
+.fi-input-wrp{border-radius:12px}
+.fi-modal-window{border-radius:24px}
+.fi-simple-main{border-radius:24px}
+.fi-tabs{border-radius:999px}
+.fi-tabs-item{border-radius:999px}
+.fi-ta-header-cell{font-size:.75rem}
+
+html:not(.dark){
+  .fi-body{background:radial-gradient(900px 420px at 88% -8%,rgba(201,168,106,.14),transparent 60%),radial-gradient(700px 380px at 0% 0%,rgba(142,154,107,.12),transparent 60%),#F7F3EC;background-attachment:fixed;color:#1c2116}
+  /* Bilah atas kaca buram (Liquid Glass) */
+  .fi-topbar{background:rgba(247,243,236,.74);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--mk-line);box-shadow:none}
+  .fi-main-sidebar{background:var(--ss-side);border-right:1px solid var(--mk-line)}
+  .fi-sidebar-header{background:var(--ss-side);border-color:var(--mk-line)}
+  .fi-sidebar-item-label{color:#4a5040;font-weight:500}
+  .fi-sidebar-item-icon{color:#6b7160}
+  .fi-sidebar-item-btn:hover{background:rgba(83,94,51,.07)}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:var(--ss-tonal)}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label{color:#3f4826;font-weight:700}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#3f4826}
+  .fi-sidebar .fi-badge{background:#A8823F;color:#fff;--tw-ring-color:transparent}
+  .fi-header-heading{color:#1c2116}
+  .fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-stats-overview-stat,.fi-wi-chart{background:#fff}
+  .fi-ta-header-cell{background:rgba(83,94,51,.05)}
+  .fi-ta-row:hover{background:rgba(201,168,106,.07)}
+  .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-link){background:linear-gradient(135deg,#5f6b3a,#3f4826);box-shadow:0 8px 18px -10px rgba(63,72,38,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+  .fi-tabs-item.fi-active{background:var(--ss-tonal)}
+  .fi-tabs-item.fi-active .fi-tabs-item-label,.fi-tabs-item.fi-active .fi-icon{color:#3f4826}
+  .fi-simple-layout{background:radial-gradient(800px 400px at 50% -10%,rgba(201,168,106,.2),transparent 70%),#EEF0E6}
+  .fi-simple-main{box-shadow:0 30px 70px -30px rgba(28,33,22,.4)}
+  .fi-no-notification{border-radius:16px}
+  .mk-logo b{color:#1c2116} .mk-logo i{color:#A8823F;font-style:normal} .mk-logo span{color:#765822}
+}
+/* Mode gelap: teks abu-abu & menu aktif dibuat lebih terang supaya kontras cukup */
+:root:root.dark{--gray-400:#b0b5a3;--gray-500:#9a9f8d}
+html.dark{
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label,.fi-sidebar-item.fi-active .fi-sidebar-item-icon{color:#e6ead9}
+  .fi-sidebar-group-label{color:#b0b5a3}
+  .fi-body{background:#15190f}
+  .fi-topbar{background:rgba(21,25,15,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(239,234,223,.08);box-shadow:none}
+  .fi-main-sidebar,.fi-sidebar-header{background:#191d12}
+  .fi-sidebar-item.fi-active .fi-sidebar-item-btn{background:#2e3622}
+  .fi-section:not(.fi-section-not-contained),.fi-ta-ctn,.fi-wi-stats-overview-stat,.fi-wi-chart{background:#1e2317}
+  .mk-logo i{color:#d8b878;font-style:normal} .mk-logo span{color:#d8b878}
+}
+
+/* Animasi (dari skill, dikecilkan): tombol memantul saat ditekan, notifikasi turun & mendarat lembut,
+   angka statistik muncul dengan sedikit pantulan, kartu muncul berurutan */
+.fi-btn:active:not([disabled]){animation:ss-squash .3s cubic-bezier(.3,1.5,.5,1)}
+.fi-sidebar-item-btn{transition:background-color .2s ease,transform .22s cubic-bezier(.3,1.5,.5,1)}
+.fi-sidebar-item-btn:active{transform:scale(.97)}
+.fi-no-notification{animation:ss-drop .55s cubic-bezier(.2,.9,.3,1) both}
+.fi-wi-stats-overview-stat-value{animation:ss-pop .5s .15s cubic-bezier(.3,1.8,.5,1) both}
+.fi-wi-stats-overview-stat{animation:mk-rise .4s cubic-bezier(.2,.9,.3,1.15) both}
+.fi-wi-stats-overview-stat:nth-child(2){animation-delay:.05s}.fi-wi-stats-overview-stat:nth-child(3){animation-delay:.1s}.fi-wi-stats-overview-stat:nth-child(4){animation-delay:.15s}
+.fi-toggle{transition:background-color .25s ease}
+.fi-toggle>:first-child{transition:transform .38s cubic-bezier(.3,1.7,.5,1)!important}
+@keyframes ss-squash{30%{transform:scale(1.04,.95)}60%{transform:scale(.98,1.03)}100%{transform:scale(.97)}}
+@keyframes ss-drop{0%{opacity:0;transform:translateY(-18px)}55%{opacity:1;transform:translateY(3px) scaleY(.97)}80%{transform:translateY(-1px)}100%{transform:none}}
+@keyframes ss-pop{from{opacity:0;transform:scale(.8)}}
+
+@media (prefers-reduced-motion:reduce){
+  .fi-btn:active:not([disabled]),.fi-no-notification,.fi-wi-stats-overview-stat-value,.fi-wi-stats-overview-stat{animation:none}
+  .fi-sidebar-item-btn,.fi-toggle,.fi-toggle>:first-child{transition:none!important}
+  .fi-sidebar-item-btn:active{transform:none}
+}
