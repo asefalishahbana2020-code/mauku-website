@@ -42,11 +42,11 @@ class TransactionResource extends Resource
 
     protected static ?string $navigationLabel = 'Riwayat nota';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_DAY;
 
     protected static ?string $slug = 'erp/nota';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     public static function table(Table $table): Table
     {

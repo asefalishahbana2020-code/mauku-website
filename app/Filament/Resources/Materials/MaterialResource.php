@@ -42,11 +42,11 @@ class MaterialResource extends Resource
 
     protected static ?string $navigationLabel = 'Stok bahan';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_MONEY;
 
     protected static ?string $slug = 'erp/stok-bahan';
 
-    protected static ?int $navigationSort = 11;
+    protected static ?int $navigationSort = 2;
 
     public static function form(Schema $schema): Schema
     {

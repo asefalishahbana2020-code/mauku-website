@@ -38,9 +38,9 @@ class PayrollPage extends Page
 
     protected static ?string $title = 'Penggajian & kasbon';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_STAFF;
 
-    protected static ?int $navigationSort = 24;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'erp/penggajian';
 

@@ -45,11 +45,11 @@ class PromoResource extends Resource
 
     protected static ?string $navigationLabel = 'Promo & voucher';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_SALES;
 
     protected static ?string $slug = 'erp/promo';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 3;
 
     public static function form(Schema $schema): Schema
     {

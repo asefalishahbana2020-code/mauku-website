@@ -26,9 +26,9 @@ class DailyReportPage extends Page
 
     protected static ?string $title = 'Laporan tutup harian';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_DAY;
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $slug = 'erp/laporan-harian';
 

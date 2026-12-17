@@ -43,11 +43,11 @@ class EmployeeResource extends Resource
 
     protected static ?string $navigationLabel = 'Karyawan & terapis';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_STAFF;
 
     protected static ?string $slug = 'erp/karyawan';
 
-    protected static ?int $navigationSort = 22;
+    protected static ?int $navigationSort = 1;
 
     public static function form(Schema $schema): Schema
     {

@@ -38,9 +38,9 @@ class Commissions extends Page
 
     protected static ?string $title = 'Komisi terapis';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_STAFF;
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'erp/komisi';
 

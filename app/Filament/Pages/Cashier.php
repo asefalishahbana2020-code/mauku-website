@@ -50,9 +50,9 @@ class Cashier extends Page
 
     protected static ?string $title = 'Kasir';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_DAY;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'erp/kasir';
 

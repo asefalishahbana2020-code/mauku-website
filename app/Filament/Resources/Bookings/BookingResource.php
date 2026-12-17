@@ -55,11 +55,11 @@ class BookingResource extends Resource
 
     protected static ?string $navigationLabel = 'Booking';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = Erp::G_DAY;
 
     protected static ?string $slug = 'erp/booking';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     public static function getNavigationBadge(): ?string
     {

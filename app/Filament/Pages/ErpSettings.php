@@ -23,11 +23,11 @@ class ErpSettings extends SiteSettings
 
     protected static ?string $navigationLabel = 'Pengaturan ERP';
 
-    protected static string|\UnitEnum|null $navigationGroup = Erp::GROUP;
+    protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
 
     protected static ?string $title = 'Pengaturan ERP';
 
-    protected static ?int $navigationSort = 90;
+    protected static ?int $navigationSort = 0;
 
     protected static ?string $slug = 'erp/pengaturan';
 
