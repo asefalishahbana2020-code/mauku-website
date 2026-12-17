@@ -33,3 +33,4 @@ html:not(.dark){
 :root{--lx-ease:cubic-bezier(.7,0,.2,1);--lx-dur:.22s;--lx-lift:0px;--lx-sheen:transparent;--lx-bar:#d10512;--lx-sh-h:none}
 .fi-wi-stats-overview-stat,.to-t{background-image:linear-gradient(#d10512,#d10512);background-size:0 4px;background-repeat:no-repeat;background-position:0 100%;transition:background-size .35s var(--lx-ease)}
 .fi-wi-stats-overview-stat:hover,a.to-t:hover{background-size:100% 4px}
+:root{--gi-bg:#1f1f1f;--gi-fg:#ff2d37;--gi-fg-dark:#ff2d37}

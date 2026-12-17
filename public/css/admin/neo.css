@@ -62,3 +62,6 @@ html:not(.dark){
 .fi-main-ctn{background-size:18px 18px;background-repeat:repeat;background-attachment:scroll}
 :root.dark{--lx-sh-h:7px 7px 0 #ffe27a;--lx-aura-dark:radial-gradient(rgba(255,255,255,.08) 1.2px,transparent 1.4px)}
 .fi-btn{transition:transform .12s,box-shadow .12s,background-color .18s,color .18s}
+:root{--gi-bg:#ffe27a;--gi-fg:#000;--gi-fg-dark:#000}
+.fi-sidebar-group-label::before{border:2px solid #000;box-sizing:border-box}
+:root{--gi-bg-dark:#ffe27a}
