@@ -50,4 +50,9 @@ class Transaction extends Model
     {
         return $this->belongsTo(Shift::class);
     }
+
+    public function voidedBy()
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
 }

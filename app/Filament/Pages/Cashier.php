@@ -15,6 +15,7 @@ use App\Models\Shift;
 use App\Models\Transaction;
 use App\Models\Treatment;
 use App\Services\Erp\Calc;
+use App\Services\Erp\DailyReport;
 use App\Services\Erp\Loyalty;
 use App\Services\Erp\Pos;
 use App\Support\Access;
@@ -334,8 +335,11 @@ class Cashier extends Page
                     try {
                         $r = Pos::close((int) $data['closing_cash'], $data['notes'] ?? null);
                         $d = $r['difference'];
+                        $wa = DailyReport::ownerWa(today()->toDateString());
                         Notification::make()->{$d === 0 ? 'success' : 'warning'}()->title('Kasir ditutup')
-                            ->body($d === 0 ? 'Uang laci pas.' : ($d > 0 ? 'Lebih ' : 'Kurang ').Erp::rp(abs($d)).' dari seharusnya.')->persistent()->send();
+                            ->body($d === 0 ? 'Uang laci pas.' : ($d > 0 ? 'Lebih ' : 'Kurang ').Erp::rp(abs($d)).' dari seharusnya.')
+                            ->actions($wa ? [Action::make('report')->label('Kirim laporan harian ke WA Owner')->button()->url($wa, shouldOpenInNewTab: true)] : [])
+                            ->persistent()->send();
                     } catch (RuntimeException $e) {
                         Notification::make()->danger()->title($e->getMessage())->send();
                     }
