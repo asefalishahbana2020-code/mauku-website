@@ -8,7 +8,7 @@
       @foreach ([['store', false, 'home'], ['home', true, 'heart']] as [$k, $dark, $ic])
       <article class="care__card lift {{ $dark ? 'is-dark' : '' }}">
         <div class="care__media">
-          @if ($site->get($k.'_image'))<img src="{{ $site->img($site->get($k.'_image')) }}" alt="{{ $site->get($k.'_title') }}" loading="lazy">@else<div class="ph">Foto {{ $k === 'store' ? 'store' : 'home care' }}</div>@endif
+          @if ($site->get($k.'_image'))<img src="{{ $site->img($site->get($k.'_image')) }}" alt="{{ $site->get($k.'_title') }}" loading="lazy">@else<div class="ph">Foto {{ $k === 'store' ? 'Outlet' : 'Home Care' }}</div>@endif
           <span class="care__chip"><span>@include('site.partials.icon', ['name' => $ic, 'size' => 15])</span>{{ $site->get($k.'_badge') }}</span>
         </div>
         <div class="care__body">
@@ -21,7 +21,7 @@
           </ul>
           <p class="care__foot">
             @if ($k === 'store') Buka setiap hari {{ $site->get('hours') }} · {{ $site->get('address') }}
-            @else Jadwal home care {{ $site->get('home_care_hours') }} · area {{ $site->get('home_care_area') }} @endif
+            @else Jadwal Home Care {{ $site->get('home_care_hours') }} · area {{ $site->get('home_care_area') }} @endif
           </p>
         </div>
       </article>

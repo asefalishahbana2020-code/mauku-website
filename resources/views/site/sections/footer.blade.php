@@ -11,7 +11,7 @@
         </div>
       </div>
       <nav aria-label="Jelajahi"><h3>Jelajahi</h3><ul>
-        @foreach ([['care','Home care'],['services','Layanan'],['gallery','Galeri']] as [$k, $l]) @if (in_array($k, $site->sections()))<li><a href="{{ $anchorBase ?? '' }}#{{ $k }}">{{ $l }}</a></li>@endif @endforeach
+        @foreach ([['care','Home Care'],['services','Layanan'],['gallery','Galeri']] as [$k, $l]) @if (in_array($k, $site->sections()))<li><a href="{{ $anchorBase ?? '' }}#{{ $k }}">{{ $l }}</a></li>@endif @endforeach
       </ul></nav>
       <nav aria-label="Informasi"><h3>Informasi</h3><ul>
         @foreach ([['reviews','Ulasan'],['location','Lokasi'],['faq','FAQ']] as [$k, $l]) @if (in_array($k, $site->sections()))<li><a href="{{ $anchorBase ?? '' }}#{{ $k }}">{{ $l }}</a></li>@endif @endforeach
@@ -20,7 +20,7 @@
         <li>@include('site.partials.icon', ['name' => 'pin', 'size' => 18])<a href="{{ $site->mapsUrl() }}" target="_blank" rel="noopener">{{ $site->get('address') }}</a></li>
         <li>@include('site.partials.icon', ['name' => 'clock', 'size' => 18])<span>Setiap hari {{ $site->get('hours') }}</span></li>
         @if ($site->get('phone'))<li>@include('site.partials.icon', ['name' => 'phone', 'size' => 18])<a href="{{ $site->telUrl() }}">{{ $site->get('phone') }}</a></li>@endif
-        <li>@include('site.partials.icon', ['name' => 'home', 'size' => 18])<span>Free transport home care: {{ $site->get('home_care_area') }}</span></li>
+        <li>@include('site.partials.icon', ['name' => 'home', 'size' => 18])<span>Free transport Home Care: {{ $site->get('home_care_area') }}</span></li>
       </ul></div>
     </div>
     <div class="ft__bottom">© {{ date('Y') }} {{ $site->get('brand_name') }}. Hak cipta dilindungi. · <a href="{{ route('privacy') }}">Kebijakan privasi</a></div>

@@ -18,6 +18,7 @@ use App\Services\Erp\Calc;
 use App\Services\Erp\DailyReport;
 use App\Services\Erp\Loyalty;
 use App\Services\Erp\Pos;
+use App\Services\Erp\Stock;
 use App\Support\Access;
 use App\Support\Erp;
 use App\Support\RoleGate;
@@ -134,6 +135,8 @@ class Cashier extends Page
                             ->limit(20)->get()->mapWithKeys(fn ($c) => [$c->id => $c->name.($c->phone ? ' · '.$c->phone : '')]))
                         ->getOptionLabelUsing(fn ($value) => ($c = Customer::find($value)) ? $c->name.($c->phone ? ' · '.$c->phone : '') : null),
                     Radio::make('location')->label('Tempat layanan')->options(['store' => 'Di Outlet', 'home' => 'Home Care'])->default('store')->inline()->live()
+                        ->disabled(fn (Get $get) => filled($get('booking_id')))
+                        ->helperText(fn (Get $get) => filled($get('booking_id')) ? 'Mengikuti booking.' : null)
                         ->afterStateUpdated(fn ($state) => $this->reprice($state)),
                     TextInput::make('customer_name')->label('Nama (bila belum terdaftar)')->maxLength(120)->placeholder('Umum')
                         ->hidden(fn (Get $get) => filled($get('customer_id'))),
@@ -271,6 +274,10 @@ class Cashier extends Page
         $this->resetCart();
         Notification::make()->success()->title('Lunas · '.$trx->number)
             ->body($trx->change_amount ? 'Kembalian '.Erp::rp($trx->change_amount) : null)->send();
+        if ($low = Stock::warningsFor($trx)) {
+            Notification::make()->warning()->title('Stok bahan perlu diisi')
+                ->body(implode("\n", $low)."\nCatat stok masuk di Keuangan & Stok › Stok bahan.")->persistent()->send();
+        }
     }
 
     /** Nilai bintang dari pelanggan untuk nota terakhir (dasar KPI terapis). */

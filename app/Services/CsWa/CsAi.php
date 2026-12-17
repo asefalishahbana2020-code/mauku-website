@@ -20,7 +20,7 @@ use Throwable;
 class CsAi
 {
     /** Kata yang langsung diteruskan ke CS manusia tanpa AI. */
-    private const HUMAN = '/\b(booking|book|booked|reservasi|reserve|jadwal|pesan tempat|mau datang|mau dateng|bisa datang|besok bisa|hari ini bisa|nanti bisa|jam berapa bisa|slot|kosong (jam|hari)|staf|staff|admin|manusia|orang asli|cs\b|komplain|kecewa|refund|batal|reschedule|ganti jadwal|ubah jadwal)/iu';
+    private const HUMAN = '/\b(booking|book|booked|reservasi|reserve|jadwal|pesan|mesen|order|daftar antri|antri|antre|dp\b|mau datang|mau dateng|bisa datang|mau ke ?sana|ke ?situ|otw|besok|lusa|hari ini|sekarang|nanti (pagi|siang|sore|malam)|minggu depan|bulan depan|(senin|selasa|rabu|kamis|jumat|jum.at|sabtu|minggu) (ini|depan|besok|jam)|tgl|tanggal \d|jam \d|pukul \d|\d{1,2}[.:]\d{2}|slot|kosong|penuh|(bisa|mau|pengen|ingin) (home ?care|panggil|dipanggil)|ke rumah|staf|staff|admin|manusia|orang asli|cs\b|komplain|kecewa|refund|batal|reschedule|ganti jadwal|ubah jadwal)/iu';
 
     public const NOTICE = '(Dijawab asisten otomatis Mauku. Ketik STAF untuk bicara dengan CS.)';
 

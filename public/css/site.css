@@ -167,7 +167,7 @@ body.menu-open .hdr{z-index:41}
 .care__card.is-dark{background:var(--c1);color:#fff;border-color:rgba(255,255,255,.18)}
 .care__media{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10;background:color-mix(in srgb,var(--c2) 14%,white)}
 .care__media img{width:100%;height:100%;object-fit:cover}
-.care__chip{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;background:rgba(255,255,255,.94);color:var(--ink);border-radius:999px;padding:6px 14px 6px 8px}
+.care__chip{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;background:rgba(255,255,255,.94);color:var(--ink);border-radius:999px;padding:6px 14px 6px 8px}
 .care__chip>span{width:26px;height:26px;border-radius:999px;background:color-mix(in srgb,var(--c1) 16%,white);color:var(--c1);display:flex;align-items:center;justify-content:center}
 .care__body{padding:28px 24px 24px;display:flex;flex-direction:column;gap:14px;flex-grow:1}
 .care__body h3{font-family:var(--fh);font-size:clamp(30px,2.8vw,40px);font-weight:600;line-height:1.05}
@@ -193,6 +193,11 @@ body.menu-open .hdr{z-index:41}
 .svc__body h3{font-family:var(--fh);font-size:26px;font-weight:600;line-height:1.15}
 .svc__body p{margin:0;font-size:14px;color:#5B6660;flex-grow:1}
 .svc__note{margin-top:8px;padding-top:14px;border-top:1px solid rgba(0,0,0,.06);font-size:13px;color:#5B6660}
+/* Info PL: catatan harga premium (bukan tombol: tombol WhatsApp tetap satu di bawah) */
+.svc__pl{margin:10px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent);display:flex;align-items:center;gap:12px}
+.svc__pl-ic{flex:none;width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--c1t,var(--c1));background:color-mix(in srgb,var(--c1) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 22%,transparent)}
+.svc__pl-tx{font-size:14px;line-height:1.35;color:var(--mut,#5B6660)}
+.svc__pl-tx b{display:block;font-family:var(--fh);font-size:17px;font-weight:600;letter-spacing:.01em;color:var(--ink)}
 
 /* Galeri */
 .gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -374,3 +379,5 @@ body.menu-open .hdr{z-index:41}
   .wa-hi__txt{font-size:13px;line-height:1.45}
   .btn-wa__hand{left:6px;top:-20px}
 }
+/* Tombol WhatsApp di header (desktop) */
+.hdr__call--wa .hdr__call-ic,.hdr__call--wa .hdr__call-ic{background:#25D366;color:#fff}

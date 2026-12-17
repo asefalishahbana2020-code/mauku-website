@@ -208,6 +208,10 @@ class Pos
             throw new RuntimeException('Booking ini sudah dibayar.');
         }
         $customer ??= $booking?->customer;
+        if ($booking) {
+            // Tempat layanan mengikuti booking (home care tidak bisa ditagih harga outlet, dan sebaliknya)
+            $data['location'] = $booking->location === 'home' ? 'home' : 'store';
+        }
         $q = self::quote($data, $customer, $canOverridePrice);
         ['items' => $items, 'calc' => $calc, 'promoModel' => $promoModel] = $q;
 
