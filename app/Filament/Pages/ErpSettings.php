@@ -88,6 +88,8 @@ class ErpSettings extends SiteSettings
                 Textarea::make('erp_crm_template')->label('Pesan follow-up')->rows(3)->maxLength(500)
                     ->helperText('Kode otomatis: {nama} {hari} {layanan} {terapis}. Jangan cantumkan harga.'),
                 Textarea::make('erp_crm_birthday_template')->label('Pesan ulang tahun')->rows(3)->maxLength(500)->helperText('Kode otomatis: {nama} {tanggal}.'),
+                Textarea::make('erp_reminder_template')->label('Pesan pengingat booking (H-1)')->rows(5)->maxLength(600)
+                    ->helperText('Kode otomatis: {nama} {hari} {tanggal} {jam} {layanan} {terapis} {tempat}. Jangan cantumkan harga.'),
             ]),
         ];
     }

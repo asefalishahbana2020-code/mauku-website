@@ -2,6 +2,7 @@
 
 namespace App\Services\Erp;
 
+use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\CustomerFollowup;
 use App\Models\Setting;
@@ -93,6 +94,35 @@ class Crm
         $tpl = (string) (Setting::get('erp_crm_template') ?: config('site.defaults.erp_crm_template'));
 
         return self::render($tpl, ['nama' => $row['customer']->name, 'hari' => $row['days'], 'layanan' => $row['service'] ?: 'perawatan', 'terapis' => $row['therapist'] ?: 'terapis kami']);
+    }
+
+    /** Booking yang perlu diingatkan (bawaan: besok), urut jam mulai. */
+    public static function reminders(?string $date = null)
+    {
+        return Booking::with(['items.therapist', 'customer'])->whereDate('date', $date ?? today()->addDay()->toDateString())
+            ->where('status', 'dipesan')->get()->sortBy(fn ($b) => $b->items->min('start_at'))->values();
+    }
+
+    public static function reminderPhone(Booking $b): ?string
+    {
+        return $b->customer_phone ?: $b->customer?->phone;
+    }
+
+    public static function reminderMessage(Booking $b): string
+    {
+        $tpl = (string) (Setting::get('erp_reminder_template') ?: config('site.defaults.erp_reminder_template'));
+        $days = (int) today()->diffInDays($b->date, false);
+        $therapists = $b->items->map(fn ($i) => $i->therapist?->name)->filter()->unique()->implode(' & ');
+
+        return self::render($tpl, [
+            'nama' => $b->customer_name,
+            'hari' => $days === 0 ? 'hari ini' : ($days === 1 ? 'besok' : $b->date->translatedFormat('l')),
+            'tanggal' => $b->date->translatedFormat('l, d F Y'),
+            'jam' => $b->items->isEmpty() ? '-' : $b->items->min('start_at')->format('H.i').' WIB',
+            'layanan' => $b->items->map(fn ($i) => '• '.$i->service_name)->implode("\n") ?: '• perawatan',
+            'terapis' => $therapists ?: 'terapis kami',
+            'tempat' => $b->location === 'home' ? 'Home Care: '.($b->address ?: 'alamat Kakak') : 'Tempat: Mauku Salon & Spa',
+        ]);
     }
 
     /** Pelanggan berulang tahun dalam 7 hari ke depan. */

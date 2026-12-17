@@ -8,7 +8,7 @@ class Booking extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['date' => 'date'];
+    protected $casts = ['date' => 'date', 'reminded_at' => 'datetime'];
 
     public const STATUSES = ['dipesan' => 'Dipesan', 'datang' => 'Datang', 'selesai' => 'Selesai', 'batal' => 'Batal', 'tidak_datang' => 'Tidak datang'];
 

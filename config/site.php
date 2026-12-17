@@ -187,6 +187,7 @@ return [
         'erp_crm_return_days' => 30,
         'erp_crm_template' => "Halo Kak {nama} 🌿\nSudah {hari} hari sejak me time terakhir di Mauku. Kangen {layanan} bareng {terapis}? Balas pesan ini untuk pilih jadwal ya, Kak.",
         'erp_crm_birthday_template' => "Selamat ulang tahun, Kak {nama}! 🎂🌿\nSemoga sehat & bahagia selalu. Mauku punya hadiah kecil untuk me time Kakak bulan ini — balas pesan ini untuk info lengkapnya ya.",
+        'erp_reminder_template' => "Halo Kak {nama} 🌿\nMengingatkan jadwal me time Kakak bersama Mauku {hari}, {tanggal} jam {jam}:\n{layanan}\n{tempat}\n\nBila ingin ganti jadwal, cukup balas pesan ini ya, Kak. Sampai bertemu! 🙏",
         // Aturan baca chat WA (menu Leads WhatsApp › Tempel chat)
         'chat_min_msgs' => 3,
         'chat_qualify_keywords' => "jadwal\njam berapa\nbisa jam\nbesok\nhari ini\nalamat\nlokasi\nhome care\nhomecare\nshare loc\nbooking\nreservasi\nmau pesan",

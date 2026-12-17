@@ -3,12 +3,43 @@
 @php($cfg = \App\Services\Erp\Crm::cfg())
 @php($rp = fn ($v) => \App\Support\Erp::rp($v))
 <div class="km-bar">
-    @foreach (['perlu' => 'Perlu dihubungi', 'ultah' => 'Ulang tahun', 'riwayat' => 'Riwayat & hasil'] as $k => $l)
+    @foreach (['besok' => 'Pengingat booking besok', 'perlu' => 'Perlu dihubungi', 'ultah' => 'Ulang tahun', 'riwayat' => 'Riwayat & hasil'] as $k => $l)
         <button type="button" wire:click="$set('tab', '{{ $k }}')" class="km-badge {{ $tab === $k ? 'berjalan' : '' }}" style="font-size:.85rem;padding:6px 14px">{{ $l }}</button>
     @endforeach
 </div>
 
-@if ($tab === 'perlu')
+@if ($tab === 'besok')
+    @php($list = \App\Services\Erp\Crm::reminders())
+    <div class="km-card">
+        <p class="km-muted" style="margin-bottom:8px">Booking {{ today()->addDay()->translatedFormat('l, d F Y') }} yang belum datang. Klik "Kirim WA" → pesan pengingat terbuka di WhatsApp, cek lalu kirim. Booking otomatis ditandai sudah diingatkan.</p>
+        @if ($list->isEmpty())
+            <p class="km-muted" style="text-align:center;padding:16px">Tidak ada booking besok. 🌿</p>
+        @else
+        <table class="km-t" style="min-width:760px">
+            <tr><th>Jam</th><th>Pelanggan</th><th>Layanan & terapis</th><th>Tempat</th><th></th></tr>
+            @foreach ($list as $b)
+                @php($phone = \App\Services\Erp\Crm::reminderPhone($b))
+                <tr>
+                    <td><b>{{ $b->timeLabel() }}</b></td>
+                    <td><b>{{ $b->customer_name }}</b><br><small class="km-muted">{{ $phone ?: 'Tidak ada no. HP' }}</small></td>
+                    <td>@foreach ($b->items as $i){{ $i->service_name }}<small class="km-muted"> · {{ $i->therapist?->name ?? 'belum dipilih' }}</small><br>@endforeach</td>
+                    <td>{{ $b->location === 'home' ? 'Home Care' : 'Di Outlet' }}@if ($b->location === 'home' && $b->address)<br><small class="km-muted">{{ $b->address }}</small>@endif</td>
+                    <td class="r" style="white-space:nowrap">
+                        @if ($b->reminded_at)
+                            <span class="km-badge ok">Sudah diingatkan {{ $b->reminded_at->timezone('Asia/Jakarta')->format('H.i') }}</span>
+                            <button type="button" wire:click="markReminded({{ $b->id }}, true)" class="km-muted" style="margin-left:6px;font-size:12px;text-decoration:underline">batal</button>
+                        @elseif ($phone)
+                            <a href="{{ \App\Support\Erp::wa($phone, \App\Services\Erp\Crm::reminderMessage($b)) }}" target="_blank" rel="noopener" wire:click="markReminded({{ $b->id }})" style="color:#16a34a;font-weight:600">Kirim WA</a>
+                        @else
+                            <button type="button" wire:click="markReminded({{ $b->id }})" class="km-muted" style="font-size:12px;text-decoration:underline">Tandai sudah diingatkan</button>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </table>
+        @endif
+    </div>
+@elseif ($tab === 'perlu')
     @php($rows = \App\Services\Erp\Crm::due())
     <div class="km-card">
         <p class="km-muted" style="margin-bottom:8px">Pelanggan yang tidak datang ≥ {{ $cfg['warn'] }} hari (hilang ≥ {{ $cfg['inactive'] }} hari). Klik "Kirim WA" → pesan terbuka di WhatsApp, cek lalu kirim. Setelah itu klik "Catat hasil".</p>

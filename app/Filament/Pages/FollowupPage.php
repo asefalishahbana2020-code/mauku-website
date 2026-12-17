@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\CustomerFollowup;
 use App\Services\Erp\Crm;
@@ -16,7 +17,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Livewire\Attributes\Url;
 
-/** Follow-up pelanggan: yang lama tidak datang + ulang tahun; kirim WA (semi-otomatis) lalu catat hasilnya. */
+/** Follow-up pelanggan: pengingat booking besok (H-1), yang lama tidak datang, ulang tahun; kirim WA (semi-otomatis) lalu catat hasilnya. */
 class FollowupPage extends Page
 {
     use RoleGate;
@@ -36,13 +37,19 @@ class FollowupPage extends Page
     protected string $view = 'filament.pages.followup';
 
     #[Url]
-    public string $tab = 'perlu';
+    public string $tab = 'besok';
 
     public static function getNavigationBadge(): ?string
     {
-        $n = count(Crm::due());
+        $n = count(Crm::due()) + Crm::reminders()->whereNull('reminded_at')->count();
 
         return $n ? (string) $n : null;
+    }
+
+    /** Dipanggil saat "Kirim WA" diklik (WhatsApp terbuka di tab baru). */
+    public function markReminded(int $id, bool $undo = false): void
+    {
+        Booking::whereKey($id)->update(['reminded_at' => $undo ? null : now()]);
     }
 
     public function recordAction(): Action
