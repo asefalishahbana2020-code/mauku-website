@@ -6,7 +6,7 @@ use App\Models\Visit;
 use App\Support\Access;
 use Filament\Widgets\Widget;
 
-/** Corong 30 hari di halaman Leads WhatsApp: Kunjungan → Klik WA → Qualified → Booking, total dan per sumber. */
+/** Corong 30 hari di halaman Asal Pelanggan: Kunjungan → Klik WA → Qualified → Booking, total dan per sumber. */
 class LeadFunnel extends Widget
 {
     public static function canView(): bool

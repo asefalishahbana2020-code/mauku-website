@@ -3,7 +3,7 @@
         ['Dasbor', \Filament\Pages\Dashboard::getUrl(), 'heroicon-o-home', true, null],
         ['Booking', \App\Filament\Resources\Bookings\BookingResource::getUrl(), 'heroicon-o-calendar-days', \App\Support\Access::allows(\App\Filament\Resources\Bookings\BookingResource::class), null],
         ['Kasir', \App\Filament\Pages\Cashier::getUrl(), 'heroicon-o-banknotes', \App\Support\Access::allows(\App\Filament\Pages\Cashier::class), null],
-        ['Inbox', \App\Filament\Pages\WaInbox::getUrl(), 'heroicon-o-chat-bubble-left-right', \App\Support\Access::allows(\App\Filament\Pages\WaInbox::class), 'inbox'],
+        ['Chat', \App\Filament\Pages\WaInbox::getUrl(), 'heroicon-o-chat-bubble-left-right', \App\Support\Access::allows(\App\Filament\Pages\WaInbox::class), 'inbox'],
     ])->filter(fn ($t) => $t[3]);
     $path = '/'.trim(request()->path(), '/');
     $badge = $tabs->contains(fn ($t) => $t[4] === 'inbox') ? \App\Models\WaConversation::query()->where('needs_human', true)->count() : 0;

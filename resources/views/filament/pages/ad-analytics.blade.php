@@ -73,7 +73,7 @@
   <div class="mk-minis">
     <div class="mk-card mk-mini">{!! $ring($pct($t->quality ?? 0, $V)) !!}<div><small>Berkualitas</small><b>{{ $pct($t->quality ?? 0, $V) }}%</b><em>gulir ≥50% &amp; aktif ≥30 dtk</em></div></div>
     <div class="mk-card mk-mini">{!! $ring($pct($t->wa ?? 0, $V) * 5, '#A8823F') !!}<div><small>Konversi chat</small><b>{{ $pct($t->wa ?? 0, $V) }}%</b><em>kunjungan → chat WhatsApp</em></div></div>
-    <div class="mk-card mk-mini">{!! $ring($pct($t->bk ?? 0, $t->wa ?? 0), '#3F9A6B') !!}<div><small>Chat → booking</small><b>{{ $pct($t->bk ?? 0, $t->wa ?? 0) }}%</b><em>ditandai di Leads WhatsApp</em></div></div>
+    <div class="mk-card mk-mini">{!! $ring($pct($t->bk ?? 0, $t->wa ?? 0), '#3F9A6B') !!}<div><small>Chat → booking</small><b>{{ $pct($t->bk ?? 0, $t->wa ?? 0) }}%</b><em>ditandai di menu Asal Pelanggan</em></div></div>
     <div class="mk-card mk-mini">{!! $ring($pct($t->bounce ?? 0, $V), '#B4472E') !!}<div><small>Bounce</small><b>{{ $pct($t->bounce ?? 0, $V) }}%</b><em>gulir &lt;25% &amp; &lt;10 dtk</em></div></div>
     <div class="mk-card mk-mini">{!! $ring(min(100, ($t->avg_sec ?? 0) / 120 * 100), '#8E9A6B') !!}<div><small>Waktu aktif</small><b>{{ $dur($t->avg_sec ?? 0) }}</b><em>rata-rata gulir {{ round($t->avg_scroll ?? 0) }}% · {{ $pct($t->ret_n ?? 0, $V) }}% kembali</em></div></div>
   </div>
@@ -345,8 +345,8 @@
   <div class="mk-card mk-tip">
     <h3>Event yang dikirim ke platform iklan (otomatis, jika ID diisi di Iklan › Setup Iklan)</h3>
     <ul style="margin:8px 0 0;padding-left:18px">
-      <li><b>Konversi utama:</b> klik WhatsApp → Meta <code>Contact</code> (+ server API), Google <code>generate_lead</code> + konversi Google Ads. Pesan WhatsApp membawa <b>kode web</b> (mis. MK-7F3K2) untuk dicocokkan di menu Leads WhatsApp.</li>
-      <li><b>Booking</b> (ditandai di menu Leads WhatsApp) → Meta <code>Purchase</code> + nilai rupiah lewat server API, dan Google Ads lewat link upload otomatis harian (konversi offline dari GCLID).</li>
+      <li><b>Konversi utama:</b> klik WhatsApp → Meta <code>Contact</code> (+ server API), Google <code>generate_lead</code> + konversi Google Ads. Pesan WhatsApp membawa <b>kode web</b> (mis. MK-7F3K2) untuk dicocokkan di menu Asal Pelanggan.</li>
+      <li><b>Booking</b> (ditandai di menu Asal Pelanggan) → Meta <code>Purchase</code> + nilai rupiah lewat server API, dan Google Ads lewat link upload otomatis harian (konversi offline dari GCLID).</li>
       <li><b>Kunjungan berkualitas</b> (gulir ≥50% &amp; aktif ≥30 dtk) → Meta <code>QualityVisit</code>, GA4 <code>quality_visit</code>. Cocok sebagai konversi sekunder / audiens saat iklan masih sedikit konversi.</li>
       <li><b>Kedalaman gulir</b> 25/50/75/100% → Meta <code>ScrollDepth25…100</code>, GA4 <code>scroll_depth</code>.</li>
       <li><b>Waktu aktif</b> 30/60/120/300 dtk → Meta <code>TimeOnPage30…</code>, GA4 <code>engaged_time</code>.</li>

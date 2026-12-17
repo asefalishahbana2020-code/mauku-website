@@ -19,7 +19,7 @@ class GscSettings extends SiteSettings
 
     protected static ?string $title = 'Google Search Console';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 12;
 
     protected static ?string $slug = 'google-search-console';
 

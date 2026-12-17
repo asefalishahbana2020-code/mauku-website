@@ -28,9 +28,9 @@ class LeadResource extends Resource
 
     protected static ?string $modelLabel = 'lead';
 
-    protected static ?string $pluralModelLabel = 'Leads WhatsApp';
+    protected static ?string $pluralModelLabel = 'Asal Pelanggan (dari iklan & web)';
 
-    protected static ?string $navigationLabel = 'Leads WhatsApp';
+    protected static ?string $navigationLabel = 'Asal Pelanggan';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Leads';
 

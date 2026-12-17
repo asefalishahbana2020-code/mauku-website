@@ -24,7 +24,7 @@ class GaSettings extends SiteSettings
 
     protected static ?string $title = 'Google Analytics';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 13;
 
     protected static ?string $slug = 'google-analytics';
 

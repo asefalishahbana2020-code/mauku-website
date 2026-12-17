@@ -26,5 +26,5 @@
 <li><b>ROAS</b> = nilai booking ÷ biaya. Di atas 1× berarti balik modal, di atas 3× sangat untung</li>
 <li><b>Kenaikan chat web</b>: chat WA 7 hari sesudah posting dibanding 7 hari sebelumnya. Ini menangkap orang yang tidak klik link tapi langsung mencari Mauku.</li>
 </ul>
-<p style="margin-top:12px"><small>Tips: minta KOL mengucapkan "Chat WA Mauku, sebut RINA ya" (kata kunci ada di Daftar KOL), terutama di TikTok karena link tidak bisa diklik, agar pelanggan yang tidak klik link tetap terlacak. Tandai booking di Leads WhatsApp seperti biasa.</small></p>
+<p style="margin-top:12px"><small>Tips: minta KOL mengucapkan "Chat WA Mauku, sebut RINA ya" (kata kunci ada di Daftar KOL), terutama di TikTok karena link tidak bisa diklik, agar pelanggan yang tidak klik link tetap terlacak. Tandai booking di menu Asal Pelanggan seperti biasa.</small></p>
 </div></div>

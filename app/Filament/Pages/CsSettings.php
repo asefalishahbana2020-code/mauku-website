@@ -39,13 +39,13 @@ class CsSettings extends SiteSettings
 
     protected static ?string $title = 'CS WhatsApp AI';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $slug = 'cs-whatsapp';
 
     public function getSubheading(): ?string
     {
-        return 'AI menjawab harga, promo, alamat & jam buka 24 jam. Booking, komplain, atau pelanggan ketik STAF → otomatis diteruskan ke CS manusia di menu Inbox WhatsApp.';
+        return 'AI menjawab harga, promo, alamat & jam buka 24 jam. Booking, komplain, atau pelanggan ketik STAF → otomatis diteruskan ke CS manusia di menu Chat WhatsApp.';
     }
 
     protected function plain(): ?array
@@ -63,7 +63,7 @@ class CsSettings extends SiteSettings
                 ]),
             Section::make('2. Saklar AI')->columns(2)->schema([
                 Toggle::make('cs_ai_on')->label('CS AI menjawab otomatis')
-                    ->helperText(AiAnalyst::enabled() ? 'Mati = semua chat masuk ke CS manusia (Inbox WhatsApp).' : 'Isi dulu token AI (Gemini/DeepSeek) di Pengaturan › Token AI.'),
+                    ->helperText(AiAnalyst::enabled() ? 'Mati = semua chat masuk ke CS manusia (Chat WhatsApp).' : 'Isi dulu token AI (Gemini/DeepSeek) di Pengaturan › Token AI.'),
             ]),
             Section::make('3. Pengetahuan tambahan')
                 ->description('Harga & durasi diambil otomatis dari menu Layanan, promo dari menu Promo (hanya promo otomatis, kode voucher tidak disebut), alamat & jam buka dari Isi website. Tulis di sini info lain yang sering ditanya.')

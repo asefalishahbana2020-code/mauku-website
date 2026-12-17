@@ -26,7 +26,7 @@
   <div class="mt-eye">Bukti dari data (180 hari, dari menu Leads)</div>
   <div class="mt-h">Siapa yang benar-benar booking?</div>
   @if ($ev['bookings'] === 0)
-    <p style="opacity:.7;font-size:.9rem">Belum ada booking yang ditandai. Tandai "Jadi booking" di menu Leads WhatsApp agar ICP bisa dicek dengan data nyata, bukan tebakan.</p>
+    <p style="opacity:.7;font-size:.9rem">Belum ada booking yang ditandai. Tandai "Jadi booking" di menu Asal Pelanggan agar ICP bisa dicek dengan data nyata, bukan tebakan.</p>
   @endif
   <div class="mt-g">
     <div><small>Booking</small><strong>{{ $ev['bookings'] }}</strong> dari {{ $ev['chats'] }} chat</div>

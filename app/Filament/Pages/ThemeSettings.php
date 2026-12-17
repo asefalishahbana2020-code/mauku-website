@@ -18,13 +18,13 @@ class ThemeSettings extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSwatch;
 
-    protected static ?string $navigationLabel = 'Tema admin';
+    protected static ?string $navigationLabel = 'Tema tampilan';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
 
-    protected static ?string $title = 'Tema tampilan admin';
+    protected static ?string $title = 'Tema tampilan';
 
-    protected static ?int $navigationSort = 11;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $slug = 'tema-tampilan';
 
@@ -32,7 +32,13 @@ class ThemeSettings extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Pilih tampilan yang paling nyaman untuk mata Anda. Hanya mengubah halaman admin; website maukusalonspa.id tetap sama.';
+        return 'Tema admin: tampilan halaman admin untuk akun Anda. Website maukusalonspa.id diatur di tab Tema website.';
+    }
+
+    /** Menu "Tema tampilan" tetap aktif saat membuka tab Tema website. */
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return [static::getRouteName(), WebThemeSettings::getRouteName()];
     }
 
     public function mine(): string

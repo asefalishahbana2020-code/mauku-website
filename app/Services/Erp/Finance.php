@@ -66,7 +66,7 @@ class Finance
         return $rows;
     }
 
-    /** Saldo kas & bank per tanggal (saldo awal di Pengaturan ERP + semua arus sejak tanggal awal). */
+    /** Saldo kas & bank per tanggal (saldo awal di Pengaturan › Saldo awal keuangan + semua arus sejak tanggal awal). */
     public static function balances(?string $asOf = null): array
     {
         $asOf ??= today()->toDateString();
