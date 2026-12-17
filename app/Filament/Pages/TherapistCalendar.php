@@ -92,6 +92,15 @@ class TherapistCalendar extends Page
                     'time' => $i->start_at->format('H:i').'–'.$i->end_at->format('H:i'), 'name' => $i->booking->customer_name,
                     'svc' => $i->service_name, 'status' => $i->booking->status, 'home' => $i->booking->location === 'home',
                 ])->values(),
+                // jeda perjalanan home care (berangkat & pulang) — terapis tidak bisa dibooking
+                'trips' => $items->where('therapist_id', $e->id)->filter(fn ($i) => $i->booking->location === 'home')->groupBy('booking_id')
+                    ->flatMap(function ($g) use ($toMin, $from) {
+                        $t = $g->first()->booking->travelMin();
+                        $s = $toMin($g->min('start_at')->format('H:i')) - $from;
+                        $e = $toMin($g->max('end_at')->format('H:i')) - $from;
+
+                        return $t > 0 ? [['top' => $s - $t, 'h' => $t, 'label' => 'Berangkat'], ['top' => $e, 'h' => $t, 'label' => 'Pulang']] : [];
+                    })->values(),
             ];
         });
         $unassigned = $items->whereNull('therapist_id')->map(fn ($i) => $i->start_at->format('H:i').' '.$i->booking->customer_name.' · '.$i->service_name)->values();

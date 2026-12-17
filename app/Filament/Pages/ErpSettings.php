@@ -45,6 +45,10 @@ class ErpSettings extends SiteSettings
                     TextInput::make('erp_close')->label('Tutup')->type('time')->required(),
                 ]),
             ]),
+            Section::make('Home care')->schema([
+                TextInput::make('erp_travel_min')->label('Waktu perjalanan terapis (sekali jalan)')->numeric()->minValue(0)->maxValue(180)->suffix('menit')->required()
+                    ->helperText('Jadwal terapis dikunci sebelum & sesudah home care selama waktu ini, agar tidak dibooking orang lain. Bisa diubah per booking.'),
+            ]),
             Section::make('Struk digital')->schema([
                 Grid::make(2)->schema([
                     TextInput::make('erp_invoice_prefix')->label('Awalan nomor nota')->maxLength(6)->required()->alphaNum()

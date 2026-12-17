@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingItem;
 use App\Models\Customer;
 use App\Models\Employee;
+use App\Models\Setting;
 use App\Models\Treatment;
 use App\Support\Erp;
 use Carbon\Carbon;
@@ -15,14 +16,33 @@ use RuntimeException;
 /** Simpan booking dengan cek: jam kerja terapis, bentrok dengan booking lain, bentrok di dalam booking sendiri. */
 class BookingService
 {
-    /** Bentrok jadwal satu terapis (booking aktif lain). */
-    public static function conflict(int $therapistId, Carbon $start, Carbon $end, ?int $exceptBooking = null): ?BookingItem
+    /**
+     * Bentrok jadwal satu terapis (booking aktif lain). Home care memakai jeda perjalanan:
+     * jarak antar layanan minimal = waktu perjalanan terpanjang dari keduanya ($travel = perjalanan booking baru).
+     */
+    public static function conflict(int $therapistId, Carbon $start, Carbon $end, ?int $exceptBooking = null, int $travel = 0): ?BookingItem
     {
+        $max = max($travel, 180);
+
         return BookingItem::query()->with(['booking', 'therapist'])
             ->where('therapist_id', $therapistId)
-            ->where('start_at', '<', $end)->where('end_at', '>', $start)
+            ->where('start_at', '<', $end->copy()->addMinutes($max))->where('end_at', '>', $start->copy()->subMinutes($max))
             ->whereHas('booking', fn ($q) => $q->whereIn('status', Booking::ACTIVE)->when($exceptBooking, fn ($q) => $q->where('id', '<>', $exceptBooking)))
-            ->first();
+            ->orderBy('start_at')->get()
+            ->first(function (BookingItem $i) use ($start, $end, $travel) {
+                $buf = max($travel, $i->booking->travelMin());
+
+                return $i->start_at < $end->copy()->addMinutes($buf) && $i->end_at > $start->copy()->subMinutes($buf);
+            });
+    }
+
+    /** Pesan bentrok; sebut perjalanan bila bentroknya hanya karena jeda perjalanan home care. */
+    public static function conflictMessage(BookingItem $c, string $therapist, Carbon $start, Carbon $end, int $travelNew = 0): string
+    {
+        $travel = $c->start_at >= $end || $c->end_at <= $start;
+
+        return 'Jadwal bentrok: '.$therapist.' sudah ada booking '.$c->booking->customer_name.' ('.$c->service_name.') jam '.$c->start_at->format('H:i').'–'.$c->end_at->format('H:i')
+            .($travel ? ' — belum cukup waktu perjalanan home care (± '.max($c->booking->travelMin(), $travelNew).' mnt). Geser jam, atau ubah waktu perjalanan.' : '.');
     }
 
     /**
@@ -51,6 +71,8 @@ class BookingService
         if (! $items) {
             throw new RuntimeException('Pilih minimal satu layanan.');
         }
+        $travel = ($data['location'] ?? 'store') === 'home'
+            ? max(0, min(180, (int) (filled($data['travel_min'] ?? null) ? $data['travel_min'] : Setting::get('erp_travel_min', 45)))) : 0;
         if (($data['location'] ?? 'store') === 'home') {
             if (blank($data['address'] ?? null)) {
                 throw new RuntimeException('Isi alamat untuk home care.');
@@ -67,8 +89,8 @@ class BookingService
             if (! $force && ($msg = Schedule::problem($a['ther'], $a['start'], $a['end']))) {
                 throw new RuntimeException($msg.'. Pilih terapis lain, atau centang "Terapis setuju di luar jam kerja".');
             }
-            if ($c = self::conflict($a['ther']->id, $a['start'], $a['end'], $booking?->id)) {
-                throw new RuntimeException('Jadwal bentrok: '.$a['ther']->name.' sudah ada booking '.$c->booking->customer_name.' ('.$c->service_name.') jam '.$c->start_at->format('H:i').'–'.$c->end_at->format('H:i').'.');
+            if ($c = self::conflict($a['ther']->id, $a['start'], $a['end'], $booking?->id, $travel)) {
+                throw new RuntimeException(self::conflictMessage($c, $a['ther']->name, $a['start'], $a['end'], $travel));
             }
             foreach (array_slice($items, $i + 1) as $b) {
                 if ($b['ther']?->id === $a['ther']->id && $a['start'] < $b['end'] && $a['end'] > $b['start']) {
@@ -91,13 +113,14 @@ class BookingService
             throw new RuntimeException('Isi nama pelanggan.');
         }
 
-        return DB::transaction(function () use ($booking, $data, $date, $items, $customer, $name, $phone) {
+        return DB::transaction(function () use ($booking, $data, $date, $items, $customer, $name, $phone, $travel) {
             $booking ??= new Booking(['status' => 'dipesan', 'created_by' => auth()->id()]);
             $code = strtoupper(trim((string) ($data['lead_code'] ?? '')));
             $booking->fill([
                 'customer_id' => $customer?->id, 'customer_name' => $customer?->name ?? $name, 'customer_phone' => $customer?->phone ?? $phone,
                 'date' => $date, 'location' => ($data['location'] ?? 'store') === 'home' ? 'home' : 'store',
                 'address' => ($data['location'] ?? 'store') === 'home' ? ($data['address'] ?? null) : null,
+                'travel_min' => ($data['location'] ?? 'store') === 'home' ? $travel : null,
                 'notes' => $data['notes'] ?? null, 'lead_code' => preg_match('/^MK-[2-9A-HJKMNP-Z]{5}$/', $code) ? $code : null,
             ])->save();
             $booking->items()->delete();
@@ -120,7 +143,7 @@ class BookingService
         }
         if (in_array($status, Booking::ACTIVE, true)) {
             foreach ($b->items as $it) {
-                if ($it->therapist_id && ($c = self::conflict($it->therapist_id, $it->start_at, $it->end_at, $b->id))) {
+                if ($it->therapist_id && ($c = self::conflict($it->therapist_id, $it->start_at, $it->end_at, $b->id, $b->travelMin()))) {
                     throw new RuntimeException('Tidak bisa diaktifkan: '.$c->therapist?->name.' sudah ada booking '.$c->booking->customer_name.' jam '.$c->start_at->format('H:i').'.');
                 }
             }

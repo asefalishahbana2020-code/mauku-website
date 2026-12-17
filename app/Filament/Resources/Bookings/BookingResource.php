@@ -5,10 +5,13 @@ namespace App\Filament\Resources\Bookings;
 use App\Filament\Pages\Cashier;
 use App\Filament\Resources\Bookings\Pages\ManageBookings;
 use App\Models\Booking;
+use App\Models\BookingTrip;
 use App\Models\Customer;
 use App\Models\Employee;
+use App\Models\Setting;
 use App\Models\Treatment;
 use App\Services\Erp\BookingService;
+use App\Services\Erp\Transport;
 use App\Support\Access;
 use App\Support\Erp;
 use App\Support\RoleGate;
@@ -16,6 +19,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -25,6 +29,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
@@ -33,6 +38,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use RuntimeException;
 
 class BookingResource extends Resource
@@ -91,8 +97,11 @@ class BookingResource extends Resource
                     TextInput::make('customer_name')->label('Nama pelanggan baru')->maxLength(120)->requiredWithout('customer_id'),
                     TextInput::make('customer_phone')->label('No. WhatsApp')->tel()->maxLength(20)->placeholder('08xx'),
                 ]),
-                TextInput::make('address')->label('Alamat home care')->maxLength(255)->columnSpanFull()
+                TextInput::make('address')->label('Alamat home care')->maxLength(255)
                     ->visible(fn (Get $get) => $get('location') === 'home')->helperText('Gratis transport area Bekasi. Khusus wanita & anak.'),
+                TextInput::make('travel_min')->label('Waktu perjalanan terapis (sekali jalan)')->numeric()->minValue(0)->maxValue(180)->suffix('menit')
+                    ->placeholder((string) Setting::get('erp_travel_min', 45))->visible(fn (Get $get) => $get('location') === 'home')
+                    ->helperText('Jadwal terapis dikunci sebelum & sesudah layanan selama perjalanan. Kosong = bawaan.'),
             ]),
             Repeater::make('items')->label('Layanan')->minItems(1)->defaultItems(1)->addActionLabel('Tambah layanan')->reorderable(false)
                 ->columns(4)->schema([
@@ -113,7 +122,7 @@ class BookingResource extends Resource
     public static function formData(Booking $b): array
     {
         return [
-            'date' => $b->date->toDateString(), 'location' => $b->location, 'address' => $b->address,
+            'date' => $b->date->toDateString(), 'location' => $b->location, 'address' => $b->address, 'travel_min' => $b->travel_min,
             'customer_id' => $b->customer_id, 'customer_name' => $b->customer_name, 'customer_phone' => $b->customer_phone,
             'lead_code' => $b->lead_code, 'notes' => $b->notes, 'force' => false,
             'items' => $b->items->map(fn ($i) => [
@@ -138,12 +147,12 @@ class BookingResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['items.therapist']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['items.therapist', 'trips']))
             ->defaultSort('date')
             ->columns([
                 TextColumn::make('date')->label('Tanggal')->date('D, d M')->sortable()->description(fn (Booking $r) => $r->timeLabel()),
                 TextColumn::make('customer_name')->label('Pelanggan')->weight('bold')->searchable(['customer_name', 'customer_phone'])
-                    ->description(fn (Booking $r) => $r->location === 'home' ? 'Home Care · '.str($r->address)->limit(30) : 'Di Outlet'),
+                    ->description(fn (Booking $r) => $r->location === 'home' ? new HtmlString(e('Home Care · '.str($r->address)->limit(30)).'<br>'.e(Transport::label($r))) : 'Di Outlet'),
                 TextColumn::make('services')->label('Layanan & terapis')->state(fn (Booking $r) => $r->items->map(fn ($i) => $i->start_at->format('H:i').' '.$i->service_name.($i->therapist ? ' · '.$i->therapist->name : ''))->all())
                     ->listWithLineBreaks(),
                 TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => Booking::STATUSES[$state] ?? $state)
@@ -169,6 +178,7 @@ class BookingResource extends Resource
                 Action::make('wa')->label('Kirim konfirmasi')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
                     ->visible(fn (Booking $r) => $r->customer_phone && in_array($r->status, Booking::ACTIVE, true))
                     ->url(fn (Booking $r) => Erp::wa($r->customer_phone, BookingService::confirmText($r)), true),
+                self::transportAction(),
                 Action::make('edit')->label('Ubah')->icon(Heroicon::OutlinedPencilSquare)
                     ->visible(fn (Booking $r) => in_array($r->status, Booking::ACTIVE, true) && ! $r->transaction_id)
                     ->modalHeading('Ubah booking')->modalWidth('4xl')->schema(self::formSchema())
@@ -183,6 +193,41 @@ class BookingResource extends Resource
             ])
             ->emptyStateHeading('Belum ada booking')
             ->emptyStateDescription('Klik "Tambah booking". Jadwal per terapis ada di menu Jadwal terapis.');
+    }
+
+    /** Ongkos ojek terapis (dipesan admin/kasir) → otomatis jadi pengeluaran "Transport home care" di Keuangan. */
+    public static function transportAction(): Action
+    {
+        $leg = fn (string $k, string $label) => Section::make($label)->columns(3)->compact()->schema([
+            Select::make($k.'_provider')->label('Aplikasi')->options(BookingTrip::PROVIDERS)->default('gojek')->native(false),
+            TextInput::make($k.'_cost')->label('Ongkos')->numeric()->minValue(0)->maxValue(5000000)->prefix('Rp')->placeholder('kosong = belum / tidak ada'),
+            Select::make($k.'_account')->label('Dibayar dari')->options(['kas' => 'Tunai (laci kasir)', 'bank' => 'Bank / e-wallet'])->default('kas')->native(false),
+            FileUpload::make($k.'_receipt')->label('Foto struk (opsional)')->image()->disk('local')->directory('struk-ojek')->visibility('private')
+                ->maxSize(8192)->automaticallyResizeImagesMode('contain')->automaticallyResizeImagesToWidth('1280')->automaticallyResizeImagesToHeight('1280')->columnSpanFull(),
+        ]);
+
+        return Action::make('transport')->label('Ongkos ojek')->icon(Heroicon::OutlinedTruck)->color('gray')
+            ->visible(fn (Booking $r) => $r->location === 'home' && $r->status !== 'batal')
+            ->modalHeading(fn (Booking $r) => 'Ongkos ojek terapis · '.$r->customer_name)
+            ->modalDescription('Ojek dipesan admin/kasir, terapis tinggal berangkat. Ongkos otomatis tercatat di Keuangan › Pengeluaran (Transport home care).')
+            ->modalWidth('2xl')->modalSubmitActionLabel('Simpan')
+            ->fillForm(function (Booking $r) {
+                $d = [];
+                foreach (BookingTrip::LEGS as $k => $l) {
+                    $t = $r->trips->firstWhere('leg', $k);
+                    $d += [$k.'_provider' => $t->provider ?? 'gojek', $k.'_cost' => $t?->cost, $k.'_account' => $t->account ?? 'kas', $k.'_receipt' => $t?->receipt];
+                }
+
+                return $d;
+            })
+            ->schema([$leg('pergi', 'Berangkat (outlet → rumah pelanggan)'), $leg('pulang', 'Pulang (rumah pelanggan → outlet)')])
+            ->action(function (Booking $record, array $data) {
+                foreach (array_keys(BookingTrip::LEGS) as $k) {
+                    Transport::saveLeg($record, $k, $data[$k.'_provider'] ?? null, filled($data[$k.'_cost'] ?? null) ? (int) $data[$k.'_cost'] : null,
+                        $data[$k.'_account'] ?? 'kas', $data[$k.'_receipt'] ?? null);
+                }
+                Notification::make()->success()->title('Ongkos ojek dicatat')->body('Total '.Erp::rp(Transport::total($record->load('trips'))).' masuk Keuangan › Pengeluaran.')->send();
+            });
     }
 
     private static function statusAction(string $status, string $label, $icon): Action

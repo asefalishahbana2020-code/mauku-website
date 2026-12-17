@@ -20,6 +20,8 @@
 .tc-b b{display:block;font-size:.78rem}
 .tc-b.datang{outline:2px solid #f59e0b}
 .tc-b.selesai{opacity:.55}
+.tc-trip{position:absolute;left:4px;right:4px;border-radius:8px;font-size:.68rem;padding:2px 6px;overflow:hidden;color:#6b5a2e;border:1px dashed rgba(180,140,60,.7);background:repeating-linear-gradient(135deg,rgba(212,175,55,.14) 0 6px,rgba(212,175,55,.05) 6px 12px)}
+.dark .tc-trip{color:#e8d9a8}
 .tc-un{margin-top:12px;font-size:.85rem;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,.1)}
 </style>
 <div class="tc-nav">
@@ -51,6 +53,9 @@
                 <div class="tc-work" style="top:{{ max(0, $c['work'][0]) * $px }}px;height:{{ max(0, $c['work'][1] - max(0, $c['work'][0])) * $px }}px"></div>
             @endif
             @for ($m = 60; $m < $span; $m += 60)<div class="tc-line" style="top:{{ $m * $px }}px"></div>@endfor
+            @foreach ($c['trips'] as $t)
+                <div class="tc-trip" style="top:{{ $t['top'] * $px }}px;height:{{ $t['h'] * $px - 2 }}px" title="Perjalanan home care ({{ $t['label'] }}) {{ $t['h'] }} menit">🛵 {{ $t['label'] }} · {{ $t['h'] }} mnt</div>
+            @endforeach
             @foreach ($c['blocks'] as $b)
                 <div class="tc-b {{ $b['status'] }}" style="--c:{{ $c['color'] }};top:{{ $b['top'] * $px }}px;height:{{ $b['h'] * $px - 2 }}px" title="{{ $b['time'] }} {{ $b['name'] }} · {{ $b['svc'] }}">
                     <b>{{ $b['name'] }}</b>{{ $b['time'] }}{{ $b['home'] ? ' · Home care' : '' }}<br>{{ $b['svc'] }}
@@ -64,5 +69,5 @@
 @if ($unassigned->isNotEmpty())
     <div class="tc-un"><b>Belum ada terapis:</b> {{ $unassigned->join(' · ') }}</div>
 @endif
-<p style="font-size:.78rem;opacity:.6">Arsiran = libur/cuti. Area hijau muda = jam kerja. Garis kuning = pelanggan sudah datang.</p>
+<p style="font-size:.78rem;opacity:.6">Arsiran = libur/cuti. Area hijau muda = jam kerja. Garis kuning = pelanggan sudah datang. Kotak garis-garis 🛵 = terapis dalam perjalanan home care.</p>
 </x-filament-panels::page>

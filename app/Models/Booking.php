@@ -19,6 +19,17 @@ class Booking extends Model
         return $this->hasMany(BookingItem::class)->orderBy('start_at');
     }
 
+    public function trips()
+    {
+        return $this->hasMany(BookingTrip::class)->orderByDesc('leg');
+    }
+
+    /** Menit perjalanan sekali jalan (0 untuk di outlet). Jadwal terapis terkunci selama perjalanan. */
+    public function travelMin(): int
+    {
+        return $this->location === 'home' ? (int) ($this->travel_min ?? Setting::get('erp_travel_min', 45)) : 0;
+    }
+
     public function customer()
     {
         return $this->belongsTo(Customer::class);

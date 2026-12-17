@@ -169,6 +169,7 @@ return [
         // ERP: jam buka salon (jadwal standar terapis bila belum diatur)
         'erp_open' => '09:00',
         'erp_close' => '21:00',
+        'erp_travel_min' => 45, // perjalanan terapis home care, sekali jalan
         // ERP: nota & pajak (pajak default nonaktif)
         'erp_invoice_prefix' => 'INV',
         'erp_receipt_footer' => 'Terima kasih sudah me time di Mauku 🌿',
