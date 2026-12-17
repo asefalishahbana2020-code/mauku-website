@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Support\Erp;
 use App\Support\RoleGate;
 use BackedEnum;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
@@ -68,6 +70,24 @@ class ErpSettings extends SiteSettings
                     TextInput::make('erp_tax_rate')->label('Persen')->numeric()->minValue(0)->maxValue(30)->suffix('%'),
                     Toggle::make('erp_tax_inclusive')->label('Sudah termasuk di harga')->inline(false),
                 ]),
+            ]),
+            Section::make('Saldo awal keuangan')->description('Isi sekali: uang di laci/brankas dan di rekening bank pada tanggal mulai memakai menu Keuangan.')->schema([
+                Grid::make(3)->schema([
+                    DatePicker::make('erp_fin_open_date')->label('Tanggal mulai')->native(false)->displayFormat('d M Y'),
+                    TextInput::make('erp_fin_open_kas')->label('Saldo kas (tunai)')->numeric()->prefix('Rp'),
+                    TextInput::make('erp_fin_open_bank')->label('Saldo bank')->numeric()->prefix('Rp'),
+                ]),
+            ]),
+            Section::make('Follow-up pelanggan')->description('Daftar pelanggan yang lama tidak datang, dikirimi WhatsApp oleh staf (semi-otomatis).')->schema([
+                Grid::make(3)->schema([
+                    TextInput::make('erp_crm_inactive_days')->label('Dianggap hilang setelah')->numeric()->minValue(15)->maxValue(365)->suffix('hari')
+                        ->helperText('Mulai muncul di daftar 15 hari sebelumnya.'),
+                    TextInput::make('erp_crm_cooldown_days')->label('Jeda sebelum dihubungi lagi')->numeric()->minValue(7)->maxValue(180)->suffix('hari'),
+                    TextInput::make('erp_crm_return_days')->label('Dihitung "kembali" bila datang dalam')->numeric()->minValue(7)->maxValue(90)->suffix('hari'),
+                ]),
+                Textarea::make('erp_crm_template')->label('Pesan follow-up')->rows(3)->maxLength(500)
+                    ->helperText('Kode otomatis: {nama} {hari} {layanan} {terapis}. Jangan cantumkan harga.'),
+                Textarea::make('erp_crm_birthday_template')->label('Pesan ulang tahun')->rows(3)->maxLength(500)->helperText('Kode otomatis: {nama} {tanggal}.'),
             ]),
         ];
     }

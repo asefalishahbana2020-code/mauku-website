@@ -1,0 +1,78 @@
+<x-filament-panels::page>
+@include('filament.pages.partials.erp-style')
+@php($cfg = \App\Services\Erp\Crm::cfg())
+@php($rp = fn ($v) => \App\Support\Erp::rp($v))
+<div class="km-bar">
+    @foreach (['perlu' => 'Perlu dihubungi', 'ultah' => 'Ulang tahun', 'riwayat' => 'Riwayat & hasil'] as $k => $l)
+        <button type="button" wire:click="$set('tab', '{{ $k }}')" class="km-badge {{ $tab === $k ? 'berjalan' : '' }}" style="font-size:.85rem;padding:6px 14px">{{ $l }}</button>
+    @endforeach
+</div>
+
+@if ($tab === 'perlu')
+    @php($rows = \App\Services\Erp\Crm::due())
+    <div class="km-card">
+        <p class="km-muted" style="margin-bottom:8px">Pelanggan yang tidak datang ≥ {{ $cfg['warn'] }} hari (hilang ≥ {{ $cfg['inactive'] }} hari). Klik "Kirim WA" → pesan terbuka di WhatsApp, cek lalu kirim. Setelah itu klik "Catat hasil".</p>
+        @if (! $rows)
+            <p class="km-muted" style="text-align:center;padding:16px">Tidak ada yang perlu dihubungi hari ini. 🌿</p>
+        @else
+        <table class="km-t" style="min-width:760px">
+            <tr><th>Pelanggan</th><th class="r">Terakhir datang</th><th class="r">Kunjungan</th><th>Favorit</th><th></th></tr>
+            @foreach ($rows as $r)
+                <tr>
+                    <td><b>{{ $r['customer']->name }}</b><br><small class="km-muted">{{ $r['customer']->phone }}</small>
+                        @if ($r['followup'])<br><small class="km-muted">Terakhir dihubungi {{ $r['followup']->date->translatedFormat('d M') }}: {{ \App\Models\CustomerFollowup::RESULTS[$r['followup']->result] ?? '' }}</small>@endif</td>
+                    <td class="r">{{ $r['last']->translatedFormat('d M Y') }}<br><span class="km-badge {{ $r['level'] === 'hilang' ? 'bad' : 'warn' }}">{{ $r['days'] }} hari</span></td>
+                    <td class="r">{{ $r['visits'] }}×<br><small class="km-muted">{{ $rp($r['spent']) }}</small></td>
+                    <td>{{ $r['service'] ?? '–' }}@if ($r['therapist'])<br><small class="km-muted">dengan {{ $r['therapist'] }}</small>@endif</td>
+                    <td class="r" style="white-space:nowrap">
+                        <a href="{{ \App\Support\Erp::wa($r['customer']->phone, \App\Services\Erp\Crm::message($r)) }}" target="_blank" rel="noopener" style="color:#16a34a;font-weight:600;margin-right:10px">Kirim WA</a>
+                        {{ ($this->recordAction)(['customer' => $r['customer']->id]) }}
+                        {{ ($this->optOutAction)(['customer' => $r['customer']->id]) }}
+                    </td>
+                </tr>
+            @endforeach
+        </table>
+        @endif
+    </div>
+@elseif ($tab === 'ultah')
+    @php($list = \App\Services\Erp\Crm::birthdays())
+    <div class="km-card">
+        <p class="km-muted" style="margin-bottom:8px">Ulang tahun 7 hari ke depan (dari tanggal lahir di data pelanggan).</p>
+        @forelse ($list as $c)
+            <p style="padding:8px 0;border-top:1px solid rgba(127,127,127,.15)"><b>{{ $c->name }}</b> · {{ $c->bday->translatedFormat('d F') }}
+                <span class="km-badge {{ $c->in_days === 0 ? 'ok' : '' }}">{{ $c->in_days === 0 ? 'Hari ini' : $c->in_days.' hari lagi' }}</span>
+                <a href="{{ \App\Support\Erp::wa($c->phone, \App\Services\Erp\Crm::birthdayMessage($c)) }}" target="_blank" rel="noopener" style="color:#16a34a;font-weight:600;margin-left:10px">Kirim ucapan WA</a></p>
+        @empty
+            <p class="km-muted" style="text-align:center;padding:16px">Tidak ada yang berulang tahun minggu ini.</p>
+        @endforelse
+    </div>
+@else
+    @php($hist = \App\Services\Erp\Crm::history(today()->subDays(90)->toDateString(), today()->toDateString()))
+    @php($c = collect($hist)->countBy('outcome'))
+    <div class="km-card">
+        <div class="km-sum">
+            <div><span>Dihubungi (90 hari)</span><b>{{ count($hist) }}</b></div>
+            <div><span>Datang kembali</span><b>{{ $c['kembali'] ?? 0 }}</b></div>
+            <div><span>Omzet dari yang kembali</span><b>{{ $rp(collect($hist)->sum('spent')) }}</b></div>
+        </div>
+        @if (! $hist)
+            <p class="km-muted">Belum ada follow-up.</p>
+        @else
+        <table class="km-t">
+            @foreach ($hist as $h)
+                <tr>
+                    <td>{{ $h['f']->date->translatedFormat('d M Y') }}</td>
+                    <td><b>{{ $h['f']->customer?->name }}</b>@if ($h['f']->notes)<br><small class="km-muted">{{ $h['f']->notes }}</small>@endif</td>
+                    <td>{{ \App\Models\CustomerFollowup::RESULTS[$h['f']->result] ?? '' }} · {{ \App\Models\CustomerFollowup::CHANNELS[$h['f']->channel] ?? '' }}</td>
+                    <td class="r">
+                        @if ($h['outcome'] === 'kembali') <span class="km-badge ok">Kembali {{ \Carbon\Carbon::parse($h['returned'])->translatedFormat('d M') }}</span>
+                        @elseif ($h['outcome'] === 'menunggu') <span class="km-badge">Menunggu</span>
+                        @else <span class="km-badge bad">Tidak kembali</span> @endif
+                    </td>
+                </tr>
+            @endforeach
+        </table>
+        @endif
+    </div>
+@endif
+</x-filament-panels::page>

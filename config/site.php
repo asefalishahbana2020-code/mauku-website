@@ -179,6 +179,14 @@ return [
         'erp_cashback_default' => 0, // persen cashback ke saldo untuk pelanggan terdaftar non-member
         'erp_topup_bonus' => [], // [{min, rate}]
         'erp_gift_voucher_days' => 365,
+        'erp_fin_open_date' => null, // saldo awal kas & bank dihitung sejak tanggal ini
+        'erp_fin_open_kas' => 0,
+        'erp_fin_open_bank' => 0,
+        'erp_crm_inactive_days' => 60,
+        'erp_crm_cooldown_days' => 30,
+        'erp_crm_return_days' => 30,
+        'erp_crm_template' => "Halo Kak {nama} 🌿\nSudah {hari} hari sejak me time terakhir di Mauku. Kangen {layanan} bareng {terapis}? Balas pesan ini untuk pilih jadwal ya, Kak.",
+        'erp_crm_birthday_template' => "Selamat ulang tahun, Kak {nama}! 🎂🌿\nSemoga sehat & bahagia selalu. Mauku punya hadiah kecil untuk me time Kakak bulan ini — balas pesan ini untuk info lengkapnya ya.",
         // Aturan baca chat WA (menu Leads WhatsApp › Tempel chat)
         'chat_min_msgs' => 3,
         'chat_qualify_keywords' => "jadwal\njam berapa\nbisa jam\nbesok\nhari ini\nalamat\nlokasi\nhome care\nhomecare\nshare loc\nbooking\nreservasi\nmau pesan",

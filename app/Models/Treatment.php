@@ -11,6 +11,11 @@ class Treatment extends Model
 
     protected $casts = ['active' => 'boolean', 'home_care' => 'boolean', 'price' => 'integer', 'duration_min' => 'integer'];
 
+    public function materials()
+    {
+        return $this->hasMany(TreatmentMaterial::class);
+    }
+
     public function category()
     {
         return $this->belongsTo(TreatmentCategory::class, 'category_id');

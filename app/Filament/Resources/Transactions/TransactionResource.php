@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Transactions;
 
 use App\Filament\Resources\Transactions\Pages\ManageTransactions;
+use App\Models\CustomerRating;
 use App\Models\Transaction;
 use App\Services\Erp\Pos;
 use App\Support\Access;
@@ -12,7 +13,9 @@ use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
@@ -78,6 +81,16 @@ class TransactionResource extends Resource
                         Text::make(new HtmlString('<pre style="white-space:pre;font-size:.78rem;line-height:1.35;overflow-x:auto">'.e(Pos::receiptText($record)).'</pre>'
                             .($record->status === 'batal' ? '<p style="color:#b91c1c;margin-top:8px">DIBATALKAN: '.e($record->void_reason).'</p>' : ''))),
                     ]),
+                Action::make('rate')->label(fn (Transaction $r) => ($v = CustomerRating::where('transaction_id', $r->id)->value('rating')) ? $v.' ★' : 'Nilai')
+                    ->icon(Heroicon::OutlinedStar)->color('warning')->visible(fn (Transaction $r) => $r->status === 'lunas')
+                    ->modalHeading('Penilaian pelanggan')->modalDescription('Dipakai untuk KPI terapis yang melayani di nota ini.')->modalSubmitActionLabel('Simpan nilai')
+                    ->fillForm(fn (Transaction $record) => CustomerRating::where('transaction_id', $record->id)->first()?->only(['rating', 'comment']) ?? [])
+                    ->schema([
+                        Radio::make('rating')->label('Bintang')->options([5 => '★★★★★ Sangat puas', 4 => '★★★★ Puas', 3 => '★★★ Cukup', 2 => '★★ Kurang', 1 => '★ Kecewa'])->required(),
+                        TextInput::make('comment')->label('Komentar (opsional)')->maxLength(255),
+                    ])
+                    ->action(fn (Transaction $record, array $data) => CustomerRating::updateOrCreate(['transaction_id' => $record->id],
+                        ['rating' => (int) $data['rating'], 'comment' => $data['comment'] ?: null, 'created_by' => auth()->id()])),
                 Action::make('wa')->label('Kirim WA')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
                     ->visible(fn (Transaction $r) => $r->status === 'lunas' && Pos::receiptWa($r))
                     ->url(fn (Transaction $r) => Pos::receiptWa($r), true),

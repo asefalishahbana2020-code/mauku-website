@@ -49,7 +49,9 @@ class Pos
         $byMethod = DB::table('payments')->join('transactions', 'transactions.id', '=', 'payments.transaction_id')
             ->where('transactions.shift_id', $s->id)->where('transactions.status', 'lunas')
             ->groupBy('payments.method')->selectRaw('payments.method AS m, SUM(payments.amount) AS amt')->pluck('amt', 'm')->map(fn ($v) => (int) $v)->all();
-        $cashOut = 0; // pengeluaran dari laci: tahap Keuangan
+        // uang yang diambil / ditambah ke laci kasir (dicatat di Keuangan dengan "dari laci kasir")
+        $drawer = DB::table('cash_entries')->where('shift_id', $s->id)->where('account', 'kas')->get(['type', 'amount']);
+        $cashOut = (int) $drawer->whereIn('type', ['pengeluaran', 'setor', 'prive'])->sum('amount') - (int) $drawer->whereIn('type', ['pemasukan', 'modal'])->sum('amount');
 
         return [
             'count' => (clone $paid)->count(), 'total' => (int) (clone $paid)->sum('total'),
@@ -292,6 +294,7 @@ class Pos
                     }
                 }
             }
+            Stock::useFor($trx);
             if ($saldoPaid) {
                 Loyalty::ledger($customer->id, 'pakai', -$saldoPaid, $trx->id);
             }
@@ -376,6 +379,7 @@ class Pos
             foreach ($entries as $e) {
                 Loyalty::ledger($e->customer_id, 'batal', -$e->amount, $t->id, 'pembatalan '.$t->number);
             }
+            Stock::reverse($t);
             if ($t->booking_id) {
                 Booking::whereKey($t->booking_id)->update(['status' => 'datang', 'transaction_id' => null]);
             }

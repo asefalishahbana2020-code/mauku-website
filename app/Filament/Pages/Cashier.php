@@ -4,8 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Filament\Resources\Transactions\TransactionResource;
 use App\Models\Booking;
+use App\Models\CashEntry;
 use App\Models\Customer;
+use App\Models\CustomerRating;
 use App\Models\Employee;
+use App\Models\FinanceCategory;
 use App\Models\MembershipTier;
 use App\Models\Package;
 use App\Models\Shift;
@@ -253,6 +256,14 @@ class Cashier extends Page
             ->body($trx->change_amount ? 'Kembalian '.Erp::rp($trx->change_amount) : null)->send();
     }
 
+    /** Nilai bintang dari pelanggan untuk nota terakhir (dasar KPI terapis). */
+    public function rate(int $n): void
+    {
+        if ($this->lastId && $n >= 1 && $n <= 5 && Transaction::whereKey($this->lastId)->where('status', 'lunas')->exists()) {
+            CustomerRating::updateOrCreate(['transaction_id' => $this->lastId], ['rating' => $n, 'created_by' => auth()->id()]);
+        }
+    }
+
     public function lastTransaction(): ?Transaction
     {
         return $this->lastId ? Transaction::with(['items.therapist', 'payments', 'taxes', 'customer', 'booking'])->find($this->lastId) : null;
@@ -261,6 +272,21 @@ class Cashier extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('drawerOut')->label('Uang keluar laci')->icon(Heroicon::OutlinedArrowUpTray)->color('gray')->visible(fn () => (bool) Shift::current())
+                ->modalHeading('Uang keluar dari laci kasir')->modalDescription('Mis. beli galon, parkir, ongkos kurir. Tercatat di Keuangan dan mengurangi uang yang seharusnya ada di laci.')
+                ->modalWidth('md')->modalSubmitActionLabel('Simpan')
+                ->schema([
+                    Select::make('category_id')->label('Untuk')->required()->native(false)
+                        ->options(fn () => FinanceCategory::where('kind', 'pengeluaran')->orderBy('sort')->pluck('name', 'id')),
+                    TextInput::make('amount')->label('Jumlah')->numeric()->minValue(1)->prefix('Rp')->required(),
+                    TextInput::make('description')->label('Keterangan')->required()->maxLength(200),
+                ])
+                ->action(function (array $data) {
+                    $s = Shift::current();
+                    CashEntry::create(['entry_date' => today(), 'type' => 'pengeluaran', 'category_id' => $data['category_id'], 'account' => 'kas',
+                        'amount' => (int) $data['amount'], 'description' => $data['description'], 'shift_id' => $s?->id, 'created_by' => auth()->id()]);
+                    Notification::make()->success()->title('Uang keluar dicatat')->send();
+                }),
             Action::make('open')->label('Buka kasir')->icon(Heroicon::OutlinedLockOpen)->visible(fn () => ! Shift::current())
                 ->modalHeading('Buka kasir')->modalWidth('sm')->modalSubmitActionLabel('Buka')
                 ->schema([TextInput::make('opening_cash')->label('Modal awal di laci')->numeric()->minValue(0)->prefix('Rp')->default(0)->required()])

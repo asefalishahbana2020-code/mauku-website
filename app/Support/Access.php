@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Filament\Pages\Cashier;
+use App\Filament\Pages\FollowupPage;
 use App\Filament\Pages\MyAttendance;
 use App\Filament\Pages\TherapistCalendar;
 use App\Filament\Resources\Bookings\BookingResource;
@@ -27,6 +28,7 @@ class Access
         TherapistCalendar::class => ['kasir', 'karyawan'],
         CustomerResource::class => ['kasir', 'karyawan'],
         GiftVoucherResource::class => ['kasir'],
+        FollowupPage::class => ['kasir'],
     ];
 
     /** Menu khusus owner. */

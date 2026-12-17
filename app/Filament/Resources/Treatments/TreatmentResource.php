@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Treatments;
 
 use App\Filament\Erp\CsvImport;
 use App\Filament\Resources\Treatments\Pages\ManageTreatments;
+use App\Models\Material;
 use App\Models\Treatment;
 use App\Models\TreatmentCategory;
 use App\Support\Erp;
@@ -11,6 +12,7 @@ use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -57,6 +59,13 @@ class TreatmentResource extends Resource
             Toggle::make('home_care')->label('Bisa home care')->helperText('Hanya layanan spa untuk wanita & anak.'),
             Toggle::make('active')->label('Aktif')->default(true),
             Textarea::make('description')->label('Keterangan (opsional)')->rows(2)->maxLength(500)->columnSpanFull(),
+            Repeater::make('materials')->relationship()->label('Bahan terpakai per 1x layanan (stok otomatis berkurang)')
+                ->columnSpanFull()->columns(2)->defaultItems(0)->addActionLabel('Tambah bahan')->collapsible(false)
+                ->schema([
+                    Select::make('material_id')->label('Bahan')->required()->native(false)->searchable()
+                        ->options(fn () => Material::where('active', true)->orderBy('name')->get()->mapWithKeys(fn ($m) => [$m->id => $m->name.' ('.$m->unit.')'])),
+                    TextInput::make('qty')->label('Jumlah per layanan')->numeric()->minValue(0.01)->required(),
+                ])->helperText('Kosongkan bila belum diatur. Daftar bahan di menu Stok bahan.'),
         ]);
     }
 
