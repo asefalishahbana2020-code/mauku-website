@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
@@ -14,6 +15,8 @@ use Filament\Support\Icons\Heroicon;
 /** Pengaturan ERP: jam buka, nota, pajak (default nonaktif). */
 class ErpSettings extends SiteSettings
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
     protected static ?string $navigationLabel = 'Pengaturan ERP';

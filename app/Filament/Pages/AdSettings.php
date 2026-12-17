@@ -4,10 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use App\Services\GoogleAdsOffline;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
@@ -21,6 +22,8 @@ use Illuminate\Support\HtmlString;
 /** Sambungan Meta / Google / TikTok dan daftar event yang dikirim, satu tab per platform. */
 class AdSettings extends SiteSettings
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
     protected static ?string $navigationLabel = 'Setup Iklan';
@@ -139,7 +142,7 @@ class AdSettings extends SiteSettings
                     ])->render()))->columnSpanFull(),
                     Actions::make([
                         Action::make('csv')->label('Unduh CSV (manual)')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')->size('sm')
-                            ->action(fn () => response()->streamDownload(fn () => print(GoogleAdsOffline::csv()), 'konversi-google-ads-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv'])),
+                            ->action(fn () => response()->streamDownload(fn () => print (GoogleAdsOffline::csv()), 'konversi-google-ads-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv'])),
                     ])->columnSpanFull(),
                 ]),
             ]),

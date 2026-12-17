@@ -5,15 +5,16 @@ namespace App\Filament\Resources\GbpPosts;
 use App\Filament\Resources\GbpPosts\Pages\ManageGbpPosts;
 use App\Models\GbpPost;
 use App\Models\Visit;
-use App\Services\GbpWriter;
+use App\Services\SeoWriter;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Resources\Resource;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -22,6 +23,8 @@ use Filament\Tables\Table;
 
 class GbpPostResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = GbpPost::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
@@ -107,7 +110,7 @@ class GbpPostResource extends Resource
             ])
             ->emptyStateIcon(Heroicon::OutlinedMapPin)
             ->emptyStateHeading('Belum ada postingan')
-            ->emptyStateDescription(\App\Services\SeoWriter::enabled()
+            ->emptyStateDescription(SeoWriter::enabled()
                 ? 'Klik "Tulis dengan AI" di atas. Cukup 1 postingan per minggu.'
                 : 'Isi token AI dulu di Pengaturan › Token AI, atau klik "Tulis manual".');
     }

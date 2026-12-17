@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use App\Services\SeoWriter;
 use App\Support\MarketTarget;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
@@ -21,6 +22,8 @@ use Throwable;
 /** Alur target: jangkau Target Audience → saring jadi ICP → kenali lewat Buyer Persona. */
 class MarketTargetPage extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFunnel;
 
     protected static ?string $navigationLabel = 'Target Pasar';
@@ -109,7 +112,7 @@ class MarketTargetPage extends Page
             .'. Sumber booking terbanyak: '.(collect($ev['channels'])->map(fn ($n, $k) => "$k ($n)")->implode(', ') ?: 'belum ada data')
             .'. Kota/area booking terbanyak: '.(collect($ev['cities'])->map(fn ($n, $k) => "$k ($n)")->implode(', ') ?: 'belum ada data').'.';
         $prompt = "Kamu ahli strategi pemasaran lokal UMKM. Susun ICP dan buyer persona untuk bisnis ini.\n\n".SeoWriter::facts()."\n\n"
-            ."Target audience saat ini: ".MarketTarget::prompt()."\n\nData nyata: {$data}\n\n"
+            .'Target audience saat ini: '.MarketTarget::prompt()."\n\nData nyata: {$data}\n\n"
             ."ATURAN: semua wanita (pelanggan anak lewat ibunya). Hanya pakai layanan yang ada di daftar. Jangan mengarang angka statistik. Persona adalah gambaran fiktif yang realistis untuk Bekasi.\n"
             ."Jawab HANYA JSON dalam blok ```json:\n"
             .'{"icp":["4-5 ciri singkat"],"personas":[{"name":"","age":"","profile":"","needs":"","worries":"","where":"","message":"","services":""}]} (tepat 3 persona)';

@@ -4,10 +4,12 @@ namespace App\Filament\Resources\Kols;
 
 use App\Filament\Actions\ReadInsightsAction;
 use App\Filament\Resources\Kols\Pages\ManageKols;
+use App\Filament\Resources\Kols\Pages\ManageMedia;
 use App\Models\Kol;
 use App\Models\KolPost;
 use App\Services\AiAnalyst;
 use App\Services\KolScout;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -16,8 +18,8 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -30,10 +32,13 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
 class KolResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Kol::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
@@ -49,7 +54,7 @@ class KolResource extends Resource
     /** true = daftar Media Lokal (akun info, media berita, komunitas). */
     protected static bool $media = false;
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->mediaLokal(static::$media);
     }
@@ -114,13 +119,13 @@ class KolResource extends Resource
                 ->description('Untuk kampanye ajakan booking (BOFU). Pelanggan menyebut kode saat chat WA, admin klik "+1 Booking" di Posting KOL. Promo hanya disebut KOL di kontennya, tidak tampil di website.')
                 ->schema([
                     TextInput::make('keyword')->label('Kode voucher / kata kunci')->placeholder('otomatis dari nama, mis. RINA')->maxLength(20)
-                ->dehydrateStateUsing(fn ($state) => filled($state) ? Kol::cleanKeyword($state) : null)
-                ->helperText('Disebut KOL di video: "Chat WA Mauku, pakai kode RINA10". Huruf besar dan angka saja.')
-                ->rule(fn (?Kol $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
-                    if (filled($value) && Kol::query()->where('keyword', Kol::cleanKeyword($value))->when($record?->id, fn ($q) => $q->whereKeyNot($record->id))->exists()) {
-                        $fail('Kode ini sudah dipakai KOL lain.');
-                    }
-                }),
+                        ->dehydrateStateUsing(fn ($state) => filled($state) ? Kol::cleanKeyword($state) : null)
+                        ->helperText('Disebut KOL di video: "Chat WA Mauku, pakai kode RINA10". Huruf besar dan angka saja.')
+                        ->rule(fn (?Kol $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                            if (filled($value) && Kol::query()->where('keyword', Kol::cleanKeyword($value))->when($record?->id, fn ($q) => $q->whereKeyNot($record->id))->exists()) {
+                                $fail('Kode ini sudah dipakai KOL lain.');
+                            }
+                        }),
                     TextInput::make('voucher_offer')->label('Isi promo')->maxLength(120)->placeholder('mis. gratis lulur untuk treatment pertama')
                         ->helperText('Kosongkan jika belum ada voucher (kode tetap jadi kata kunci).'),
                     DatePicker::make('voucher_start')->label('Berlaku mulai'),
@@ -189,8 +194,12 @@ class KolResource extends Resource
                     ->state(fn (Kol $r) => $r->content_rights ? 'Boleh' : 'Belum')
                     ->color(fn (Kol $r) => $r->content_rights ? 'success' : (in_array($r->status, ['deal', 'visit', 'posting', 'selesai'], true) ? 'danger' : 'gray'))->toggleable(),
                 TextColumn::make('engagement_rate')->label('Seleksi')->badge()
-                    ->state(fn (Kol $r) => match ($r->passesScreening()) { true => 'Lolos', false => 'Tidak lolos', null => 'Lengkapi data' })
-                    ->color(fn (Kol $r) => match ($r->passesScreening()) { true => 'success', false => 'danger', null => 'warning' })
+                    ->state(fn (Kol $r) => match ($r->passesScreening()) {
+                        true => 'Lolos', false => 'Tidak lolos', null => 'Lengkapi data'
+                    })
+                    ->color(fn (Kol $r) => match ($r->passesScreening()) {
+                        true => 'success', false => 'danger', null => 'warning'
+                    })
                     ->description(fn (Kol $r) => $r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
                         : (in_array($r->platform, ['media', 'komunitas'], true) ? null : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')),
                 TextColumn::make('slug')->label('Link khusus')
@@ -266,7 +275,7 @@ class KolResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => static::$media ? \App\Filament\Resources\Kols\Pages\ManageMedia::route('/') : ManageKols::route('/'),
+            'index' => static::$media ? ManageMedia::route('/') : ManageKols::route('/'),
         ];
     }
 }

@@ -6,6 +6,7 @@ use App\Filament\Resources\RankKeywords\Pages\ManageRankKeywords;
 use App\Models\RankCheck;
 use App\Models\RankKeyword;
 use App\Services\RankTracker;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -25,6 +26,8 @@ use Throwable;
 
 class RankKeywordResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = RankKeyword::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;

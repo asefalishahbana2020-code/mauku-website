@@ -5,8 +5,10 @@ namespace App\Filament\Pages;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Models\BookingItem;
 use App\Models\Employee;
+use App\Models\ScheduleOverride;
 use App\Services\Erp\Schedule;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -17,6 +19,8 @@ use Livewire\Attributes\Url;
 /** Kalender harian: kolom per terapis, blok per booking. */
 class TherapistCalendar extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedViewColumns;
 
     protected static ?string $navigationLabel = 'Jadwal terapis';
@@ -81,7 +85,7 @@ class TherapistCalendar extends Page
 
             return [
                 'name' => $e->name, 'color' => $e->color ?: '#8A9A5B', 'division' => Erp::DIVISIONS[$e->division] ?? '',
-                'off' => $sc['off'] ? (\App\Models\ScheduleOverride::TYPES[$sc['reason']] ?? 'Libur') : null,
+                'off' => $sc['off'] ? (ScheduleOverride::TYPES[$sc['reason']] ?? 'Libur') : null,
                 'work' => $sc['off'] ? null : [$toMin($sc['start']) - $from, $toMin($sc['end']) - $from],
                 'blocks' => $items->where('therapist_id', $e->id)->map(fn ($i) => [
                     'top' => $toMin($i->start_at->format('H:i')) - $from, 'h' => max(20, $i->start_at->diffInMinutes($i->end_at)),

@@ -3,10 +3,16 @@
 namespace App\Filament\Widgets;
 
 use App\Models\WaClick;
+use App\Support\Access;
 use Filament\Widgets\ChartWidget;
 
 class WaClicksBySource extends ChartWidget
 {
+    public static function canView(): bool
+    {
+        return Access::full();
+    }
+
     protected static ?int $sort = 3;
 
     protected ?string $heading = 'Asal klik (30 hari)';

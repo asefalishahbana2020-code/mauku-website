@@ -4,15 +4,23 @@ namespace App\Filament\Resources\Employees;
 
 use App\Filament\Resources\Employees\Pages\ManageEmployees;
 use App\Models\Employee;
+use App\Models\WorkSchedule;
+use App\Services\Erp\Schedule;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ColorColumn;
@@ -23,6 +31,8 @@ use Filament\Tables\Table;
 
 class EmployeeResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Employee::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
@@ -50,6 +60,12 @@ class EmployeeResource extends Resource
             Toggle::make('is_therapist')->label('Melayani pelanggan (muncul di booking)')->default(true),
             Toggle::make('active')->label('Masih bekerja')->default(true),
             ColorPicker::make('color')->label('Warna di kalender'),
+            Section::make('Gaji')->description('Dipakai menu Penggajian. Kosongkan bila tidak digaji (mis. hanya komisi).')->columns(4)->columnSpanFull()->collapsible()->schema([
+                Select::make('salary_type')->label('Jenis gaji')->options(['bulanan' => 'Bulanan', 'harian' => 'Harian (× hari hadir)'])->default('bulanan')->native(false)->required(),
+                TextInput::make('base_salary')->label('Gaji pokok (Rp)')->numeric()->minValue(0)->default(0),
+                TextInput::make('allowance')->label('Tunjangan / bulan (Rp)')->numeric()->minValue(0)->default(0),
+                TextInput::make('meal_allowance')->label('Uang makan / hari hadir (Rp)')->numeric()->minValue(0)->default(0),
+            ]),
         ]);
     }
 
@@ -62,14 +78,61 @@ class EmployeeResource extends Resource
                 ColorColumn::make('color')->label(''),
                 TextColumn::make('name')->label('Nama')->weight('bold')->searchable()->description(fn (Employee $r) => $r->position),
                 TextColumn::make('division')->label('Divisi')->badge()->formatStateUsing(fn ($state) => Erp::DIVISIONS[$state] ?? $state)
-                    ->color(fn ($state) => match ($state) { 'spa' => 'success', 'salon' => 'warning', default => 'gray' }),
+                    ->color(fn ($state) => match ($state) {
+                        'spa' => 'success', 'salon' => 'warning', default => 'gray'
+                    }),
                 TextColumn::make('phone')->label('HP')->placeholder('–'),
                 TextColumn::make('is_therapist')->label('Melayani')->formatStateUsing(fn ($state) => $state ? 'Ya' : '–'),
                 ToggleColumn::make('active')->label('Aktif'),
             ])
             ->filters([SelectFilter::make('division')->label('Divisi')->options(Erp::DIVISIONS)])
-            ->recordActions([EditAction::make(), DeleteAction::make()])
+            ->recordActions([self::scheduleAction(), EditAction::make(), DeleteAction::make()])
             ->emptyStateHeading('Belum ada karyawan');
+    }
+
+    public const DAYS = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 0 => 'Minggu'];
+
+    /** Jadwal kerja mingguan. Kosong = ikut jam buka salon setiap hari. */
+    public static function scheduleAction(): Action
+    {
+        return Action::make('schedule')->label('Jadwal')->icon(Heroicon::OutlinedCalendarDays)->color('gray')
+            ->modalHeading(fn (Employee $r) => 'Jadwal kerja mingguan · '.$r->name)
+            ->modalDescription('Libur / cuti / izin per tanggal diatur di menu Absensi & jadwal.')
+            ->modalSubmitActionLabel('Simpan jadwal')
+            ->fillForm(function (Employee $r) {
+                $rows = WorkSchedule::where('employee_id', $r->id)->get()->keyBy('weekday');
+                $d = [];
+                foreach (self::DAYS as $n => $label) {
+                    $w = $rows[$n] ?? null;
+                    $d['d'.$n] = ['on' => $w ? ! $w->is_off : true, 'start' => $w?->start_time ?: Schedule::open(), 'end' => $w?->end_time ?: Schedule::close()];
+                }
+
+                return $d;
+            })
+            ->schema(collect(self::DAYS)->map(fn ($label, $n) => Grid::make(3)->statePath('d'.$n)->schema([
+                Toggle::make('on')->label($label)->inline(false)->live(),
+                TextInput::make('start')->label('Masuk')->type('time')->required(fn (Get $get) => $get('on'))->visible(fn (Get $get) => $get('on')),
+                TextInput::make('end')->label('Pulang')->type('time')->required(fn (Get $get) => $get('on'))->visible(fn (Get $get) => $get('on')),
+            ]))->values()->all())
+            ->action(function (Employee $record, array $data) {
+                foreach (self::DAYS as $n => $label) {
+                    $x = $data['d'.$n] ?? [];
+                    $on = (bool) ($x['on'] ?? false);
+                    if ($on && substr((string) $x['end'], 0, 5) <= substr((string) $x['start'], 0, 5)) {
+                        Notification::make()->danger()->title("Jam pulang hari $label harus setelah jam masuk.")->send();
+
+                        return;
+                    }
+                }
+                foreach (self::DAYS as $n => $label) {
+                    $x = $data['d'.$n] ?? [];
+                    $on = (bool) ($x['on'] ?? false);
+                    WorkSchedule::updateOrCreate(['employee_id' => $record->id, 'weekday' => $n], [
+                        'is_off' => ! $on, 'start_time' => $on ? substr((string) $x['start'], 0, 5) : null, 'end_time' => $on ? substr((string) $x['end'], 0, 5) : null,
+                    ]);
+                }
+                Notification::make()->success()->title('Jadwal '.$record->name.' disimpan')->send();
+            });
     }
 
     public static function importRow(array $r): bool

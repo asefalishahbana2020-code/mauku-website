@@ -2,14 +2,18 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Leads\LeadResource;
 use App\Models\Setting;
 use App\Services\GoogleAdsOffline;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 class AdGuide extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
 
     protected static ?string $navigationLabel = 'Panduan iklan';
@@ -54,7 +58,7 @@ class AdGuide extends Page
             'feed' => GoogleAdsOffline::feedUrl(),
             'offlineName' => GoogleAdsOffline::conversionName(),
             'settingsUrl' => AdSettings::getUrl(),
-            'leadsUrl' => \App\Filament\Resources\Leads\LeadResource::getUrl(),
+            'leadsUrl' => LeadResource::getUrl(),
         ];
     }
 }

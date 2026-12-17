@@ -6,7 +6,9 @@ use App\Filament\Erp\CsvImport;
 use App\Filament\Resources\Customers\Pages\ManageCustomers;
 use App\Models\Customer;
 use App\Services\Erp\Loyalty;
+use App\Support\Access;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -29,6 +31,8 @@ use Illuminate\Support\HtmlString;
 
 class CustomerResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Customer::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
@@ -92,7 +96,7 @@ class CustomerResource extends Resource
                     ->modalHeading(fn (Customer $r) => 'Dompet '.$r->name)->modalWidth('2xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup')
                     ->schema(fn (Customer $record) => [Text::make(new HtmlString(self::walletHtml($record)))]),
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()->visible(fn () => Access::full()),
             ])
             ->emptyStateHeading('Belum ada pelanggan')
             ->emptyStateDescription('Pelanggan juga otomatis tercatat saat booking atau transaksi di kasir.');

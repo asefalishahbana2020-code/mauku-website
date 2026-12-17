@@ -4,13 +4,13 @@ namespace App\Filament\Resources\Services;
 
 use App\Filament\Resources\Services\Pages\ManageServices;
 use App\Models\Service;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -22,6 +22,8 @@ use Filament\Tables\Table;
 
 class ServiceResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Service::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;

@@ -3,10 +3,16 @@
 namespace App\Filament\Widgets;
 
 use App\Models\WaClick;
+use App\Support\Access;
 use Filament\Widgets\ChartWidget;
 
 class WaClicksChart extends ChartWidget
 {
+    public static function canView(): bool
+    {
+        return Access::full();
+    }
+
     protected static ?int $sort = 2;
 
     protected ?string $heading = 'Klik WhatsApp per hari (30 hari)';

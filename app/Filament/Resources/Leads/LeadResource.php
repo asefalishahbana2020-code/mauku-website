@@ -4,7 +4,8 @@ namespace App\Filament\Resources\Leads;
 
 use App\Filament\Resources\Leads\Pages\ManageLeads;
 use App\Models\Visit;
-use App\Services\MetaConversions;
+use App\Support\ReviewLink;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class LeadResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Visit::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
@@ -130,7 +133,7 @@ class LeadResource extends Resource
                     }),
                 Action::make('review')->label('Minta ulasan')->icon(Heroicon::OutlinedStar)->color('warning')
                     ->visible(fn (Visit $r) => (bool) $r->booked_at)
-                    ->url(fn () => \App\Support\ReviewLink::waShare(), true),
+                    ->url(fn () => ReviewLink::waShare(), true),
                 Action::make('unbook')->label('Batal')->icon(Heroicon::OutlinedXMark)->color('gray')
                     ->visible(fn (Visit $r) => (bool) $r->booked_at)->requiresConfirmation()
                     ->modalHeading('Batalkan status booking?')

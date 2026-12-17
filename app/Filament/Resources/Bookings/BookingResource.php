@@ -9,7 +9,9 @@ use App\Models\Customer;
 use App\Models\Employee;
 use App\Models\Treatment;
 use App\Services\Erp\BookingService;
+use App\Support\Access;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -35,6 +37,8 @@ use RuntimeException;
 
 class BookingResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Booking::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
@@ -101,7 +105,7 @@ class BookingResource extends Resource
             TextInput::make('lead_code')->label('Kode web dari chat (opsional)')->placeholder('MK-7F3K2')->maxLength(8)
                 ->helperText('Dari pesan pertama pelanggan "Kode web: MK-…". Menghubungkan booking dengan iklan asalnya.'),
             Textarea::make('notes')->label('Catatan')->rows(2)->maxLength(500),
-            Toggle::make('force')->label('Terapis setuju di luar jam kerja (lembur)')->dehydrated(),
+            Toggle::make('force')->label('Terapis setuju di luar jam kerja (lembur)')->dehydrated()->visible(fn () => Access::full()),
         ];
     }
 
@@ -123,7 +127,7 @@ class BookingResource extends Resource
     public static function persist(?Booking $b, array $data, Action $action): void
     {
         try {
-            BookingService::save($b, $data, (bool) ($data['force'] ?? false));
+            BookingService::save($b, $data, Access::full() && (bool) ($data['force'] ?? false));
             Notification::make()->success()->title('Booking disimpan')->send();
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('Belum bisa disimpan')->body($e->getMessage())->persistent()->send();
@@ -160,7 +164,7 @@ class BookingResource extends Resource
             ])
             ->recordActions([
                 Action::make('pay')->label('Bayar')->icon(Heroicon::OutlinedCalculator)
-                    ->visible(fn (Booking $r) => ! $r->transaction_id && in_array($r->status, Booking::ACTIVE, true) && $r->date->isToday())
+                    ->visible(fn (Booking $r) => ! $r->transaction_id && in_array($r->status, Booking::ACTIVE, true) && $r->date->isToday() && Access::allows(Cashier::class))
                     ->url(fn (Booking $r) => Cashier::getUrl(['booking' => $r->id])),
                 Action::make('wa')->label('Kirim konfirmasi')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
                     ->visible(fn (Booking $r) => $r->customer_phone && in_array($r->status, Booking::ACTIVE, true))

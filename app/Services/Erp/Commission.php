@@ -234,6 +234,12 @@ class Commission
             ->get(['t.trx_date', 't.number', 't.customer_name', 'i.name', 'i.qty', 'i.commission_base', 'i.commission_rate', 'i.commission_amount', 'i.payout_id']);
     }
 
+    /** Komisi yang belum dibayar pada periode (dipakai penggajian). */
+    public static function unpaid(int $employeeId, Carbon $from, Carbon $to): int
+    {
+        return (int) self::items($from, $to)->where('i.therapist_id', $employeeId)->whereNull('i.payout_id')->sum('i.commission_amount');
+    }
+
     /** Catat pembayaran komisi yang belum dibayar pada periode. */
     public static function pay(int $employeeId, Carbon $from, Carbon $to, string $account = 'kas', ?string $notes = null): array
     {
@@ -255,8 +261,11 @@ class Commission
         });
     }
 
-    public static function cancelPayout(int $payoutId): void
+    public static function cancelPayout(int $payoutId, bool $fromPayroll = false): void
     {
+        if (! $fromPayroll && DB::table('payroll_slips')->where('commission_payout_id', $payoutId)->exists()) {
+            throw new RuntimeException('Komisi ini dibayar bersama gaji. Batalkan lewat menu Penggajian.');
+        }
         DB::transaction(function () use ($payoutId) {
             DB::table('transaction_items')->where('payout_id', $payoutId)->update(['payout_id' => null]);
             DB::table('commission_payouts')->where('id', $payoutId)->delete();

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\GiftVouchers;
 use App\Filament\Resources\GiftVouchers\Pages\ManageGiftVouchers;
 use App\Models\GiftVoucher;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -15,6 +16,8 @@ use Filament\Tables\Table;
 /** Voucher hadiah: dijual di kasir (deposit), ditukar penerima menjadi saldo. */
 class GiftVoucherResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = GiftVoucher::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGiftTop;

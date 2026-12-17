@@ -2,16 +2,18 @@
 
 namespace App\Filament\Resources\Treatments;
 
+use App\Filament\Erp\CsvImport;
 use App\Filament\Resources\Treatments\Pages\ManageTreatments;
 use App\Models\Treatment;
 use App\Models\TreatmentCategory;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -23,6 +25,8 @@ use Filament\Tables\Table;
 
 class TreatmentResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Treatment::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
@@ -89,8 +93,8 @@ class TreatmentResource extends Resource
         Treatment::updateOrCreate(['name' => $r['nama']], [
             'category_id' => $cat?->id,
             'division' => in_array($div, ['salon', 'spa'], true) ? $div : 'spa',
-            'duration_min' => max(5, \App\Filament\Erp\CsvImport::int($r['durasi'] ?? '') ?: 60),
-            'price' => \App\Filament\Erp\CsvImport::int($r['harga'] ?? ''),
+            'duration_min' => max(5, CsvImport::int($r['durasi'] ?? '') ?: 60),
+            'price' => CsvImport::int($r['harga'] ?? ''),
             'code' => ($r['kode'] ?? '') ?: null,
             'description' => ($r['deskripsi'] ?? '') ?: null,
         ]);

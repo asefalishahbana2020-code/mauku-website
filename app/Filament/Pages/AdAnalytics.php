@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Visit;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class AdAnalytics extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPresentationChartLine;
 
     protected static ?string $navigationLabel = 'Analitik iklan';
@@ -114,7 +117,11 @@ class AdAnalytics extends Page
 
         $group = fn (string $col) => $this->base()->selectRaw($col.' AS k, '.self::AGG)->groupBy($col)->orderByDesc('visits')->limit(15)->get();
 
-        $channels = $group('channel')->map(function ($r) { $r->label = Visit::CHANNELS[$r->k] ?? $r->k; return $r; });
+        $channels = $group('channel')->map(function ($r) {
+            $r->label = Visit::CHANNELS[$r->k] ?? $r->k;
+
+            return $r;
+        });
 
         // Per kampanye / materi / ad set: selalu bersama sumbernya (Meta Ads → kampanye A, Google Ads → kampanye B)
         $ads = ['google-ads', 'meta-ads', 'tiktok-ads', 'campaign'];
@@ -123,7 +130,12 @@ class AdAnalytics extends Page
                 ->where(fn ($q) => $q->whereIn('channel', $ads)->orWhereNotNull($col))
                 ->selectRaw('channel, '.$col.' AS k, '.self::AGG)
                 ->groupBy('channel', $col)->orderByDesc('wa')->orderByDesc('visits')->limit(30)->get()
-                ->map(function ($r) { $r->src = Visit::CHANNELS[$r->channel] ?? $r->channel; $r->label = $r->k ?: '(tanpa nama)'; return $r; });
+                ->map(function ($r) {
+                    $r->src = Visit::CHANNELS[$r->channel] ?? $r->channel;
+                    $r->label = $r->k ?: '(tanpa nama)';
+
+                    return $r;
+                });
         };
         $campaigns = $byPair('utm_campaign');
         $contents = $byPair('utm_content');
@@ -133,9 +145,16 @@ class AdAnalytics extends Page
         $kind = fn ($c) => in_array($c, ['google-ads', 'meta-ads', 'tiktok-ads', 'campaign'], true) ? 'Iklan' : ($c === 'direct' ? 'Langsung / tidak diketahui' : 'Organik');
         $chat = ['Iklan' => 0, 'Organik' => 0, 'Langsung / tidak diketahui' => 0];
         $chatVisits = $chat;
-        foreach ($channels as $r) { $chat[$kind($r->k)] += (int) $r->wa; $chatVisits[$kind($r->k)] += (int) $r->visits; }
+        foreach ($channels as $r) {
+            $chat[$kind($r->k)] += (int) $r->wa;
+            $chatVisits[$kind($r->k)] += (int) $r->visits;
+        }
 
-        $devices = $group('is_mobile')->map(function ($r) { $r->label = $r->k ? 'HP' : 'Desktop / laptop'; return $r; });
+        $devices = $group('is_mobile')->map(function ($r) {
+            $r->label = $r->k ? 'HP' : 'Desktop / laptop';
+
+            return $r;
+        });
 
         $sections = [];
         $labels = ['care' => 'Home care & store', 'services' => 'Layanan', 'gallery' => 'Galeri', 'stats' => 'Angka', 'booking' => 'Ajakan booking', 'faq' => 'FAQ', 'reviews' => 'Ulasan', 'location' => 'Lokasi'];
@@ -164,7 +183,11 @@ class AdAnalytics extends Page
         // Perkiraan lokasi (dari IP)
         $locations = $this->base()->selectRaw("COALESCE(region, '') AS region, COALESCE(city, '') AS city, ".self::AGG)
             ->groupBy('region', 'city')->orderByDesc('visits')->limit(20)->get()
-            ->map(function ($r) { $r->label = $r->city ? $r->city.($r->region ? ', '.$r->region : '') : ($r->region ?: 'Tidak diketahui / luar Indonesia'); return $r; });
+            ->map(function ($r) {
+                $r->label = $r->city ? $r->city.($r->region ? ', '.$r->region : '') : ($r->region ?: 'Tidak diketahui / luar Indonesia');
+
+                return $r;
+            });
 
         // IP mencurigakan: berkali-kali datang dari klik iklan tapi tidak pernah chat
         $suspicious = $this->base()->whereIn('channel', ['google-ads', 'meta-ads', 'tiktok-ads'])->whereNotNull('ip')

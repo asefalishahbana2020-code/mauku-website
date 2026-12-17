@@ -4,13 +4,12 @@ namespace App\Filament\Resources\GalleryImages;
 
 use App\Filament\Resources\GalleryImages\Pages\ManageGalleryImages;
 use App\Models\GalleryImage;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -22,6 +21,8 @@ use Filament\Tables\Table;
 
 class GalleryImageResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = GalleryImage::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;

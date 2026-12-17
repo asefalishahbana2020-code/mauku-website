@@ -2,28 +2,36 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Actions\CreateSeoPageAction;
 use App\Filament\Resources\Kols\KolResource;
-use App\Models\Visit;
+use App\Models\Kol;
+use App\Models\SeoPage;
 use App\Models\Setting;
+use App\Models\Visit;
+use App\Services\SeoOptimizer;
+use App\Services\SeoWriter;
+use App\Support\RoleGate;
 use App\Support\SeoAnalyzer;
 use App\Support\SitePages;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
-use App\Services\SeoOptimizer;
-use Filament\Forms\Components\Textarea;
-use Filament\Notifications\Notification;
-use Throwable;
-use BackedEnum;
-use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Throwable;
 
 class WebPages extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     protected static ?string $navigationLabel = 'Halaman & SEO';
@@ -47,14 +55,14 @@ class WebPages extends Page
 
     protected function getHeaderActions(): array
     {
-        return [\App\Filament\Actions\CreateSeoPageAction::make()->label('Buat halaman area (AI)')];
+        return [CreateSeoPageAction::make()->label('Buat halaman area (AI)')];
     }
 
     public function optimizeAction(): Action
     {
         return Action::make('optimize')->label('Optimasi dengan AI')->icon('heroicon-o-sparkles')->color('primary')->size('sm')
-            ->disabled(! \App\Services\SeoWriter::enabled())
-            ->tooltip(\App\Services\SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › Token AI')
+            ->disabled(! SeoWriter::enabled())
+            ->tooltip(SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › Token AI')
             ->modalHeading('Optimasi SEO dengan AI')
             ->modalDescription('AI memperbaiki poin merah/kuning, lalu website menghitung ulang nilainya. Cek dan ubah bila perlu, lalu klik Terapkan.')
             ->modalWidth('3xl')->modalSubmitActionLabel('Terapkan')
@@ -78,7 +86,7 @@ class WebPages extends Page
             ->schema(function (array $arguments) {
                 $area = ($arguments['path'] ?? '/') !== '/';
                 $fields = $area ? SeoOptimizer::AREA_FIELDS : SeoOptimizer::HOME_FIELDS;
-                $was = fn (string $k) => fn (Get $get) => ($v = ($get('_current') ?? [])[$k] ?? null) && ! is_array($v) ? 'Sebelumnya: '.\Illuminate\Support\Str::limit((string) $v, 160) : null;
+                $was = fn (string $k) => fn (Get $get) => ($v = ($get('_current') ?? [])[$k] ?? null) && ! is_array($v) ? 'Sebelumnya: '.Str::limit((string) $v, 160) : null;
                 $show = fn (string $k) => fn (Get $get) => in_array($k, (array) $get('_changed'), true);
                 $out = [
                     Hidden::make('_before'), Hidden::make('_after'), Hidden::make('_notes'), Hidden::make('_changed'), Hidden::make('_current'),
@@ -107,7 +115,7 @@ class WebPages extends Page
                 $vals = SeoOptimizer::clean(collect($data)->only($changed)->all(), $path !== '/');
                 if ($path === '/') {
                     Setting::putMany($vals);
-                } elseif ($p = \App\Models\SeoPage::query()->where('slug', ltrim($path, '/'))->first()) {
+                } elseif ($p = SeoPage::query()->where('slug', ltrim($path, '/'))->first()) {
                     $p->update($vals);
                 }
                 Notification::make()->success()->title('Optimasi diterapkan')->body(count($vals).' teks diperbarui. Nilai SEO dihitung ulang. Jangan lupa klik "Minta Google index".')->send();
@@ -124,7 +132,7 @@ class WebPages extends Page
                 ? 'Pastikan isinya sudah dibaca: tidak ada harga, klaim, atau info yang salah. Setelah terbit, klik "Minta Google index".'
                 : 'Halaman disembunyikan dari umum dan dikeluarkan dari sitemap Google.')
             ->action(function (array $arguments) {
-                $p = \App\Models\SeoPage::find($arguments['id'] ?? 0);
+                $p = SeoPage::find($arguments['id'] ?? 0);
                 if ($p) {
                     $p->update(['status' => $p->status === 'published' ? 'draft' : 'published']);
                     Notification::make()->success()->title($p->status === 'published' ? 'Halaman terbit' : 'Halaman jadi draft')->send();
@@ -186,7 +194,7 @@ class WebPages extends Page
             ->selectRaw("utm_campaign AS slug, COALESCE(utm_medium, '') AS med, COUNT(*) AS visits, SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) AS wa,
                 SUM(CASE WHEN booked_at IS NOT NULL THEN 1 ELSE 0 END) AS bk, SUM(COALESCE(booked_value, 0)) AS bk_val")
             ->groupBy('utm_campaign', DB::raw("COALESCE(utm_medium, '')"))->get()->groupBy('slug');
-        $kolLinks = \App\Models\Kol::query()->whereNotIn('status', ['ditolak'])->orderBy('name')->get()->flatMap(function ($k) use ($kolStats) {
+        $kolLinks = Kol::query()->whereNotIn('status', ['ditolak'])->orderBy('name')->get()->flatMap(function ($k) use ($kolStats) {
             $rows = $kolStats[$k->slug] ?? collect();
             $media = in_array($k->platform, ['media', 'komunitas'], true);
             $links = $media ? ['' => $k->platform] : ['ig' => 'instagram', 'tt' => 'tiktok'];

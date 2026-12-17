@@ -3,14 +3,18 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\Kols\KolResource;
+use App\Models\Kol;
 use App\Models\KolPost;
 use App\Services\KolStats;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 class KolReport extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
 
     protected static ?string $navigationLabel = 'Laporan KOL & media';
@@ -67,7 +71,7 @@ class KolReport extends Page
             $base = $g->sum(fn ($p) => $p->reach ?: $p->views());
             $inter = $g->sum(fn ($p) => ($p->likes ?? 0) + ($p->comments ?? 0) + ($p->shares ?? 0) + ($p->saves ?? 0));
 
-            return ['label' => \App\Models\Kol::PLATFORMS[$plat] ?? ucfirst($plat), 'posts' => $g->count(), 'views' => $views, 'local_views' => $m->contains(fn ($r) => $r['local_views'] !== null) ? $m->sum('local_views') : null, 'er' => $base && $inter ? round($inter / $base * 100, 2) : null,
+            return ['label' => Kol::PLATFORMS[$plat] ?? ucfirst($plat), 'posts' => $g->count(), 'views' => $views, 'local_views' => $m->contains(fn ($r) => $r['local_views'] !== null) ? $m->sum('local_views') : null, 'er' => $base && $inter ? round($inter / $base * 100, 2) : null,
                 'chats' => $m->sum('chats'), 'bookings' => $m->sum('bookings'), 'value' => $m->sum('value'), 'cost' => $cost,
                 'cpm' => $views ? (int) round($cost / $views * 1000) : null, 'roas' => $cost ? round($m->sum('value') / $cost, 2) : null];
         })->sortByDesc('views');

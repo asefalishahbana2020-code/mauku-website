@@ -3,11 +3,15 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Pages\AdAnalytics;
+use App\Filament\Pages\AdSettings;
 use App\Filament\Pages\AiReports;
+use App\Filament\Pages\GoogleReviews;
+use App\Filament\Pages\GscSettings;
 use App\Filament\Pages\SiteSettings;
 use App\Filament\Pages\TechSettings;
 use App\Filament\Pages\WebPages;
 use App\Filament\Resources\GalleryImages\GalleryImageResource;
+use App\Filament\Resources\GbpPosts\GbpPostResource;
 use App\Filament\Resources\KolPosts\KolPostResource;
 use App\Filament\Resources\Kols\KolResource;
 use App\Filament\Resources\Kols\MediaResource;
@@ -16,11 +20,17 @@ use App\Filament\Resources\Services\ServiceResource;
 use App\Models\GalleryImage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Support\Access;
 use Filament\Widgets\Widget;
 
 /** Panel "Mulai di sini": langkah persiapan + jalan pintas + kamus istilah, untuk admin baru. */
 class StartHere extends Widget
 {
+    public static function canView(): bool
+    {
+        return Access::full();
+    }
+
     protected static ?int $sort = 0;
 
     protected int|string|array $columnSpan = 'full';
@@ -41,7 +51,6 @@ class StartHere extends Widget
         return SiteSettings::getUrl(['tab' => $tab.'::data::tab']);
     }
 
-
     public static function steps(): array
     {
         return [
@@ -59,16 +68,16 @@ class StartHere extends Widget
                 'url' => GalleryImageResource::getUrl('index'), 'btn' => 'Upload foto'],
             ['done' => filled(Setting::get('google_review_write_url')), 'title' => 'Isi link ulasan Google',
                 'why' => 'Untuk QR di kasir & pesan WA minta ulasan. Ulasan = faktor terbesar naik di Google Maps.',
-                'url' => \App\Filament\Pages\GoogleReviews::getUrl(), 'btn' => 'Isi link'],
+                'url' => GoogleReviews::getUrl(), 'btn' => 'Isi link'],
             ['done' => filled(Setting::get('gsc_verification')), 'title' => 'Hubungkan Google Search Console',
                 'why' => 'Agar website cepat muncul di pencarian Google. Langkahnya ada di menu Halaman & SEO.',
-                'url' => \App\Filament\Pages\GscSettings::getUrl(), 'btn' => 'Isi kode'],
+                'url' => GscSettings::getUrl(), 'btn' => 'Isi kode'],
             ['done' => filled(Setting::get('ai_api_key')) || filled(Setting::get('ai_gemini_key')), 'title' => 'Aktifkan asisten AI',
                 'why' => 'Untuk laporan mingguan, cari KOL dan menulis halaman SEO otomatis.',
                 'url' => TechSettings::getUrl(), 'btn' => 'Isi API key'],
             ['done' => filled(Setting::get('ga4_id')) || filled(Setting::get('meta_pixel_id')) || filled(Setting::get('tiktok_pixel_id')), 'title' => 'Pasang kode iklan (jika beriklan)',
                 'why' => 'Agar Google/Meta/TikTok tahu iklan mana yang menghasilkan chat.',
-                'url' => \App\Filament\Pages\AdSettings::getUrl(), 'btn' => 'Pasang kode', 'optional' => true],
+                'url' => AdSettings::getUrl(), 'btn' => 'Pasang kode', 'optional' => true],
         ];
     }
 
@@ -81,8 +90,8 @@ class StartHere extends Widget
             ['icon' => 'heroicon-o-magnifying-glass', 'title' => 'Naikkan ranking Google', 'text' => 'Cek nilai SEO, buat halaman untuk area baru dengan AI.', 'url' => WebPages::getUrl()],
             ['icon' => 'heroicon-o-user-group', 'title' => 'Kerja sama KOL lokal', 'text' => 'Cari influencer lokal, beri link & kode voucher.', 'url' => KolResource::getUrl('index')],
             ['icon' => 'heroicon-o-newspaper', 'title' => 'Promosi di media lokal', 'text' => 'Akun info kota, media berita, grup komunitas.', 'url' => MediaResource::getUrl('index')],
-            ['icon' => 'heroicon-o-star', 'title' => 'Tambah ulasan Google', 'text' => 'QR kasir, kartu home care, pesan WA minta ulasan.', 'url' => \App\Filament\Pages\GoogleReviews::getUrl()],
-            ['icon' => 'heroicon-o-map-pin', 'title' => 'Posting di Google Maps', 'text' => 'AI menulis postingan mingguan, Bapak tinggal salin.', 'url' => \App\Filament\Resources\GbpPosts\GbpPostResource::getUrl('index')],
+            ['icon' => 'heroicon-o-star', 'title' => 'Tambah ulasan Google', 'text' => 'QR kasir, kartu home care, pesan WA minta ulasan.', 'url' => GoogleReviews::getUrl()],
+            ['icon' => 'heroicon-o-map-pin', 'title' => 'Posting di Google Maps', 'text' => 'AI menulis postingan mingguan, Bapak tinggal salin.', 'url' => GbpPostResource::getUrl('index')],
             ['icon' => 'heroicon-o-video-camera', 'title' => 'Catat hasil posting KOL', 'text' => 'Isi views, tekan +1 Chat / +1 Booking.', 'url' => KolPostResource::getUrl('index')],
             ['icon' => 'heroicon-o-sparkles', 'title' => 'Baca saran AI', 'text' => 'Ringkasan mingguan: apa yang jalan, apa yang perlu diubah.', 'url' => AiReports::getUrl()],
         ];

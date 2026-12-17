@@ -3,11 +3,17 @@
 namespace App\Filament\Widgets;
 
 use App\Models\WaClick;
+use App\Support\Access;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class WaClicksOverview extends StatsOverviewWidget
 {
+    public static function canView(): bool
+    {
+        return Access::full();
+    }
+
     protected static ?int $sort = 1;
 
     protected ?string $heading = 'Klik tombol WhatsApp';

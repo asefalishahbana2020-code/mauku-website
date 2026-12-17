@@ -5,16 +5,18 @@ namespace App\Filament\Resources\KolPosts;
 use App\Filament\Actions\ReadInsightsAction;
 use App\Filament\Resources\KolPosts\Pages\ManageKolPosts;
 use App\Filament\Resources\Kols\KolResource;
+use App\Models\Kol;
 use App\Models\KolPost;
 use App\Services\KolStats;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -28,6 +30,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class KolPostResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = KolPost::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFilm;
@@ -111,7 +115,7 @@ class KolPostResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['kol', 'sourceKol']))
             ->defaultSort('posted_at', 'desc')
             ->columns([
-                TextColumn::make('kol.name')->label('KOL')->weight('bold')->searchable(query: fn (Builder $query, string $search) => $query->whereHas('kol', fn ($k) => $k->where('name', 'like', "%{$search}%")->orWhere('keyword', 'like', '%'.\App\Models\Kol::cleanKeyword($search).'%')))
+                TextColumn::make('kol.name')->label('KOL')->weight('bold')->searchable(query: fn (Builder $query, string $search) => $query->whereHas('kol', fn ($k) => $k->where('name', 'like', "%{$search}%")->orWhere('keyword', 'like', '%'.Kol::cleanKeyword($search).'%')))
                     ->description(fn (KolPost $r) => ($r->goal === 'bofu' ? 'Ajakan booking · ' : 'Kenalan · ').($r->format === 'promote' && $r->sourceKol ? 'Repost konten '.$r->sourceKol->name : (KolPost::FORMATS[$r->format] ?? $r->format)).' · '.$r->kol?->branch)
                     ->url(fn (KolPost $r) => $r->post_url ?: null, true),
                 TextColumn::make('posted_at')->label('Posting')->dateTime('d M Y')->sortable()
@@ -127,7 +131,9 @@ class KolPostResource extends Resource
                     ->description(fn (KolPost $r) => ($c = self::m($r)['cost_per_booking']) !== null ? self::rp($c).'/booking' : null),
                 TextColumn::make('roas')->label('Hasil')->badge()
                     ->state(fn (KolPost $r) => self::m($r)['verdict'][0])
-                    ->color(fn (KolPost $r) => match (self::m($r)['verdict'][1]) { 'up' => 'success', 'down' => 'danger', default => 'gray' })
+                    ->color(fn (KolPost $r) => match (self::m($r)['verdict'][1]) {
+                        'up' => 'success', 'down' => 'danger', default => 'gray'
+                    })
                     ->description(fn (KolPost $r) => (($x = self::m($r)['roas']) !== null ? 'ROAS '.$x.'×' : '')
                         .(($l = self::m($r)['lift']) !== null ? ' · chat web '.($l >= 0 ? '+' : '').$l.'%' : '')),
                 TextColumn::make('missing')->label('Metrik wajib')->badge()

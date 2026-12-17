@@ -14,7 +14,9 @@ use App\Models\Treatment;
 use App\Services\Erp\Calc;
 use App\Services\Erp\Loyalty;
 use App\Services\Erp\Pos;
+use App\Support\Access;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
@@ -35,6 +37,8 @@ use RuntimeException;
 /** Kasir: buka laci → isi keranjang (dari booking atau manual) → bayar → struk digital (WA). */
 class Cashier extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalculator;
 
     protected static ?string $navigationLabel = 'Kasir';
@@ -140,6 +144,7 @@ class Cashier extends Page
                     TextInput::make('qty')->label('Jml')->numeric()->minValue(1)->maxValue(100)->default(1)->live(debounce: 500)->columnSpan(['default' => 2, 'md' => 2])
                         ->visible(fn (Get $get) => in_array($get('type'), ['service', 'gift'], true)),
                     TextInput::make('price')->label(fn (Get $get) => in_array($get('type'), ['topup', 'gift'], true) ? 'Nominal (Rp)' : 'Harga (Rp)')->numeric()->minValue(0)->live(debounce: 500)
+                        ->readOnly(fn (Get $get) => $get('type') === 'service' && ! Access::full())
                         ->columnSpan(['default' => 1, 'md' => 3])
                         ->visible(fn (Get $get) => in_array($get('type'), ['service', 'topup', 'gift'], true) && ! $get('use_package_item_id'))
                         ->required(fn (Get $get) => in_array($get('type'), ['topup', 'gift'], true)),
@@ -198,11 +203,11 @@ class Cashier extends Page
         $error = null;
         $rows = array_values(array_filter($this->data['items'] ?? [], fn ($r) => ($r['type'] ?? 'service') !== 'service' || filled($r['treatment_id'] ?? null)));
         try {
-            $q = Pos::quote(['items' => $rows] + $this->data, $this->customer());
+            $q = Pos::quote(['items' => $rows] + $this->data, $this->customer(), Access::full());
         } catch (RuntimeException $e) {
             $error = $e->getMessage();
             try {
-                $q = Pos::quote(['items' => $rows, 'promo_code' => null] + $this->data, $this->customer());
+                $q = Pos::quote(['items' => $rows, 'promo_code' => null] + $this->data, $this->customer(), Access::full());
             } catch (RuntimeException) {
                 $q = Pos::quote(['items' => [], 'promo_code' => null] + $this->data, null);
             }
@@ -235,7 +240,7 @@ class Cashier extends Page
         $data = $this->data;
         $data['payments'] = $this->payments($this->totals()['total'])->all();
         try {
-            $trx = Pos::checkout($data);
+            $trx = Pos::checkout($data, Access::full());
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('Belum bisa disimpan')->body($e->getMessage())->persistent()->send();
 

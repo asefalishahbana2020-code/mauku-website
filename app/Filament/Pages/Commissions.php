@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\Setting;
 use App\Services\Erp\Commission;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -28,6 +29,8 @@ use RuntimeException;
 /** Komisi terapis per periode: ringkasan, rincian, bayar, tutup periode, atur persen. */
 class Commissions extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
     protected static ?string $navigationLabel = 'Komisi';
@@ -214,7 +217,11 @@ class Commissions extends Page
         return Action::make('cancelPayout')->label('Batalkan')->link()->color('danger')->requiresConfirmation()
             ->modalHeading('Batalkan pembayaran komisi?')->modalDescription('Komisinya kembali berstatus belum dibayar.')
             ->action(function (array $arguments) {
-                Commission::cancelPayout($arguments['payout']);
+                try {
+                    Commission::cancelPayout($arguments['payout']);
+                } catch (RuntimeException $e) {
+                    return $this->fail($e);
+                }
                 Notification::make()->success()->title('Pembayaran dibatalkan')->send();
             });
     }

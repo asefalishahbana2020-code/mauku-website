@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\Kols;
 
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 
 /** Media Lokal: akun info kota, media berita, grup komunitas. Data sama dengan KOL, dipisah per tipe. */
 class MediaResource extends KolResource
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
 
     protected static ?string $modelLabel = 'media lokal';

@@ -6,6 +6,7 @@ use App\Filament\Resources\MembershipTiers\Pages\ManageMembershipTiers;
 use App\Models\CustomerMembership;
 use App\Models\MembershipTier;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -21,6 +22,8 @@ use Filament\Tables\Table;
 /** Tingkat member: manfaatnya cashback ke saldo & promo khusus member (tanpa diskon member). */
 class MembershipTierResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = MembershipTier::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;

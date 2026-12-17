@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Transactions;
 use App\Filament\Resources\Transactions\Pages\ManageTransactions;
 use App\Models\Transaction;
 use App\Services\Erp\Pos;
+use App\Support\Access;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -25,6 +27,8 @@ use RuntimeException;
 
 class TransactionResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Transaction::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
@@ -77,7 +81,7 @@ class TransactionResource extends Resource
                 Action::make('wa')->label('Kirim WA')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
                     ->visible(fn (Transaction $r) => $r->status === 'lunas' && Pos::receiptWa($r))
                     ->url(fn (Transaction $r) => Pos::receiptWa($r), true),
-                Action::make('void')->label('Batalkan')->icon(Heroicon::OutlinedXCircle)->color('danger')
+                Action::make('void')->label('Batalkan')->icon(Heroicon::OutlinedXCircle)->color('danger')->authorize(fn () => Access::full())
                     ->visible(fn (Transaction $r) => $r->status === 'lunas')
                     ->modalHeading(fn (Transaction $r) => 'Batalkan nota '.$r->number.'?')
                     ->modalSubmitActionLabel('Batalkan nota')->modalCancelActionLabel('Kembali')

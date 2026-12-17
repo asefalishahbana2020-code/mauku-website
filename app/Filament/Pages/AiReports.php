@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\AiReport;
 use App\Services\AiAnalyst;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -14,6 +15,8 @@ use Throwable;
 
 class AiReports extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
     protected static ?string $navigationLabel = 'Laporan AI';

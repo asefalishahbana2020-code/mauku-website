@@ -6,6 +6,7 @@ use App\Filament\Resources\Packages\Pages\ManagePackages;
 use App\Models\Package;
 use App\Models\Treatment;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -25,6 +26,8 @@ use Filament\Tables\Table;
 /** Paket prepaid: dijual di kasir (penjualan saat dibeli), sesi dipakai di kunjungan berikutnya. */
 class PackageResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Package::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGift;

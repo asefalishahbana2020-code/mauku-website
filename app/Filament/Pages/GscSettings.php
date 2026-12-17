@@ -2,12 +2,15 @@
 
 namespace App\Filament\Pages;
 
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 
 /** Verifikasi Google Search Console. */
 class GscSettings extends SiteSettings
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMagnifyingGlassCircle;
 
     protected static ?string $navigationLabel = 'Google Search Console';

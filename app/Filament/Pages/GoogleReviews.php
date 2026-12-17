@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use App\Support\ReviewLink;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 /** Tambah ulasan Google: link pendek, QR cetak, pesan WA, dan hitungan klik. */
 class GoogleReviews extends Page
 {
+    use RoleGate;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
     protected static ?string $navigationLabel = 'Ulasan Google';

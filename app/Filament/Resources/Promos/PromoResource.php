@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Models\Treatment;
 use App\Models\TreatmentCategory;
 use App\Support\Erp;
+use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -32,6 +33,8 @@ use Filament\Tables\Table;
 /** Promo & voucher: satu promo per nota, kasir otomatis memilih potongan terbesar. */
 class PromoResource extends Resource
 {
+    use RoleGate;
+
     protected static ?string $model = Promo::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
