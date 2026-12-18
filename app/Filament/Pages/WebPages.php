@@ -194,7 +194,7 @@ class WebPages extends Page
             ->selectRaw("utm_campaign AS slug, COALESCE(utm_medium, '') AS med, COUNT(*) AS visits, SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) AS wa,
                 SUM(CASE WHEN booked_at IS NOT NULL THEN 1 ELSE 0 END) AS bk, SUM(COALESCE(booked_value, 0)) AS bk_val")
             ->groupBy('utm_campaign', DB::raw("COALESCE(utm_medium, '')"))->get()->groupBy('slug');
-        $kolLinks = Kol::query()->whereNotIn('status', ['ditolak'])->orderBy('name')->get()->flatMap(function ($k) use ($kolStats) {
+        $kolLinks = Kol::query()->whereIn('status', Kol::LINK_STATUSES)->orderBy('name')->get()->flatMap(function ($k) use ($kolStats) {
             $rows = $kolStats[$k->slug] ?? collect();
             $media = in_array($k->platform, ['media', 'komunitas'], true);
             $links = $media ? ['' => $k->platform] : ['ig' => 'instagram', 'tt' => 'tiktok'];
