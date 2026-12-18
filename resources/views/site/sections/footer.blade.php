@@ -15,6 +15,7 @@
       </ul></nav>
       <nav aria-label="Informasi"><h3>Informasi</h3><ul>
         @foreach ([['reviews','Ulasan'],['location','Lokasi'],['faq','FAQ']] as [$k, $l]) @if (in_array($k, $site->sections()))<li><a href="{{ $anchorBase ?? '' }}#{{ $k }}">{{ $l }}</a></li>@endif @endforeach
+        @if ($site->hasArticles())<li><a href="{{ url('/artikel') }}">Artikel</a></li>@endif
       </ul></nav>
       <div class="ft__contact"><h3>Kunjungi kami</h3><ul>
         <li>@include('site.partials.icon', ['name' => 'pin', 'size' => 18])<a href="{{ $site->mapsUrl() }}" target="_blank" rel="noopener">{{ $site->get('address') }}</a></li>

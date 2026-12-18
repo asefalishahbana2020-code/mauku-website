@@ -48,6 +48,10 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 
 ## 5. SEO
 - Satu halaman = **satu** kata kunci lokal.
+- Halaman SEO tampil sebagai **Artikel**, bukan halaman lepas:
+  - menu ARTIKEL ada di header, menu HP, dan footer;
+  - daftar artikel di `/artikel`, tiap artikel di `/artikel/slug`; alamat lama `/slug` dialihkan 301;
+  - tombol di admin bernama "Buat artikel" (Owner: "ubah buat halaman SEO jadi Buat Artikel").
 - Struktur halaman: 1 H1, 4–5 H2, dan H3 di bawah H2.
 - Densitas kata kunci sekitar 1–2%.
 - Satu foto utama per halaman, dengan alt dan og:image sesuai kata kunci. Foto **dibuat sendiri oleh Gemini** sesuai isi halaman (`App\Services\SeoImage`), **bukan dari Galeri** ("jangan dari galeri, dia buat sendiri sesuai konteks"). Foto mengikuti aturan konten di bagian 6.

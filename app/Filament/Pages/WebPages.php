@@ -55,7 +55,7 @@ class WebPages extends Page
 
     protected function getHeaderActions(): array
     {
-        return [CreateSeoPageAction::make()->label('Buat halaman area (AI)')];
+        return [CreateSeoPageAction::make()->label('Buat artikel (AI)')];
     }
 
     public function optimizeAction(): Action

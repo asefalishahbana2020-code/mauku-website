@@ -35,11 +35,11 @@ class SeoPageResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
 
-    protected static ?string $navigationLabel = 'Halaman SEO area';
+    protected static ?string $navigationLabel = 'Artikel';
 
-    protected static ?string $modelLabel = 'halaman SEO';
+    protected static ?string $modelLabel = 'artikel';
 
-    protected static ?string $pluralModelLabel = 'Halaman SEO area';
+    protected static ?string $pluralModelLabel = 'Artikel';
 
     protected static ?string $slug = 'halaman-seo';
 
@@ -126,7 +126,7 @@ class SeoPageResource extends Resource
                 EditAction::make()->label('Ubah'),
                 DeleteAction::make(),
             ])
-            ->emptyStateHeading('Belum ada halaman SEO area')
+            ->emptyStateHeading('Belum ada artikel')
             ->emptyStateDescription('Klik "Buat dengan AI": pilih area, AI memberi rekomendasi kata kunci lokal, lalu menulis halamannya.');
     }
 

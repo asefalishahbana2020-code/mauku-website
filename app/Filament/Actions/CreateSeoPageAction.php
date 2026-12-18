@@ -31,10 +31,10 @@ class CreateSeoPageAction
     {
         $areas = collect(KolHashtags::DEFAULT_AREAS)->flatMap(fn ($v) => array_map('trim', explode(',', $v)))->values()->all();
 
-        return Action::make('ai')->label('Buat dengan AI')->icon(Heroicon::OutlinedSparkles)->color('primary')
+        return Action::make('ai')->label('Buat artikel')->icon(Heroicon::OutlinedSparkles)->color('primary')
             ->disabled(! SeoWriter::enabled())
             ->tooltip(SeoWriter::enabled() ? null : 'Isi token AI dulu di Pengaturan › WhatsApp & AI › Token AI')
-            ->modalHeading('Buat halaman SEO area dengan AI')->modalWidth('2xl')->modalSubmitActionLabel('Tulis halaman')
+            ->modalHeading('Buat artikel dengan AI')->modalWidth('2xl')->modalSubmitActionLabel('Tulis artikel')
             ->steps([
                 Step::make('Area')->description('Area yang ingin direbut')->schema([
                     TextInput::make('branch')->label('Cabang')->default('Bekasi')->required()->datalist(KolResource::branches()),

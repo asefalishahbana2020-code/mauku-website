@@ -74,7 +74,7 @@ class ManageSeoKeywords extends ManageRecords
                         $added++;
                     }
                     Notification::make()->success()->title($added.' kata kunci baru')
-                        ->body($added ? 'Mulai dari prioritas Tinggi: klik "Buat halaman".' : 'Semua rekomendasi sudah ada di daftar / sudah punya halaman.')->send();
+                        ->body($added ? 'Mulai dari prioritas Tinggi: klik "Buat artikel".' : 'Semua rekomendasi sudah ada di daftar / sudah punya halaman.')->send();
                 }),
             Action::make('sync')->label('Tarik ranking sekarang')->icon(Heroicon::OutlinedArrowPath)->color('gray')
                 ->visible(fn () => GscApi::enabled())
