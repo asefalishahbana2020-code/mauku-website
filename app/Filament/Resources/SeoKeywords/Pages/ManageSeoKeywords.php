@@ -70,7 +70,7 @@ class ManageSeoKeywords extends ManageRecords
                     TimePicker::make('time')->label('Jam (WIB)')->seconds(false)->required(),
                     Select::make('per_day')->label('Artikel per hari')->options([1 => '1 artikel (disarankan)', 2 => '2 artikel', 3 => '3 artikel'])->required()->native(false),
                 ]),
-                Radio::make('mix')->label('Jenis artikel')->options(ArticleAutopilot::MIXES)->required()->visible(fn ($get) => $get('on'))
+                Radio::make('mix')->label('Kata kunci')->options(ArticleAutopilot::MIXES)->required()->visible(fn ($get) => $get('on'))
                     ->helperText('Bergantian: hari ini lokal (mis. "pijat panggilan bekasi"), besok edukasi (mis. "manfaat pijat bayi"), dst.'),
                 Toggle::make('publish')->label('Terbit otomatis bila nilai SEO ≥ '.ArticleAutopilot::MIN_SCORE)->visible(fn ($get) => $get('on'))
                     ->helperText('Mati = semua jadi draft, Bapak review dulu (disarankan). Nilai di bawah '.ArticleAutopilot::MIN_SCORE.' selalu jadi draft.'),

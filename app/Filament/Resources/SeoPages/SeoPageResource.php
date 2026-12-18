@@ -107,8 +107,7 @@ class SeoPageResource extends Resource
                 TextColumn::make('h1')->label('Artikel')->weight('bold')->searchable(['h1', 'keyword', 'area'])->wrap()
                     ->description(fn (SeoPage $r) => preg_replace('#^https?://#', '', $r->url()))
                     ->url(fn (SeoPage $r) => $r->url(), true),
-                TextColumn::make('keyword')->label('Kata kunci')->badge()->color('gray')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('area')->label('Jenis')->state(fn (SeoPage $r) => SeoKeyword::query()->where('keyword', $r->keyword)->value('intent') === 'info' ? 'Edukasi' : 'Lokal')->badge()->color(fn ($state) => $state === 'Edukasi' ? 'info' : 'success'),
+                TextColumn::make('area')->label('Kata Kunci')->description(fn (SeoPage $r) => $r->keyword)->state(fn (SeoPage $r) => SeoKeyword::query()->where('keyword', $r->keyword)->value('intent') === 'info' ? 'Edukasi' : 'Lokal')->badge()->color(fn ($state) => $state === 'Edukasi' ? 'info' : 'success'),
                 TextColumn::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn ($state) => $state === 'published' ? 'Terbit' : 'Draft')
                     ->color(fn ($state) => $state === 'published' ? 'success' : 'warning')
