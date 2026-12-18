@@ -23,7 +23,6 @@
 .dark .sm-t .nm{--sm-bg:#18181b}
 .sm-t .nm b{display:block;font-size:.85rem}
 .sm-t .nm small{display:block;opacity:.6;font-size:.7rem}
-.sm-t .nm select{margin-top:4px;width:100%;min-height:36px;font-size:.75rem;border:1px solid rgba(127,127,127,.3);border-radius:8px;background:transparent;padding:0 6px}
 .sm-cell{position:relative;display:block}
 .sm-cell select{appearance:none;-webkit-appearance:none;width:62px;min-height:44px;border:1px solid rgba(127,127,127,.25);border-radius:9px;text-align:center;text-align-last:center;font-size:.72rem;font-weight:700;background:transparent;padding:0 2px;cursor:pointer}
 .sm-cell select.on{background:#dcfce7;border-color:#86efac;color:#15803d}
@@ -52,7 +51,7 @@
         <b>{{ $this->monthLabel() }}</b>
         <button type="button" wire:click="go(1)" aria-label="Bulan berikutnya">›</button>
     </div>
-    <p class="km-muted">Isi awal mengikuti <b>jadwal mingguan</b> tiap karyawan. Ketuk kolom tanggal, pilih <b>Masuk</b>, <b>Off</b>, atau <b>Cuti</b> (juga Izin, Sakit, shift Pagi/Siang) — lalu tekan <b>Simpan jadwal</b>. <span style="color:#15803d;font-weight:700">Hijau</span> = masuk, <span style="color:#b91c1c;font-weight:700">merah</span> = off / cuti / izin / sakit. Titik ungu <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#7c5cff"></span> = beda dari jadwal mingguan. Pakai <b>Isi semua…</b> untuk mengisi sebulan sekaligus.</p>
+    <p class="km-muted">Isi awal mengikuti <b>jadwal mingguan</b> tiap karyawan. Ketuk kolom tanggal, pilih <b>Masuk</b>, <b>Off</b>, atau <b>Cuti</b> (juga Izin, Sakit, shift Pagi/Siang) — lalu tekan <b>Simpan jadwal</b>. <span style="color:#15803d;font-weight:700">Hijau</span> = masuk, <span style="color:#b91c1c;font-weight:700">merah</span> = off / cuti / izin / sakit. Titik ungu <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#7c5cff"></span> = beda dari jadwal mingguan.</p>
 </div>
 
 @if (! $rows)
@@ -64,7 +63,6 @@
         orig: @js(collect($rows)->mapWithKeys(fn ($r) => [$r['e']->id => $r['cells']])),
         busy: false,
         changes() { const out = {}; let n = 0; for (const id in this.rows) for (const k in this.rows[id].cells) if (this.rows[id].cells[k] !== this.orig[id][k]) { (out[id] ??= {})[k] = this.rows[id].cells[k]; n++ } return { out, n } },
-        fill(id, v) { if (!v) return; const r = this.rows[id]; for (const k in r.cells) { if (['cuti','izin','sakit'].includes(r.cells[k])) continue; r.cells[k] = v === 'pola' ? r.base[k] : v } },
         cls(v) { return ['libur','cuti','izin','sakit'].includes(v) ? 'off' : 'on' },
         async save() { this.busy = true; await $wire.save(this.changes().out); this.busy = false },
      }" style="display:flex;flex-direction:column;gap:10px">
@@ -83,12 +81,6 @@
                     <td class="nm">
                         <b>{{ $r['e']->name }}</b>
                         <small>{{ $r['sum']['kerja'] }} masuk · {{ $r['sum']['libur'] }} off{{ $r['sum']['lain'] ? ' · '.$r['sum']['lain'].' cuti/izin' : '' }}</small>
-                        <select x-on:change="fill({{ $id }}, $event.target.value); $event.target.value = ''" aria-label="Isi semua tanggal {{ $r['e']->name }}">
-                            <option value="">Isi semua…</option>
-                            <option value="pola">Ikuti jadwal mingguan</option>
-                            @foreach ($this->shiftOptions() as $v => $name)<option value="{{ $v }}">{{ $name }} sebulan</option>@endforeach
-                            <option value="libur">Off sebulan</option>
-                        </select>
                     </td>
                     @foreach ($dates as $d)
                         @php($k = $d->toDateString())

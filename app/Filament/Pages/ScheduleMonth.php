@@ -31,9 +31,9 @@ class ScheduleMonth extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendar;
 
-    protected static ?string $navigationLabel = 'Jadwal bulanan';
+    protected static ?string $navigationLabel = 'Buat jadwal kerja';
 
-    protected static ?string $title = 'Jadwal kerja bulanan';
+    protected static ?string $title = 'Buat jadwal kerja';
 
     protected static string|\UnitEnum|null $navigationGroup = Erp::G_STAFF;
 
