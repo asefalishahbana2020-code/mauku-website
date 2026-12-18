@@ -10,6 +10,6 @@ class ManageMedia extends ManageKols
 
     public function getSubheading(): ?string
     {
-        return 'Akun info kota, media berita & grup komunitas. Klik "Aksi" di tiap baris untuk catat posting & isi data.';
+        return 'Akun info kota, media berita & grup komunitas. Klik ⋮ di tiap baris untuk catat posting & isi data.';
     }
 }

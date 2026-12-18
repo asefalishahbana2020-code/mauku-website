@@ -21,7 +21,7 @@ class ReadInsightsAction
     public const LABELS = [
         'views' => 'Views', 'views_d3' => 'Views H+3', 'views_d7' => 'Views H+7', 'reach' => 'Reach', 'likes' => 'Likes', 'comments' => 'Komentar',
         'shares' => 'Share', 'saves' => 'Simpan', 'link_clicks' => 'Klik link', 'followers' => 'Followers', 'engagement_rate' => 'Engagement',
-        'audience_local_pct' => '% penonton cabang', 'local_viewer_pct' => '% penonton kota cabang', 'audience_female_pct' => '% wanita', 'avg_views' => 'Rata-rata views',
+        'audience_local_pct' => '% penonton cabang', 'local_viewer_pct' => '% penonton kota cabang', 'audience_female_pct' => '% wanita', 'avg_views' => 'Rata-rata views', 'contact' => 'No. WA',
     ];
 
     public static function make(string $mode): Action
@@ -71,7 +71,7 @@ class ReadInsightsAction
                     return;
                 }
                 $record->update($got);
-                $lines = collect($got)->map(fn ($v, $k) => '• '.(self::LABELS[$k] ?? $k).': <b>'.(str_ends_with($k, '_pct') ? $v.'%' : ($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.'))).'</b>')->implode('<br>');
+                $lines = collect($got)->map(fn ($v, $k) => '• '.(self::LABELS[$k] ?? $k).': <b>'.($k === 'contact' ? e($v) : (str_ends_with($k, '_pct') ? $v.'%' : ($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.')))).'</b>')->implode('<br>');
                 Notification::make()->success()->title(count($got).' angka terisi otomatis')
                     ->body(new HtmlString($lines.'<br><br>Cocokkan dengan screenshot. Jika ada yang salah, klik '.($record instanceof Kol ? '"Ubah"' : '"Isi metrik"').'.'.($note ? '<br><i>Catatan AI: '.e($note).'</i>' : '')))
                     ->persistent()->send();

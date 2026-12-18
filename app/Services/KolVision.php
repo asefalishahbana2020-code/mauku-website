@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Kol;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -57,7 +58,12 @@ class KolVision
             throw new RuntimeException('AI tidak bisa membaca angka dari screenshot. Pastikan gambarnya jelas dan berisi Insights.');
         }
 
-        return self::clean($data, $mode);
+        $out = self::clean($data, $mode);
+        if ($mode === 'profile' && ($wa = Kol::normalizeWa($data['wa'] ?? null))) {
+            $out['contact'] = $wa;
+        }
+
+        return $out;
     }
 
     public static function clean(array $data, string $mode): array
@@ -135,9 +141,10 @@ Gambar ini screenshot profil dan/atau Insights akun Instagram atau TikTok seoran
 - engagement_rate = persen engagement/interaksi JIKA tertulis di gambar (jangan menghitung sendiri).
 - audience_local_pct = persen penonton/pengikut dari kota {$branch} pada bagian "Kota teratas/Top cities/Lokasi". Jika ada beberapa entri {$branch} (mis. Kota {$branch} dan Kabupaten {$branch}), jumlahkan.
 - audience_female_pct = persen Wanita/Women/Female pada bagian gender.
+- wa = nomor WhatsApp yang tertulis di bio / tombol kontak profil (bukan nomor lain).
 - avg_views = rata-rata tayangan/views video JIKA tertulis; jika terlihat beberapa angka views video di grid profil, hitung rata-ratanya.
 Ubah singkatan: "12,5 rb" = 12500, "1.2K" = 1200, "1,2 jt" = 1200000.
-Jawab JSON saja: {"followers": angka|null, "engagement_rate": angka|null, "audience_local_pct": angka|null, "audience_female_pct": angka|null, "avg_views": angka|null, "note": "catatan singkat atau null"}.
+Jawab JSON saja: {"followers": angka|null, "engagement_rate": angka|null, "audience_local_pct": angka|null, "audience_female_pct": angka|null, "avg_views": angka|null, "wa": "nomor WhatsApp atau null", "note": "catatan singkat atau null"}.
 Jika tidak terlihat, isi null. Jangan menebak.
 P;
     }
