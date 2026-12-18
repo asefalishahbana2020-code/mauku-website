@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -41,7 +40,7 @@ class KolVision
             if (count($parts) < 2) {
                 throw new RuntimeException('Tidak ada gambar yang bisa dibaca.');
             }
-            $res = Http::timeout(110)->withHeaders(['x-goog-api-key' => $key])
+            $res = AiAnalyst::http(110)->withHeaders(['x-goog-api-key' => $key])
                 ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(KolScout::model()).':generateContent', [
                     'contents' => [['role' => 'user', 'parts' => $parts]],
                     'generationConfig' => ['temperature' => 0, 'responseMimeType' => 'application/json'],

@@ -7,7 +7,6 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Support\MarketTarget;
 use App\Support\Site;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -129,7 +128,7 @@ class SeoWriter
             if ($search) {
                 $body['tools'] = [['google_search' => new \stdClass]];
             }
-            $res = Http::timeout(150)->withHeaders(['x-goog-api-key' => $key])
+            $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
                 ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(KolScout::model()).':generateContent', $body);
             if (! $res->successful()) {
                 throw new RuntimeException('Gemini menolak ('.$res->status().'): '.mb_substr((string) $res->json('error.message', $res->body()), 0, 300));
