@@ -120,7 +120,7 @@ TXT;
     /** Kirim satu permintaan teks ke penyedia AI yang dipilih di pengaturan. */
     public static function complete(string $system, string $user, float $temperature = 0.4): string
     {
-        $key = (string) Setting::get('ai_api_key');
+        $key = trim((string) Setting::get('ai_api_key')); // spasi / baris baru ikut tersalin = 401
         $model = self::model();
 
         if (self::provider() === 'gemini') {

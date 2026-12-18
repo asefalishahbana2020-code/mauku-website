@@ -21,7 +21,7 @@ class KolScout
             return $own;
         }
 
-        return AiAnalyst::provider() === 'gemini' && filled(Setting::get('ai_api_key')) ? (string) Setting::get('ai_api_key') : null;
+        return AiAnalyst::provider() === 'gemini' && filled(Setting::get('ai_api_key')) ? trim((string) Setting::get('ai_api_key')) : null;
     }
 
     public static function enabled(): bool
