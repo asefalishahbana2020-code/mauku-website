@@ -70,16 +70,7 @@
                     @endif
                     <button type="button" wire:click="$set('lastId', null)">Tutup</button>
                 </div>
-                @php($stars = \App\Models\CustomerRating::where('transaction_id', $last->id)->value('rating'))
-                <div style="margin-top:12px;border-top:1px dashed rgba(127,127,127,.3);padding-top:10px">
-                    <p style="font-size:.82rem;opacity:.75;margin-bottom:4px">Tanya pelanggan: puas dengan layanannya? (untuk KPI terapis)</p>
-                    <div style="display:flex;gap:4px">
-                        @foreach (range(1, 5) as $n)
-                            <button type="button" wire:click="rate({{ $n }})" title="{{ $n }} bintang" style="font-size:1.6rem;line-height:1;color:{{ $stars && $n <= $stars ? '#C9A227' : 'rgba(127,127,127,.35)' }}">★</button>
-                        @endforeach
-                    </div>
-                    @if ($stars) <p style="font-size:.8rem;opacity:.7">Tersimpan {{ $stars }} bintang.</p> @endif
-                </div>
+                <p style="margin-top:10px;font-size:.8rem;opacity:.7">Survei kepuasan dikirim otomatis lewat WhatsApp ±2 jam lagi (nilai masuk KPI terapis).</p>
             </div>
         @endif
     </div>

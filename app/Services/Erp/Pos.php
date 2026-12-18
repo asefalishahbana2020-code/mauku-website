@@ -208,6 +208,20 @@ class Pos
             throw new RuntimeException('Booking ini sudah dibayar.');
         }
         $customer ??= $booking?->customer;
+        // Wajib nama + nomor WhatsApp (nota, survei kepuasan, pengingat kembali)
+        $phone = Erp::phone($customer?->phone ?: ($data['customer_phone'] ?? null) ?: $booking?->customer_phone);
+        $name = trim((string) ($customer?->name ?: ($data['customer_name'] ?? null) ?: $booking?->customer_name));
+        if (! $phone || strlen($phone) < 10 || $name === '' || mb_strtolower($name) === 'umum') {
+            throw new RuntimeException('Isi nama dan nomor WhatsApp pelanggan (wajib untuk nota & survei kepuasan).');
+        }
+        if (! $customer) {
+            $customer = Customer::where('phone', $phone)->first() ?? Customer::create(['name' => $name, 'phone' => $phone, 'source' => $booking ? null : 'datang langsung']);
+        } elseif (! $customer->phone) {
+            $customer->update(['phone' => $phone]);
+        }
+        if ($booking && ! $booking->customer_id) {
+            $booking->customer_id = $customer->id;
+        }
         if ($booking) {
             // Tempat layanan mengikuti booking (home care tidak bisa ditagih harga outlet, dan sebaliknya)
             $data['location'] = $booking->location === 'home' ? 'home' : 'store';
@@ -331,6 +345,11 @@ class Pos
         });
 
         self::sendAdConversion($trx);
+        try {
+            Survey::queue($trx);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return $trx;
     }

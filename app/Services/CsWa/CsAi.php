@@ -26,6 +26,12 @@ class CsAi
 
     public const HANDOFF = 'Baik Kak, untuk booking / jadwal kami sambungkan ke CS Mauku ya 🙏 Mohon ditunggu sebentar, CS kami akan segera membalas.';
 
+    /** Pesan berisi booking / jadwal / minta CS (diteruskan ke CS manusia). */
+    public static function wantsHuman(string $text): bool
+    {
+        return (bool) preg_match(self::HUMAN, $text);
+    }
+
     public static function enabled(): bool
     {
         return (bool) Setting::get('cs_ai_on') && AiAnalyst::enabled() && Setting::get('cs_account_id');

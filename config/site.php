@@ -189,6 +189,14 @@ return [
         'erp_crm_return_days' => 30,
         'erp_crm_template' => "Halo Kak {nama} 🌿\nSudah {hari} hari sejak me time terakhir di Mauku. Kangen {layanan} bareng {terapis}? Balas pesan ini untuk pilih jadwal ya, Kak.",
         'erp_crm_birthday_template' => "Selamat ulang tahun, Kak {nama}! 🎂🌿\nSemoga sehat & bahagia selalu. Mauku punya hadiah kecil untuk me time Kakak bulan ini — balas pesan ini untuk info lengkapnya ya.",
+        // Survei kepuasan WhatsApp (menu Pengaturan › WhatsApp & AI › Pesan otomatis)
+        'erp_survey_on' => true,
+        'erp_survey_delay_min' => 120,
+        'cs_wa_official' => true, // nomor CS WhatsApp resmi (Meta): di luar 24 jam wajib pakai template
+        'erp_survey_template' => null,
+        'erp_survey_template_lang' => 'id',
+        'erp_survey_thanks' => null,
+        'erp_survey_sorry' => null,
         'erp_reminder_template' => "Halo Kak {nama} 🌿\nMengingatkan jadwal me time Kakak bersama Mauku {hari}, {tanggal} jam {jam}:\n{layanan}\n{tempat}\n\nBila ingin ganti jadwal, cukup balas pesan ini ya, Kak. Sampai bertemu! 🙏",
         // Aturan baca chat WA (menu Leads WhatsApp › Tempel chat)
         'chat_min_msgs' => 3,

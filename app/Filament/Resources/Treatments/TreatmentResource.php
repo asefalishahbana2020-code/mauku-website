@@ -57,6 +57,8 @@ class TreatmentResource extends Resource
             TextInput::make('code')->label('Kode (opsional)')->maxLength(20),
             TextInput::make('price')->label('Harga di Outlet')->numeric()->prefix('Rp')->minValue(0)->maxValue(100000000)->required(),
             TextInput::make('duration_min')->label('Durasi')->numeric()->suffix('menit')->minValue(5)->maxValue(600)->default(60)->required(),
+            TextInput::make('return_days')->label('Siklus kembali')->numeric()->suffix('hari')->minValue(3)->maxValue(365)->placeholder('30')
+                ->helperText('Biasanya pelanggan perlu layanan ini lagi setelah berapa hari (mis. Creambath 14, Massage 30). Dipakai papan Siklus pelanggan.'),
             Toggle::make('home_care')->label('Bisa home care')->helperText('Hanya layanan spa untuk wanita & anak.')->live(),
             TextInput::make('home_price')->label('Harga Home Care')->numeric()->prefix('Rp')->minValue(0)->maxValue(100000000)
                 ->visible(fn (Get $get) => (bool) $get('home_care'))

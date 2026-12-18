@@ -7,6 +7,7 @@ use App\Models\WaConversation;
 use App\Models\WaMessage;
 use App\Services\CsWa\CsAi;
 use App\Services\CsWa\Sendwia;
+use App\Services\Erp\Survey;
 use Illuminate\Http\Request;
 
 /** Webhook Sendwia: pesan masuk, balasan dari HP, status kirim. Dibalas 200 cepat; AI bekerja setelah respons terkirim. */
@@ -73,7 +74,17 @@ class SendwiaWebhookController extends Controller
             $m = WaMessage::find($id);
             // hanya pesan terakhir yang memicu jawaban
             if ($m && ! WaMessage::query()->where('conversation_id', $m->conversation_id)->where('direction', 'in')->where('id', '>', $id)->exists()) {
-                CsAi::handle($m->conversation);
+                $c = $m->conversation;
+                // balasan survei kepuasan / STOP ditangani dulu, sisanya CS AI
+                $incoming = $c->messages()->where('direction', 'in')->where('id', '>', (int) $c->messages()->where('direction', 'out')->max('id'))->pluck('text')->implode("\n");
+                try {
+                    if (Survey::onReply($c, $incoming)) {
+                        return;
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+                CsAi::handle($c);
             }
         })->afterResponse();
     }

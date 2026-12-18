@@ -116,6 +116,12 @@ class BookingService
         if ($name === '') {
             throw new RuntimeException('Isi nama pelanggan.');
         }
+        if (! $phone || strlen($phone) < 10) {
+            throw new RuntimeException('Isi nomor WhatsApp pelanggan (wajib untuk konfirmasi, pengingat & survei).');
+        }
+        if ($customer && ! $customer->phone) {
+            $customer->update(['phone' => $phone]);
+        }
 
         return DB::transaction(function () use ($booking, $data, $date, $items, $customer, $name, $phone, $travel) {
             $booking ??= new Booking(['status' => 'dipesan', 'created_by' => auth()->id()]);

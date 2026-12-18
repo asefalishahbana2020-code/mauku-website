@@ -13,6 +13,7 @@ class ReviewLink
         'kasir' => 'QR meja kasir',
         'homecare' => 'QR kartu home care',
         'wa' => 'Pesan WhatsApp',
+        'survei' => 'Survei WhatsApp',
         'web' => 'Link lain',
     ];
 

@@ -38,6 +38,6 @@
         @endforeach
     </table>
     @endif
-    <p class="km-muted" style="margin-top:8px">Nilai pelanggan diisi kasir setelah bayar (bintang di struk) atau lewat Riwayat nota → "Nilai". Satu nota dihitung untuk setiap terapis yang mengerjakan layanan di nota itu.</p>
+    <p class="km-muted" style="margin-top:8px">Nilai pelanggan dari survei WhatsApp otomatis (±2 jam setelah bayar), per layanan untuk terapis/kapster yang mengerjakannya. Nilai lama dari kasir tetap dihitung.</p>
 </div>
 </x-filament-panels::page>
