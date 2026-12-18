@@ -20,7 +20,9 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Setiap kolom setup atau kolom wajib yang angkanya diambil dari layanan lain (Google, Meta, TikTok, Cloudflare, Sendwia, AI) harus punya **tombol link langsung** ke halaman tujuan.
 - Pakai `App\Support\SetupGuide`:
   - `SetupGuide::help('teks', ['Label' => url])` untuk helperText atau description;
-  - `SetupGuide::steps([...])` untuk langkah bernomor yang tiap langkahnya punya tombol.
+  - `SetupGuide::steps([...])` untuk langkah bernomor.
+- Cukup **1 link awal** per bagian setup, yaitu tombol di langkah pertama yang membuka halaman tempat mulai. Langkah berikutnya cukup teks pendek, tanpa tombol di tiap langkah (Owner: "untuk pengaturan google console cukup 1 link awal saja").
+- Panduan lengkap langkah demi langkah nanti dibuat Owner di **halaman Tutorial**, setelah semua fitur berjalan lancar. Di halaman setup cukup langkah ringkas.
 - Tulis langkah sependek mungkin, dengan nama tombol yang sama persis seperti di layar tujuan.
 - Isi otomatis apa pun yang bisa diisi (mis. email akun layanan, alamat website).
 - Tampilkan status ✓/✗ di setiap bagian setup, dan beri tombol "Tes koneksi" bila memungkinkan.

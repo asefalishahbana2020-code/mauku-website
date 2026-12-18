@@ -49,7 +49,7 @@ class BackupPage extends SiteSettings
     {
         return [
             Section::make('Simpan juga di luar hosting (Cloudflare R2)')
-                ->description(SetupGuide::help('Bila hosting bermasalah, backup di server ikut hilang. R2 gratis s/d 10 GB. 1) Create bucket (mis. mauku-backup). 2) Create API token: izin Object Read & Write, hanya bucket itu › salin 4 isian di bawah. Jangan kirim kunci ke chat siapa pun.', ['1. Buat bucket R2' => 'https://dash.cloudflare.com/?to=/:account/r2/new', '2. Buat token R2' => 'https://dash.cloudflare.com/?to=/:account/r2/api-tokens']))
+                ->description(SetupGuide::help('Bila hosting bermasalah, backup di server ikut hilang. R2 gratis s/d 10 GB. 1) Create bucket (mis. mauku-backup). 2) Manage API tokens › Create token: izin Object Read & Write, hanya bucket itu › salin 4 isian di bawah. Jangan kirim kunci ke chat siapa pun.', ['Buka Cloudflare R2' => 'https://dash.cloudflare.com/?to=/:account/r2/overview']))
                 ->columns(2)->schema([
                     TextInput::make('backup_r2_account')->label('Account ID')->maxLength(200)
                         ->helperText('32 huruf/angka, atau tempel alamat https://….r2.cloudflarestorage.com'),
