@@ -33,7 +33,7 @@ class KolScout
     {
         $m = AiAnalyst::provider() === 'gemini' ? trim((string) Setting::get('ai_model')) : '';
 
-        return $m !== '' && str_starts_with($m, 'gemini') ? $m : 'gemini-2.5-flash';
+        return $m !== '' && str_starts_with($m, 'gemini') ? $m : 'gemini-3.5-flash-lite';
     }
 
     /**

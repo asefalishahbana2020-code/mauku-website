@@ -20,7 +20,7 @@ class AiAnalyst
 {
     public const PROVIDERS = ['deepseek' => 'DeepSeek', 'gemini' => 'Google Gemini'];
 
-    public const DEFAULT_MODELS = ['deepseek' => 'deepseek-chat', 'gemini' => 'gemini-2.5-flash'];
+    public const DEFAULT_MODELS = ['deepseek' => 'deepseek-chat', 'gemini' => 'gemini-3.5-flash-lite'];
 
     public static function enabled(): bool
     {
