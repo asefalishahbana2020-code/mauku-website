@@ -29,6 +29,14 @@ class Schedule
             ->values()->all();
     }
 
+    /** Jam kerja standar (karyawan tanpa jadwal mingguan): shift pertama di daftar shift, atau jam buka salon. */
+    public static function standard(): array
+    {
+        $s = self::shifts()[0] ?? null;
+
+        return $s ? [$s['start'], $s['end']] : [self::open(), self::close()];
+    }
+
     /** @return array{off: bool, reason?: string, start?: string, end?: string, source: string} */
     public static function for(int $employeeId, string $date): array
     {
@@ -40,7 +48,9 @@ class Schedule
         }
         $rows = WorkSchedule::where('employee_id', $employeeId)->get();
         if ($rows->isEmpty()) {
-            return ['off' => false, 'start' => self::open(), 'end' => self::close(), 'source' => 'standar'];
+            [$start, $end] = self::standard();
+
+            return ['off' => false, 'start' => $start, 'end' => $end, 'source' => 'standar'];
         }
         $w = $rows->firstWhere('weekday', Carbon::parse($date)->dayOfWeek);
         if (! $w || $w->is_off) {
