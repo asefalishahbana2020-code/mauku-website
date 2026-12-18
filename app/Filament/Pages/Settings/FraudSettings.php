@@ -24,7 +24,7 @@ class FraudSettings extends ErpSettingsPage
 
     public function getSubheading(): ?string
     {
-        return 'Hanya akun Owner untuk batal nota & ubah harga, batas diskon, tutup kasir tanpa angka, struk otomatis ke WhatsApp pelanggan, dan cek rekening di chat.';
+        return 'Aturan pengaman kasir & chat.';
     }
 
     protected function plain(): ?array

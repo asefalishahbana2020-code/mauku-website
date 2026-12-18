@@ -25,7 +25,7 @@ class ManageGbpPosts extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Postingan rutin membuat Mauku lebih sering muncul di Google Maps. Cukup 1 postingan per minggu: AI menulis, Bapak salin ke Google, lalu kunjungan & chat WA dari tiap postingan tercatat di sini.';
+        return '1 postingan per minggu: AI menulis, Bapak salin ke Google.';
     }
 
     protected function getHeaderActions(): array

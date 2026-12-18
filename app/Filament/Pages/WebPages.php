@@ -50,7 +50,7 @@ class WebPages extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Satu pintu untuk semua alamat website: halaman, halaman SEO per area, link pendek (/ig, /maps, ...) dan link KOL. Lengkap dengan data kunjungan, chat WhatsApp, dan nilai SEO.';
+        return 'Semua alamat website beserta kunjungan, chat & nilai SEO.';
     }
 
     protected function getHeaderActions(): array

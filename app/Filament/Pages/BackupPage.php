@@ -41,7 +41,7 @@ class BackupPage extends SiteSettings
 
     public function getSubheading(): ?string
     {
-        return 'Semua data (pelanggan, booking, nota, gaji, keuangan, pengaturan) dicadangkan otomatis setiap hari. Isi kunci Cloudflare R2 agar salinan juga tersimpan di luar hosting.';
+        return 'Semua data dicadangkan otomatis setiap hari.';
     }
 
     protected function plain(): ?array

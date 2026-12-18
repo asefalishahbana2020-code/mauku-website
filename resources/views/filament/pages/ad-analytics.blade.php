@@ -173,6 +173,7 @@
     @endif
   </div>
 
+  <details class="mk-more"><summary>Lihat detail lengkap (kampanye, perangkat, lokasi, jam, per bulan)</summary>
   @foreach ([['Per kampanye iklan', 'Nama kampanye dari parameter utm_campaign di link iklan (lihat cara pasang di bawah).', $campaigns, 'Kampanye'], ['Per ad set / kata kunci', 'Meta: nama ad set. Google: kata kunci yang dicari (utm_term).', $terms, 'Ad set / kata kunci'], ['Per iklan / materi', 'Nama iklan atau materi (utm_content), untuk membandingkan video/foto/teks iklan.', $contents, 'Iklan / materi'], ['Perangkat', '', $devices, 'Perangkat']] as [$title, $desc, $rows, $col])
   <div class="mk-card">
     <h3>{{ $title }}</h3>
@@ -354,5 +355,6 @@
       <li><b>Klik petunjuk arah</b> → Meta <code>FindLocation</code>; klik telepon → <code>ClickPhone</code>; juga FAQ, menu, sapaan → GA4/GTM.</li>
     </ul>
   </div>
+  </details>
 </div>
 </x-filament-panels::page>

@@ -41,7 +41,7 @@ class CustomerCycle extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Chat → booking → datang → lunas → survei → waktunya kembali → booking ulang. Kartu pindah sendiri dari data kasir, booking & WhatsApp.';
+        return 'Perjalanan pelanggan dari chat sampai booking ulang. Kartu pindah sendiri.';
     }
 
     public function months(): array

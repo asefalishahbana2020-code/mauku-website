@@ -14,7 +14,7 @@ class ListSeoPages extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Halaman khusus per area untuk merebut kata kunci lokal di Google. Ringkasan semua halaman & datanya ada di menu Website → Halaman & SEO.';
+        return 'Halaman khusus per area untuk Google.';
     }
 
     protected function getHeaderActions(): array

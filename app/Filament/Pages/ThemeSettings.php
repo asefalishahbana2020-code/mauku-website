@@ -35,7 +35,7 @@ class ThemeSettings extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Tema admin: tampilan halaman admin untuk akun Anda. Website maukusalonspa.id diatur di tab Tema website.';
+        return 'Tampilan halaman admin untuk akun Anda.';
     }
 
     public function mine(): string

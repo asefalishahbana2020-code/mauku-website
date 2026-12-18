@@ -30,7 +30,7 @@ class AdGuide extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Langkah memasang Meta Pixel dan tag Google Ads untuk tombol WhatsApp. Cukup sekali, sekitar 20 menit.';
+        return 'Langkah pasang Meta Pixel & Google Ads. Sekali saja.';
     }
 
     protected function getViewData(): array
