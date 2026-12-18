@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class Kol extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['ai_found' => 'boolean', 'content_rights' => 'boolean', 'engagement_rate' => 'float', 'followers' => 'integer', 'avg_views' => 'integer', 'rate' => 'integer', 'transport' => 'integer', 'rate_checked_at' => 'datetime', 'voucher_start' => 'date', 'voucher_end' => 'date', 'voucher_quota' => 'integer'];
+    protected $casts = ['ai_found' => 'boolean', 'content_rights' => 'boolean', 'engagement_rate' => 'float', 'followers' => 'integer', 'avg_views' => 'integer', 'rate' => 'integer', 'transport' => 'integer', 'rate_checked_at' => 'datetime', 'voucher_start' => 'date', 'voucher_end' => 'date', 'voucher_quota' => 'integer', 'ai_metrics_at' => 'datetime'];
 
     public const PLATFORMS = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'facebook' => 'Facebook', 'media' => 'Media berita', 'komunitas' => 'Grup komunitas'];
 
@@ -23,6 +25,26 @@ class Kol extends Model
     }
 
     public const MEDIA_KINDS = ['info', 'media', 'komunitas'];
+
+    /** Link profil asli (Instagram / TikTok / …): url tersimpan, atau dibentuk dari @handle. */
+    public function profileUrl(): ?string
+    {
+        if (filled($this->url)) {
+            return $this->url;
+        }
+        $h = ltrim(trim((string) $this->handle), '@');
+        if ($h === '' || ! preg_match('/^[A-Za-z0-9._]+$/', $h)) {
+            return null;
+        }
+
+        return match ($this->platform) {
+            'instagram' => 'https://www.instagram.com/'.$h.'/',
+            'tiktok' => 'https://www.tiktok.com/@'.$h,
+            'youtube' => 'https://www.youtube.com/@'.$h,
+            'facebook' => 'https://www.facebook.com/'.$h,
+            default => null,
+        };
+    }
 
     public const KINDS = ['review' => 'Reviewer / vlogger lokal', 'ibu' => 'Ibu muda / keluarga', 'karyawan' => 'Wanita karyawan', 'beauty' => 'Beauty / self-care', 'lifestyle' => 'Lifestyle / kuliner', 'info' => 'Akun info kota', 'media' => 'Media berita lokal', 'komunitas' => 'Komunitas perumahan'];
 
@@ -68,7 +90,7 @@ class Kol extends Model
             return false;
         }
         try {
-            $route = app('router')->getRoutes()->match(\Illuminate\Http\Request::create('/'.$slug));
+            $route = app('router')->getRoutes()->match(Request::create('/'.$slug));
             if (! $route->isFallback && ! str_starts_with((string) $route->getName(), 'go.kol')) {
                 return false;
             }
@@ -76,7 +98,7 @@ class Kol extends Model
             // tidak ada rute: aman
         }
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('seo_pages') && SeoPage::query()->where('slug', $slug)->exists()) {
+        if (Schema::hasTable('seo_pages') && SeoPage::query()->where('slug', $slug)->exists()) {
             return false;
         }
 
