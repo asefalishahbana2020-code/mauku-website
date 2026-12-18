@@ -14,6 +14,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -55,6 +56,9 @@ class EmployeeResource extends Resource
         return $schema->columns(2)->components([
             TextInput::make('name')->label('Nama panggilan')->required()->maxLength(80),
             TextInput::make('phone')->label('No. HP')->tel()->maxLength(20),
+            TextInput::make('nik')->label('NIK (Nomor Induk Karyawan)')->maxLength(30)->placeholder('mis. MK-001')
+                ->unique(ignoreRecord: true)->validationMessages(['unique' => 'NIK ini sudah dipakai karyawan lain.']),
+            DatePicker::make('joined_at')->label('Tanggal masuk')->native(false)->displayFormat('d M Y')->maxDate(today()),
             Select::make('division')->label('Divisi')->options(Erp::DIVISIONS)->default('spa')->required()->native(false)
                 ->helperText('Backoffice tidak dapat komisi standar.'),
             TextInput::make('position')->label('Jabatan')->maxLength(40)->placeholder('mis. Terapis spa, Hair stylist, Kasir'),
@@ -91,6 +95,8 @@ class EmployeeResource extends Resource
                         'spa' => 'success', 'salon' => 'warning', default => 'gray'
                     }),
                 TextColumn::make('phone')->label('HP')->placeholder('–'),
+                TextColumn::make('nik')->label('NIK')->placeholder('–')->searchable(),
+                TextColumn::make('joined_at')->label('Masuk')->date('d M Y')->placeholder('–')->sortable(),
                 TextColumn::make('is_therapist')->label('Melayani')->formatStateUsing(fn ($state) => $state ? 'Ya' : '–'),
                 ToggleColumn::make('active')->label('Aktif'),
             ])
