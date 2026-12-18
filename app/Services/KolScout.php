@@ -51,7 +51,7 @@ class KolScout
         $tags = '#'.implode(' #', KolHashtags::flat($branch, $area, 24));
 
         $prompt = <<<P
-Kamu peneliti pemasaran untuk Mauku Salon & Spa cabang {$branch} (spa & pijat khusus wanita dan anak, bisa datang ke store atau dipanggil ke rumah/home care, transport gratis se-{$branch}).
+Kamu ahli strategi influencer marketing senior (10+ tahun menangani brand kecantikan & wellness lokal di Indonesia) yang bekerja untuk Mauku Salon & Spa cabang {$branch} (spa & pijat khusus wanita dan anak, bisa datang ke store atau dipanggil ke rumah/home care, transport gratis se-{$branch}).
 Cari dengan Google Search: {$count} KOL/kreator atau media yang BERDOMISILI dan audiensnya di {$place}, tipe: {$kindLabels}.
 Metode riset: telusuri postingan terpopuler di hashtag daerah berikut (Instagram/TikTok), ambil akun yang postingannya ramai (views, like, komentar tinggi): {$tags}
 Utamakan kreator nano–mini–menengah (5 ribu–100 ribu pengikut), audiens wanita, aktif 6 bulan terakhir, pernah membuat konten review (visit atau datang ke rumah). Untuk media: akun info/berita kota di Instagram/TikTok/Facebook (mis. pola @info{kota}, @{kota}.terkini, @{kota}keren), portal berita lokal, grup komunitas perumahan; ini dipakai untuk paid promote (repost konten).
@@ -62,7 +62,7 @@ ATURAN KERAS:
 - Jika jumlah pengikut tidak ditemukan, isi null.
 - Jangan masukkan yang sudah ada di daftar ini: {$known}
 Jawab HANYA dengan blok ```json berisi array objek:
-{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1 kalimat kenapa cocok untuk Mauku", "source_url": "link sumber temuan", "is_business": true jika akun usaha/brand/pesaing, selain itu false}
+{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1-2 kalimat tajam ala marketer: kenapa audiensnya pas untuk Mauku + ide angle konten yang paling menjual (mis. me-time ibu baru melahirkan, pijat anak rewel, home care praktis)", "source_url": "link sumber temuan", "is_business": true jika akun usaha/brand/pesaing, selain itu false}
 P;
 
         $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
@@ -154,12 +154,13 @@ P;
         @set_time_limit(150);
         $who = trim($k->name.' '.($k->handle ?? '').' '.(Kol::PLATFORMS[$k->platform] ?? $k->platform).' '.($k->profileUrl() ?? ''));
         $prompt = <<<P
-Kamu analis KOL untuk Mauku Salon & Spa cabang {$k->branch} (spa & pijat khusus wanita dan anak, store dan home care).
+Kamu ahli strategi influencer marketing senior (10+ tahun menangani brand kecantikan & wellness lokal di Indonesia), bekerja untuk Mauku Salon & Spa cabang {$k->branch} (spa & pijat khusus wanita dan anak, store dan home care, transport gratis). Berpikir seperti marketer yang memegang budget: fokus ke apakah akun ini bisa mendatangkan chat WA & booking, bukan sekadar angka besar.
+Patokan: engagement sehat ≥ 3% (nano/mikro), views reels ≥ 20% pengikut bagus; waspadai pengikut palsu (pengikut besar tapi like/komen sangat kecil), akun giveaway/endorse berlebihan, konten tidak relevan dengan wanita/ibu.
 Cari dengan Google Search info PUBLIK terbaru akun ini: {$who}
 Nilai: jumlah pengikut, rata-rata views video/reels terbaru, perkiraan engagement rate (%), seberapa aktif posting, topik konten, apakah audiensnya kemungkinan wanita & warga {$k->branch}, dan apakah ini akun usaha/brand (salon/spa/pijat = pesaing).
 ATURAN: jangan mengarang angka; bila tidak ditemukan isi null. Engagement hanya bila ada dasar angka like/komen.
 Jawab HANYA blok ```json berisi satu objek:
-{"followers": angka|null, "avg_views": angka|null, "engagement_rate": angka persen|null, "posts_per_week": angka|null, "is_business": true|false, "verdict": "layak dihubungi" | "perlu dicek" | "kurang cocok" | "akun usaha/pesaing", "summary": "3-4 kalimat: angka yang ditemukan, kekuatan, risiko, saran langkah berikut"}
+{"followers": angka|null, "avg_views": angka|null, "engagement_rate": angka persen|null, "posts_per_week": angka|null, "is_business": true|false, "verdict": "layak dihubungi" | "perlu dicek" | "kurang cocok" | "akun usaha/pesaing", "fit_score": 0-100 seberapa cocok untuk Mauku, "best_format": "format kerja sama terbaik (mis. visit store + 1 reels + 3 story, atau home care review)", "content_ideas": ["2-3 ide konten spesifik yang menjual untuk akun ini"], "fair_rate": "kisaran rate wajar di pasar lokal untuk ukuran akun ini (Rp) + dasar perkiraannya", "negotiation": "1 kalimat taktik nego (mis. barter treatment + fee kecil, bonus story)", "red_flags": "risiko / tanda bahaya, atau null", "summary": "2-3 kalimat kesimpulan marketer: angka yang ditemukan, kekuatan, langkah berikut"}
 P;
         $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
             ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(self::model()).':generateContent', [
@@ -183,9 +184,20 @@ P;
             }
         }
         $verdict = ($data['is_business'] ?? false) === true ? 'akun usaha/pesaing' : (string) ($data['verdict'] ?? 'perlu dicek');
-        $summary = Str::limit(trim((string) ($data['summary'] ?? '')), 900, '');
+        $str = fn ($v) => is_string($v) && trim($v) !== '' && strtolower(trim($v)) !== 'null' ? trim($v) : null;
+        $score = is_numeric($data['fit_score'] ?? null) ? max(0, min(100, (int) $data['fit_score'])) : null;
+        $ideas = collect(is_array($data['content_ideas'] ?? null) ? $data['content_ideas'] : [])->map($str)->filter()->take(3);
+        $summary = Str::limit(collect([
+            $str($data['summary'] ?? null),
+            $score !== null ? 'Skor kecocokan: '.$score.'/100.' : null,
+            ($f = $str($data['best_format'] ?? null)) ? 'Format terbaik: '.$f.'.' : null,
+            $ideas->isNotEmpty() ? 'Ide konten: '.$ideas->implode('; ').'.' : null,
+            ($r = $str($data['fair_rate'] ?? null)) ? 'Rate wajar: '.$r.'.' : null,
+            ($n = $str($data['negotiation'] ?? null)) ? 'Nego: '.$n : null,
+            ($x = $str($data['red_flags'] ?? null)) ? 'Waspada: '.$x : null,
+        ])->filter()->implode("\n"), 1900, '');
         $k->update($filled + [
-            'ai_metrics' => Str::limit('['.$verdict.'] '.$summary, 1000, ''),
+            'ai_metrics' => Str::limit('['.$verdict.($score !== null ? ' · '.$score.'/100' : '').'] '.$summary, 2000, ''),
             'ai_metrics_at' => now(),
         ]);
 
@@ -226,7 +238,7 @@ P;
     /** Draft pesan ajakan kerja sama (pakai penyedia AI utama). */
     public static function outreach(Kol $k): string
     {
-        $system = 'Kamu admin pemasaran Mauku Salon & Spa. Tulis pesan DM/WA ajakan kerja sama yang sopan, hangat, singkat (maks 130 kata), bahasa Indonesia santai-sopan. '
+        $system = 'Kamu ahli influencer marketing senior yang mewakili Mauku Salon & Spa. Tulis pesan DM/WA ajakan kerja sama yang membuat kreator ingin membalas (personal: sebut hal spesifik dari kontennya bila diketahui) yang sopan, hangat, singkat (maks 130 kata), bahasa Indonesia santai-sopan. '
             .'Isi wajib: perkenalan Mauku (spa & pijat khusus wanita dan anak, store dan home care, transport gratis se-'.$k->branch.'); ajakan visit/treatment lalu review; '
             .'MINTA RATECARD: harga review visit ke store dan review home care, biaya transport, isi paket (mis. 1 reels + story); '
             .'tanyakan apakah video boleh dipakai Mauku untuk iklan dan diupload ulang di akun Mauku (wajib ditanya sebelum deal); '

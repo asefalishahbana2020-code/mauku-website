@@ -155,7 +155,7 @@ class KolResource extends Resource
                 ]),
             Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
             Textarea::make('ai_metrics')->label(fn (?Kol $record) => 'Analisa metrik AI'.($record?->ai_metrics_at ? ' ('.$record->ai_metrics_at->translatedFormat('d M Y H:i').')' : ''))
-                ->rows(3)->columnSpanFull()->disabled()->dehydrated(false)->visible(fn (?Kol $record) => filled($record?->ai_metrics)),
+                ->rows(7)->columnSpanFull()->disabled()->dehydrated(false)->visible(fn (?Kol $record) => filled($record?->ai_metrics)),
             Textarea::make('ai_reason')->label('Alasan dari AI')->rows(2)->columnSpanFull()->visible(fn (?Kol $record) => (bool) $record?->ai_found),
         ]);
     }
@@ -285,7 +285,7 @@ class KolResource extends Resource
                         $lines = collect($r['filled'])->map(fn ($v, $k) => '• '.(ReadInsightsAction::LABELS[$k] ?? $k).': <b>'.($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.')).'</b>')->implode('<br>');
                         Notification::make()->title('Hasil: '.$r['verdict'])
                             ->{in_array($r['verdict'], ['kurang cocok', 'akun usaha/pesaing'], true) ? 'warning' : 'success'}()
-                            ->body(new HtmlString(($lines ? $lines.'<br><br>' : 'Angka tidak ditemukan di internet.<br><br>').e($r['summary']).'<br><br><i>Angka dari internet = perkiraan. Pastikan dengan screenshot Insights dari KOL.</i>'))
+                            ->body(new HtmlString(($lines ? $lines.'<br><br>' : 'Angka tidak ditemukan di internet.<br><br>').nl2br(e($r['summary'])).'<br><br><i>Angka dari internet = perkiraan. Pastikan dengan screenshot Insights dari KOL.</i>'))
                             ->persistent()->send();
                     }),
                 ReadInsightsAction::make('profile'),
