@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\CashEntry;
 use App\Models\FinanceCategory;
+use App\Models\RecurringExpense;
 use App\Models\Shift;
 use App\Services\Erp\Export;
 use App\Services\Erp\Finance;
@@ -93,6 +94,94 @@ class FinancePage extends Page
                     'amount' => (int) $data['amount'], 'description' => $data['description'] ?: null, 'shift_id' => $shift?->id, 'created_by' => auth()->id(),
                 ]);
                 Notification::make()->success()->title('Tercatat')->send();
+            });
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        try {
+            $n = RecurringExpense::dueCount();
+        } catch (\Throwable) {
+            return null; // tabel belum ada (sebelum migrasi)
+        }
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Pengeluaran rutin bulan ini belum dicatat';
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    private static function recurringSchema(): array
+    {
+        return [
+            TextInput::make('name')->label('Nama')->required()->maxLength(80)->placeholder('mis. Sewa ruko, Listrik, Internet'),
+            Select::make('category_id')->label('Kategori')->native(false)->searchable()->required()
+                ->options(fn () => FinanceCategory::where('kind', 'pengeluaran')->orderBy('sort')->orderBy('name')->pluck('name', 'id'))
+                ->createOptionForm([TextInput::make('name')->label('Nama kategori baru')->required()->maxLength(60)])
+                ->createOptionUsing(fn (array $data) => FinanceCategory::create(['name' => $data['name'], 'kind' => 'pengeluaran', 'sort' => 40])->id),
+            TextInput::make('amount')->label('Jumlah biasanya (Rp)')->numeric()->required()->minValue(1)->helperText('Bisa diubah saat dicatat (mis. listrik berubah tiap bulan).'),
+            Radio::make('account')->label('Dibayar dari')->options(Finance::ACCOUNTS)->inline()->required()->default('kas'),
+            TextInput::make('day')->label('Jatuh tempo tiap tanggal')->numeric()->required()->minValue(1)->maxValue(28)->default(1),
+        ];
+    }
+
+    public function recurringAction(): Action
+    {
+        return Action::make('recurring')->label('Tambah rutin')->icon(Heroicon::OutlinedPlus)->size('sm')->color('gray')
+            ->modalHeading(fn (array $arguments) => isset($arguments['id']) ? 'Ubah pengeluaran rutin' : 'Pengeluaran rutin baru')->modalWidth('lg')->modalSubmitActionLabel('Simpan')
+            ->fillForm(fn (array $arguments) => isset($arguments['id']) ? RecurringExpense::findOrFail($arguments['id'])->only(['name', 'category_id', 'amount', 'account', 'day']) : ['account' => 'kas', 'day' => 1])
+            ->schema(self::recurringSchema())
+            ->action(function (array $data, array $arguments) {
+                $data['amount'] = (int) $data['amount'];
+                $data['day'] = min(28, max(1, (int) $data['day']));
+                isset($arguments['id']) ? RecurringExpense::findOrFail($arguments['id'])->update($data) : RecurringExpense::create($data + ['active' => true]);
+                Notification::make()->success()->title('Pengeluaran rutin disimpan')->send();
+            });
+    }
+
+    public function editRecurringAction(): Action
+    {
+        return $this->recurringAction()->name('editRecurring')->label('Ubah')->link()->icon(null)->size('xs')->color('gray');
+    }
+
+    public function postRecurringAction(): Action
+    {
+        return Action::make('postRecurring')->label('Catat')->button()->size('xs')
+            ->modalHeading(fn (array $arguments) => 'Catat '.(RecurringExpense::find($arguments['id'] ?? 0)?->name ?? 'rutin').' bulan ini')->modalWidth('md')->modalSubmitActionLabel('Catat ke Keuangan')
+            ->fillForm(fn (array $arguments) => ($r = RecurringExpense::findOrFail($arguments['id'])) ? ['amount' => $r->amount, 'account' => $r->account, 'entry_date' => today()->toDateString()] : [])
+            ->schema([
+                TextInput::make('amount')->label('Jumlah (Rp)')->numeric()->required()->minValue(1),
+                Radio::make('account')->label('Dibayar dari')->options(Finance::ACCOUNTS)->inline()->required(),
+                DatePicker::make('entry_date')->label('Tanggal bayar')->required()->native(false)->maxDate(today())->minDate(today()->startOfMonth())->displayFormat('d M Y'),
+            ])
+            ->action(function (array $data, array $arguments) {
+                $r = RecurringExpense::findOrFail($arguments['id']);
+                $done = CashEntry::where('recurring_id', $r->id)->whereBetween('entry_date', [today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString()])->exists();
+                if ($done) {
+                    Notification::make()->warning()->title($r->name.' bulan ini sudah dicatat.')->send();
+
+                    return;
+                }
+                CashEntry::create(['entry_date' => $data['entry_date'], 'type' => 'pengeluaran', 'category_id' => $r->category_id, 'account' => $data['account'],
+                    'amount' => (int) $data['amount'], 'description' => $r->name.' '.today()->translatedFormat('F Y'), 'recurring_id' => $r->id, 'created_by' => auth()->id()]);
+                Notification::make()->success()->title($r->name.' tercatat')->send();
+            });
+    }
+
+    public function stopRecurringAction(): Action
+    {
+        return Action::make('stopRecurring')->label('Hapus')->link()->color('danger')->size('xs')->requiresConfirmation()
+            ->modalHeading('Hapus dari daftar rutin?')->modalDescription('Catatan yang sudah masuk Keuangan tetap ada.')->modalSubmitActionLabel('Hapus')
+            ->action(function (array $arguments) {
+                RecurringExpense::whereKey($arguments['id'])->update(['active' => false]);
+                Notification::make()->success()->title('Dihapus dari daftar rutin')->send();
             });
     }
 

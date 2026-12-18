@@ -5,6 +5,7 @@ namespace App\Services\Erp;
 use App\Models\Attendance as Row;
 use App\Models\Employee;
 use App\Models\ScheduleOverride;
+use App\Models\Setting;
 use Carbon\Carbon;
 use RuntimeException;
 
@@ -77,7 +78,35 @@ class Attendance
     }
 
     /** Absen masuk / pulang dari HP sendiri. */
-    public static function clock(Employee $e, string $action): Row
+    /**
+     * Absen dari HP hanya di salon (bila diaktifkan): jarak HP ke titik salon ≤ radius (+ ketepatan GPS, maks 100 m).
+     *
+     * @return int|null jarak dalam meter (null = tidak dicek)
+     */
+    public static function place(Employee $e, ?float $lat, ?float $lng, ?float $accuracy): ?int
+    {
+        $sLat = Setting::get('erp_att_lat');
+        $sLng = Setting::get('erp_att_lng');
+        if (! Setting::get('erp_att_geo') || ! is_numeric($sLat) || ! is_numeric($sLng) || $e->att_anywhere) {
+            return null;
+        }
+        if ($lat === null || $lng === null) {
+            throw new RuntimeException('Lokasi HP tidak terbaca. Nyalakan GPS/lokasi dan izinkan browser membaca lokasi, lalu coba lagi.');
+        }
+        $r = 6371000;
+        $dLat = deg2rad($lat - (float) $sLat);
+        $dLng = deg2rad($lng - (float) $sLng);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad((float) $sLat)) * cos(deg2rad($lat)) * sin($dLng / 2) ** 2;
+        $dist = (int) round(2 * $r * asin(min(1, sqrt($a))));
+        $max = max(30, (int) (Setting::get('erp_att_radius') ?: 100));
+        if ($dist - min(100, max(0, (int) $accuracy)) > $max) {
+            throw new RuntimeException('Anda di luar salon (± '.number_format($dist, 0, ',', '.').' m dari salon). Absen hanya bisa di salon. Bila sudah di salon, tunggu GPS lebih tepat lalu coba lagi, atau minta admin koreksi.');
+        }
+
+        return min(65535, $dist);
+    }
+
+    public static function clock(Employee $e, string $action, ?int $distance = null): Row
     {
         $today = today()->toDateString();
         $att = self::row($e->id, $today);
@@ -87,7 +116,7 @@ class Attendance
             }
             self::$since = null;
 
-            return Row::updateOrCreate(['employee_id' => $e->id, 'date' => $today], ['check_in' => now(), 'in_method' => 'hp']);
+            return Row::updateOrCreate(['employee_id' => $e->id, 'date' => $today], ['check_in' => now(), 'in_method' => 'hp', 'in_distance' => $distance]);
         }
         if (! $att?->check_in) {
             throw new RuntimeException('Anda belum absen masuk hari ini.');
@@ -95,7 +124,7 @@ class Attendance
         if ($att->check_out) {
             throw new RuntimeException('Anda sudah absen pulang jam '.$att->check_out->format('H:i').'.');
         }
-        $att->update(['check_out' => now(), 'out_method' => 'hp']);
+        $att->update(['check_out' => now(), 'out_method' => 'hp', 'out_distance' => $distance]);
 
         return $att;
     }

@@ -59,6 +59,7 @@ class EmployeeResource extends Resource
             TextInput::make('position')->label('Jabatan')->maxLength(40)->placeholder('mis. Terapis spa, Hair stylist, Kasir'),
             Toggle::make('is_therapist')->label('Melayani pelanggan (muncul di booking)')->default(true),
             Toggle::make('active')->label('Masih bekerja')->default(true),
+            Toggle::make('att_anywhere')->label('Boleh absen dari luar salon')->helperText('Mis. terapis khusus home care. Berlaku bila "Absen hanya di lokasi salon" dinyalakan.'),
             ColorPicker::make('color')->label('Warna di kalender'),
             Section::make('Gaji')->description('Dipakai menu Penggajian. Kosongkan bila tidak digaji (mis. hanya komisi).')->columns(4)->columnSpanFull()->collapsible()->schema([
                 Select::make('salary_type')->label('Jenis gaji')->options(['bulanan' => 'Bulanan', 'harian' => 'Harian (× hari hadir)'])->default('bulanan')->native(false)->required(),
