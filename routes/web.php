@@ -50,7 +50,11 @@ Route::get('/sitemap.xml', function () {
     $last = collect([Setting::max('updated_at'), Service::max('updated_at'), Faq::max('updated_at'),
         Review::max('updated_at'), GalleryImage::max('updated_at')])->filter()->max();
     $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach (SitePages::indexed() as $path) {
+    $paths = SitePages::indexed();
+    if (Schema::hasTable('seo_pages') && SeoPage::query()->published()->exists()) {
+        $paths[] = '/artikel';
+    }
+    foreach ($paths as $path) {
         $xml .= '<url><loc>'.e(url($path)).'</loc>'.($last ? '<lastmod>'.Carbon::parse($last)->toAtomString().'</lastmod>' : '').'</url>';
     }
 
@@ -109,21 +113,34 @@ $kolRedirect = function (string $slug, ?string $via = null) {
 };
 Route::get('/k/{slug}/{via?}', $kolRedirect)->where(['slug' => '[A-Za-z0-9-]{1,40}', 'via' => 'ig|tt|fb|yt'])->middleware('throttle:120,1')->name('go.kol');
 
+// Menu Artikel: daftar artikel + 1 artikel (dibuat agen AI di admin)
+Route::get('/artikel', function () {
+    $s = Setting::all_();
+    $items = Schema::hasTable('seo_pages') ? SeoPage::query()->published()->orderByDesc('published_at')->get() : collect();
+
+    return response()->view('site.articles', ['items' => $items, 's' => $s, 'site' => new Site($s)])->header('Cache-Control', 'public, max-age=300');
+})->name('articles');
+Route::get('/artikel/{slug}', function (string $slug) {
+    $page = SeoPage::query()->where('slug', $slug)->first();
+    abort_unless($page && ($page->status === 'published' || auth()->check()), 404);
+    $s = Setting::all_();
+
+    return response()->view('site.area', [
+        'page' => $page, 's' => $s, 'site' => new Site($s),
+        'services' => Service::visible()->get(),
+        'others' => SeoPage::query()->published()->whereKeyNot($page->id)->orderByDesc('published_at')->limit(8)->get(),
+    ])->header('Cache-Control', $page->status === 'published' ? 'public, max-age=300' : 'no-store');
+})->where('slug', '[a-z0-9-]{3,90}')->name('article');
+
 // Hanya dipakai jika alamat itu bukan halaman lain (halaman yang ada selalu didahulukan).
 Route::fallback(function () use ($kolRedirect) {
     $parts = explode('/', trim(request()->path(), '/'));
-    // Halaman SEO per area (dibuat agen AI di admin)
-    if (count($parts) === 1 && preg_match('/^[a-z0-9-]{3,80}$/', $parts[0]) && Schema::hasTable('seo_pages')) {
-        $page = SeoPage::query()->where('slug', $parts[0])->first();
-        if ($page && ($page->status === 'published' || auth()->check())) {
-            $s = Setting::all_();
+    // Alamat lama artikel (sebelum menu Artikel): pindah permanen ke /artikel/slug
+    if (count($parts) === 1 && preg_match('/^[a-z0-9-]{3,80}$/', $parts[0]) && Schema::hasTable('seo_pages')
+        && SeoPage::query()->where('slug', $parts[0])->exists()) {
+        $qs = request()->getQueryString();
 
-            return response()->view('site.area', [
-                'page' => $page, 's' => $s, 'site' => new Site($s),
-                'services' => Service::visible()->get(),
-                'others' => SeoPage::query()->published()->whereKeyNot($page->id)->orderByDesc('published_at')->limit(8)->get(),
-            ])->header('Cache-Control', $page->status === 'published' ? 'public, max-age=300' : 'no-store');
-        }
+        return redirect('/artikel/'.$parts[0].($qs ? '?'.$qs : ''), 301);
     }
     if (count($parts) <= 2 && preg_match('/^[a-z0-9-]{2,40}$/i', $parts[0] ?? '')
         && (! isset($parts[1]) || in_array(strtolower($parts[1]), ['ig', 'tt', 'fb', 'yt'], true))

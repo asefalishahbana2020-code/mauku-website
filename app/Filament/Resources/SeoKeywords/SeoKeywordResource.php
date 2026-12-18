@@ -95,7 +95,7 @@ class SeoKeywordResource extends Resource
 
         $img = $p->image ? '<img src="'.e((new Site(Setting::all_()))->img($p->image)).'" alt="'.e($p->keyword).'" style="width:100%;border-radius:12px;margin-top:12px;aspect-ratio:16/9;object-fit:cover">' : '';
 
-        return $html.'</div>'.$img.'<p style="margin-top:14px"><a class="mk-go" href="'.e($p->url()).'" target="_blank" rel="noopener">Baca halaman ↗</a></p>';
+        return $html.'</div>'.$img.'<p style="margin-top:14px"><a class="mk-go" href="'.e($p->url()).'" target="_blank" rel="noopener">Baca artikel ↗</a></p>';
     }
 
     public static function table(Table $table): Table
@@ -117,7 +117,7 @@ class SeoKeywordResource extends Resource
                     ->state(fn (SeoKeyword $k) => $k->volume ? ($k->volume_ai ? '≈' : '').number_format($k->volume, 0, ',', '.') : '–')
                     ->description(fn (SeoKeyword $k) => $k->volumeReal() ? 'nyata ±'.number_format($k->volumeReal(), 0, ',', '.').' tayang' : ($k->volume ? ($k->volume_ai ? 'perkiraan AI' : 'Keyword Planner') : null))
                     ->tooltip('Berapa kali kata kunci ini dicari di Google per bulan. ≈ = perkiraan AI. "Tayang nyata" = berapa kali halaman Mauku muncul untuk kata kunci ini (Search Console, per bulan).'),
-                TextColumn::make('page_status')->label('Halaman')->badge()
+                TextColumn::make('page_status')->label('Artikel')->badge()
                     ->state(fn (SeoKeyword $k) => ($p = $k->page()) ? ($p->status === 'published' ? 'Terbit' : 'Draft') : 'Belum ada')
                     ->color(fn ($state) => ['Terbit' => 'success', 'Draft' => 'warning'][$state] ?? 'gray')
                     ->url(fn (SeoKeyword $k) => ($p = $k->page()) ? SeoPageResource::getUrl('edit', ['record' => $p]) : null)
@@ -156,7 +156,7 @@ class SeoKeywordResource extends Resource
                 SelectFilter::make('area')->label('Area')->options(fn () => SeoKeyword::query()->whereNotNull('area')->distinct()->orderBy('area')->pluck('area', 'area')->all()),
             ])
             ->recordActions([
-                Action::make('write')->label('Buat halaman')->icon(Heroicon::OutlinedSparkles)->color('primary')->button()->size('sm')
+                Action::make('write')->label('Buat artikel')->icon(Heroicon::OutlinedSparkles)->color('primary')->button()->size('sm')
                     ->visible(fn (SeoKeyword $k) => ! $k->page())
                     ->disabled(! SeoWriter::enabled())
                     ->tooltip('Gemini menulis otomatis (±1–2 menit): 1 H1, H2-H3, kata kunci ±1–2%, dan membuat foto sendiri sesuai isi. Disimpan sebagai draft untuk direview.')
@@ -165,20 +165,20 @@ class SeoKeywordResource extends Resource
                             $page = SeoWriter::write($record->branch, (string) ($record->area ?: $record->branch), $record->keyword, [],
                                 $record->h1_idea ? 'Ide judul H1: '.$record->h1_idea.'.' : '', false);
                         } catch (Throwable $e) {
-                            Notification::make()->danger()->title('Gagal menulis halaman')->body($e->getMessage())->persistent()->send();
+                            Notification::make()->danger()->title('Gagal menulis artikel')->body($e->getMessage())->persistent()->send();
 
                             return;
                         }
-                        Notification::make()->success()->title('Halaman siap direview')
-                            ->body('"'.$page->h1.'" sudah jadi (draft) beserta foto buatan AI. Baca dulu, lalu klik "Review & terbitkan" di baris kata kunci ini.'
+                        Notification::make()->success()->title('Artikel siap direview')
+                            ->body('"'.$page->h1.'" sudah jadi (draft) beserta foto buatan AI. Baca dulu, lalu klik "Review & terbitkan" di baris kata kunci ini. Setelah terbit, artikel tampil di menu Artikel website.'
                                 .(SeoWriter::$imageError ? ' Catatan: foto belum berhasil dibuat ('.SeoWriter::$imageError.'). Klik "Buat foto lagi" saat review.' : ''))
-                            ->actions([Action::make('view')->label('Baca halaman')->url($page->url(), true)->button()])
+                            ->actions([Action::make('view')->label('Baca artikel')->url($page->url(), true)->button()])
                             ->persistent()->send();
                     }),
                 Action::make('review')->label('Review & terbitkan')->icon(Heroicon::OutlinedEye)->color('warning')->button()->size('sm')
                     ->visible(fn (SeoKeyword $k) => $k->page()?->status === 'draft')
                     ->modalHeading(fn (SeoKeyword $k) => 'Review: '.$k->page()->h1)
-                    ->modalDescription('Baca halamannya dulu. Jika sudah oke, klik Terbitkan. Ingin mengubah teks? Klik "Ubah teks".')
+                    ->modalDescription('Baca artikelnya dulu. Jika sudah oke, klik Terbitkan. Ingin mengubah teks? Klik "Ubah teks".')
                     ->schema(fn (SeoKeyword $k) => [Text::make(new HtmlString(self::reviewHtml($k->page())))])
                     ->modalSubmitActionLabel('Terbitkan')
                     ->extraModalFooterActions(fn (SeoKeyword $k) => [
@@ -193,9 +193,9 @@ class SeoKeywordResource extends Resource
                     ->action(function (SeoKeyword $record) {
                         $page = $record->page();
                         $page->update(['status' => 'published']);
-                        Notification::make()->success()->title('Halaman terbit')
+                        Notification::make()->success()->title('Artikel terbit')
                             ->body('Tayang di '.$page->url().'. Google akan menemukannya lewat sitemap; ranking & status index muncul otomatis di sini.')
-                            ->actions([Action::make('open')->label('Buka halaman')->url($page->url(), true)])->send();
+                            ->actions([Action::make('open')->label('Buka artikel')->url($page->url(), true)])->send();
                     }),
                 ActionGroup::make([
                     Action::make('google')->label('Cek di Google')->icon(Heroicon::OutlinedMagnifyingGlass)

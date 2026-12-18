@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Filament\Pages\SiteSettings;
+use App\Models\SeoPage;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 
@@ -16,6 +18,14 @@ class Site
         $v = $this->s[$key] ?? null;
 
         return ($v === null || $v === '') ? $default : $v;
+    }
+
+    /** Ada artikel terbit? (untuk menu Artikel di header/footer) */
+    public function hasArticles(): bool
+    {
+        static $has = null;
+
+        return $has ??= Schema::hasTable('seo_pages') && SeoPage::query()->published()->exists();
     }
 
     public function img(?string $path): ?string

@@ -31,7 +31,7 @@ class SeoPage extends Model
 
     public function path(): string
     {
-        return '/'.$this->slug;
+        return '/artikel/'.$this->slug;
     }
 
     public function url(): string

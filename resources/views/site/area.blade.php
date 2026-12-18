@@ -17,7 +17,7 @@
 @if ($draft)<meta name="robots" content="noindex, nofollow">@endif
 @if ($site->get('gsc_verification'))<meta name="google-site-verification" content="{{ $site->get('gsc_verification') }}">@endif
 <link rel="canonical" href="{{ $page->url() }}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="article">
 <meta property="og:site_name" content="{{ $brand }}">
 <meta property="og:title" content="{{ $page->title }}">
 <meta property="og:description" content="{{ $page->meta_description }}">
@@ -56,8 +56,10 @@
     array_filter(['@type' => 'DaySpa', 'name' => $brand.' '.$site->get('tagline'), 'url' => url('/'), 'image' => $og, 'telephone' => $site->get('phone'),
         'address' => ['@type' => 'PostalAddress', 'streetAddress' => $site->get('address'), 'addressLocality' => $site->get('city'), 'addressCountry' => 'ID'],
         'areaServed' => array_values(array_filter([$page->area, $page->branch]))]),
-    ['@type' => 'WebPage', 'name' => $page->h1, 'url' => $page->url(), 'description' => $page->meta_description],
-    ['@type' => 'BreadcrumbList', 'itemListElement' => [['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => url('/')], ['@type' => 'ListItem', 'position' => 2, 'name' => $page->h1, 'item' => $page->url()]]],
+    array_filter(['@type' => 'BlogPosting', 'headline' => $page->h1, 'url' => $page->url(), 'description' => $page->meta_description, 'image' => $photo,
+        'datePublished' => $page->published_at?->toAtomString(), 'dateModified' => $page->updated_at?->toAtomString(), 'inLanguage' => 'id-ID',
+        'author' => ['@type' => 'Organization', 'name' => $brand], 'publisher' => ['@type' => 'Organization', 'name' => $brand]]),
+    ['@type' => 'BreadcrumbList', 'itemListElement' => [['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => url('/')], ['@type' => 'ListItem', 'position' => 2, 'name' => 'Artikel', 'item' => url('/artikel')], ['@type' => 'ListItem', 'position' => 3, 'name' => $page->h1, 'item' => $page->url()]]],
     $page->faqs ? ['@type' => 'FAQPage', 'mainEntity' => collect($page->faqs)->map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]])->values()] : null,
 ]))], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @include('site.partials.tracking-head')
@@ -73,7 +75,7 @@
 <main id="konten">
   <section class="sec ar-hero">
     <div class="wrap">
-      <nav class="ar-crumb" aria-label="Breadcrumb"><a href="{{ url('/') }}">Beranda</a> › {{ $page->area ?: $page->branch }}</nav>
+      <nav class="ar-crumb" aria-label="Breadcrumb"><a href="{{ url('/') }}">Beranda</a> › <a href="{{ url('/artikel') }}">Artikel</a></nav>
       <h1>{{ $page->h1 }}</h1>
       @if ($photo)<figure class="ar-photo"><img src="{{ $photo }}" alt="{{ $page->keyword }}" title="{{ $page->h1 }}" fetchpriority="high"></figure>@endif
       <div class="ar-lead">{!! $paras($page->intro) !!}</div>
@@ -115,9 +117,9 @@
 
   <section class="sec" style="padding-top:0">
     <div class="wrap">
-      <p class="eye">Area & halaman lain</p>
+      <p class="eye">Artikel lainnya</p>
       <div class="ar-links">
-        <a href="{{ url('/') }}">{{ $brand }} – beranda</a>
+        <a href="{{ url('/artikel') }}">Semua artikel</a>
         @foreach ($others as $o)<a href="{{ $o->url() }}">{{ $o->h1 }}</a>@endforeach
         <a href="{{ $site->mapsUrl() }}" target="_blank" rel="noopener">Petunjuk arah ke Outlet</a>
       </div>
