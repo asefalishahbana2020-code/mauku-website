@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\AiReport;
 use App\Models\Setting;
 use App\Models\Visit;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -117,6 +119,16 @@ TXT;
         return self::complete($system, "Data periode ini (JSON):\n".$data);
     }
 
+    /**
+     * Permintaan HTTP ke penyedia AI: bila server AI sedang ramai / batas per menit (429, 500, 502, 503, 504),
+     * tunggu sebentar lalu coba lagi (maks. 2x ulang) sebelum menyerah.
+     */
+    public static function http(int $timeout): PendingRequest
+    {
+        return Http::timeout($timeout)->retry(3, fn (int $attempt) => $attempt * 4000,
+            fn ($e) => $e instanceof RequestException && in_array($e->response->status(), [429, 500, 502, 503, 504], true), throw: false);
+    }
+
     /** Kirim satu permintaan teks ke penyedia AI yang dipilih di pengaturan. */
     public static function complete(string $system, string $user, float $temperature = 0.4): string
     {
@@ -124,7 +136,7 @@ TXT;
         $model = self::model();
 
         if (self::provider() === 'gemini') {
-            $res = Http::timeout(120)->withHeaders(['x-goog-api-key' => $key])
+            $res = self::http(120)->withHeaders(['x-goog-api-key' => $key])
                 ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent', [
                     'systemInstruction' => ['parts' => [['text' => $system]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => $user]]]],
@@ -135,7 +147,7 @@ TXT;
             }
             $text = collect($res->json('candidates.0.content.parts', []))->pluck('text')->implode('');
         } else {
-            $res = Http::timeout(120)->withToken($key)->post('https://api.deepseek.com/chat/completions', [
+            $res = self::http(120)->withToken($key)->post('https://api.deepseek.com/chat/completions', [
                 'model' => $model,
                 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]],
                 'temperature' => $temperature,

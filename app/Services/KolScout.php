@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Kol;
 use App\Models\Setting;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -65,7 +64,7 @@ Jawab HANYA dengan blok ```json berisi array objek:
 {"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1 kalimat kenapa cocok untuk Mauku", "source_url": "link sumber temuan"}
 P;
 
-        $res = Http::timeout(150)->withHeaders(['x-goog-api-key' => $key])
+        $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
             ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(self::model()).':generateContent', [
                 'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
                 'tools' => [['google_search' => new \stdClass]],
