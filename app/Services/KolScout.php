@@ -58,10 +58,11 @@ Utamakan kreator nano–mini–menengah (5 ribu–100 ribu pengikut), audiens wa
 {$extra}
 ATURAN KERAS:
 - Hanya akun/media yang benar-benar muncul di hasil pencarian. Jangan mengarang nama, handle, atau angka.
+- JANGAN masukkan akun usaha/brand: salon, spa, pijat/massage, refleksi, klinik kecantikan, barbershop, home service pijat, toko, atau akun resmi bisnis lain (itu pesaing, bukan KOL). Hanya akun ORANG (kreator perorangan) atau media/akun info/komunitas.
 - Jika jumlah pengikut tidak ditemukan, isi null.
 - Jangan masukkan yang sudah ada di daftar ini: {$known}
 Jawab HANYA dengan blok ```json berisi array objek:
-{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1 kalimat kenapa cocok untuk Mauku", "source_url": "link sumber temuan"}
+{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1 kalimat kenapa cocok untuk Mauku", "source_url": "link sumber temuan", "is_business": true jika akun usaha/brand/pesaing, selain itu false}
 P;
 
         $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
@@ -81,7 +82,7 @@ P;
             throw new RuntimeException('AI belum menemukan hasil yang bisa dipakai. Coba ubah area atau tipe, lalu cari lagi.');
         }
 
-        $added = $skipped = 0;
+        $added = $skipped = $business = 0;
         foreach (array_slice($items, 0, 25) as $it) {
             $name = trim((string) ($it['name'] ?? ''));
             if ($name === '') {
@@ -89,6 +90,12 @@ P;
             }
             $handle = self::cleanHandle($it['handle'] ?? null);
             $url = self::cleanUrl($it['url'] ?? null);
+            $kind = array_key_exists($it['kind'] ?? '', Kol::KINDS) ? $it['kind'] : ($kinds[0] ?? 'lifestyle');
+            if (($it['is_business'] ?? false) === true || self::looksLikeBusiness($name, $handle, $kind)) {
+                $business++;
+
+                continue; // akun salon / spa / pijat = pesaing, bukan KOL
+            }
             $dupe = Kol::query()->where('branch', $branch)->where(function ($q) use ($name, $handle, $url) {
                 $q->whereRaw('LOWER(name) = ?', [mb_strtolower($name)]);
                 if ($handle) {
@@ -104,7 +111,6 @@ P;
                 continue;
             }
             $platform = array_key_exists($it['platform'] ?? '', Kol::PLATFORMS) ? $it['platform'] : 'instagram';
-            $kind = array_key_exists($it['kind'] ?? '', Kol::KINDS) ? $it['kind'] : ($kinds[0] ?? 'lifestyle');
             Kol::create([
                 'branch' => $branch,
                 'name' => Str::limit($name, 115, ''),
@@ -123,7 +129,67 @@ P;
             $added++;
         }
 
-        return ['added' => $added, 'skipped' => $skipped, 'sources' => $sources->count()];
+        return ['added' => $added, 'skipped' => $skipped, 'business' => $business, 'sources' => $sources->count()];
+    }
+
+    /** Nama / akun berbau usaha sejenis (salon, spa, pijat, …) untuk KOL perorangan = pesaing, jangan dimasukkan. */
+    public static function looksLikeBusiness(string $name, ?string $handle, string $kind): bool
+    {
+        if (in_array($kind, Kol::MEDIA_KINDS, true)) {
+            return false;
+        }
+
+        return (bool) preg_match('/spa|salon|massage|pijat|refleksi|reflexi|reflexology|klinik|clinic|barber|treatment|home ?service|homecare|home ?care|official|store|shop/i', $name.' '.$handle);
+    }
+
+    /**
+     * Tombol "Analisa metrik": Gemini + Google Search membaca info publik akun (pengikut, views, aktivitas),
+     * mengisi angka yang ditemukan, dan memberi ringkasan. % penonton lokal & wanita tetap dari screenshot Insights.
+     *
+     * @return array{filled: array<string, int|float>, summary: string, verdict: string}
+     */
+    public static function analyze(Kol $k): array
+    {
+        $key = self::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan › WhatsApp & AI › Token AI.');
+        @set_time_limit(150);
+        $who = trim($k->name.' '.($k->handle ?? '').' '.(Kol::PLATFORMS[$k->platform] ?? $k->platform).' '.($k->profileUrl() ?? ''));
+        $prompt = <<<P
+Kamu analis KOL untuk Mauku Salon & Spa cabang {$k->branch} (spa & pijat khusus wanita dan anak, store dan home care).
+Cari dengan Google Search info PUBLIK terbaru akun ini: {$who}
+Nilai: jumlah pengikut, rata-rata views video/reels terbaru, perkiraan engagement rate (%), seberapa aktif posting, topik konten, apakah audiensnya kemungkinan wanita & warga {$k->branch}, dan apakah ini akun usaha/brand (salon/spa/pijat = pesaing).
+ATURAN: jangan mengarang angka; bila tidak ditemukan isi null. Engagement hanya bila ada dasar angka like/komen.
+Jawab HANYA blok ```json berisi satu objek:
+{"followers": angka|null, "avg_views": angka|null, "engagement_rate": angka persen|null, "posts_per_week": angka|null, "is_business": true|false, "verdict": "layak dihubungi" | "perlu dicek" | "kurang cocok" | "akun usaha/pesaing", "summary": "3-4 kalimat: angka yang ditemukan, kekuatan, risiko, saran langkah berikut"}
+P;
+        $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
+            ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(self::model()).':generateContent', [
+                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                'tools' => [['google_search' => new \stdClass]],
+                'generationConfig' => ['temperature' => 0.2],
+            ]);
+        if (! $res->successful()) {
+            throw new RuntimeException('Gemini menolak ('.$res->status().'): '.mb_substr((string) $res->json('error.message', $res->body()), 0, 300));
+        }
+        $text = collect($res->json('candidates.0.content.parts', []))->pluck('text')->implode('');
+        $data = preg_match('/\{.*\}/s', $text, $m) ? json_decode($m[0], true) : null;
+        if (! is_array($data)) {
+            throw new RuntimeException('AI belum bisa menganalisa akun ini. Pastikan nama / @akun benar, lalu coba lagi.');
+        }
+        $filled = [];
+        foreach (['followers' => 'int', 'avg_views' => 'int', 'engagement_rate' => 'float'] as $f => $type) {
+            $v = $data[$f] ?? null;
+            if (is_numeric($v) && $v > 0 && ($f !== 'engagement_rate' || $v <= 100)) {
+                $filled[$f] = $type === 'int' ? (int) $v : round((float) $v, 2);
+            }
+        }
+        $verdict = ($data['is_business'] ?? false) === true ? 'akun usaha/pesaing' : (string) ($data['verdict'] ?? 'perlu dicek');
+        $summary = Str::limit(trim((string) ($data['summary'] ?? '')), 900, '');
+        $k->update($filled + [
+            'ai_metrics' => Str::limit('['.$verdict.'] '.$summary, 1000, ''),
+            'ai_metrics_at' => now(),
+        ]);
+
+        return ['filled' => $filled, 'summary' => $summary, 'verdict' => $verdict];
     }
 
     public static function parse(string $text): array

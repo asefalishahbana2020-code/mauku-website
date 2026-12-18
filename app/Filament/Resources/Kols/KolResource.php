@@ -33,6 +33,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 use Throwable;
 
 class KolResource extends Resource
@@ -152,6 +154,8 @@ class KolResource extends Resource
                     TextInput::make('avg_views')->label('Rata-rata views reels')->numeric()->minValue(0)->helperText('5 reels terakhir'),
                 ]),
             Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
+            Textarea::make('ai_metrics')->label(fn (?Kol $record) => 'Analisa metrik AI'.($record?->ai_metrics_at ? ' ('.$record->ai_metrics_at->translatedFormat('d M Y H:i').')' : ''))
+                ->rows(3)->columnSpanFull()->disabled()->dehydrated(false)->visible(fn (?Kol $record) => filled($record?->ai_metrics)),
             Textarea::make('ai_reason')->label('Alasan dari AI')->rows(2)->columnSpanFull()->visible(fn (?Kol $record) => (bool) $record?->ai_found),
         ]);
     }
@@ -164,7 +168,9 @@ class KolResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('KOL / media')->weight('bold')->searchable(['name', 'handle'])
                     ->description(fn (Kol $r) => trim(($r->handle ?? '').' · '.(Kol::PLATFORMS[$r->platform] ?? $r->platform), ' ·'))
-                    ->url(fn (Kol $r) => $r->url ?: null, true),
+                    ->url(fn (Kol $r) => $r->profileUrl(), true)
+                    ->icon(fn (Kol $r) => $r->profileUrl() ? Heroicon::OutlinedArrowTopRightOnSquare : null)->iconPosition('after')
+                    ->tooltip(fn (Kol $r) => $r->profileUrl() ? 'Buka profil '.(Kol::PLATFORMS[$r->platform] ?? '') : null),
                 TextColumn::make('kind')->label('Tipe')->formatStateUsing(fn ($state) => Kol::KINDS[$state] ?? $state)->badge()->color('gray')
                     ->description(fn (Kol $r) => $r->ai_found ? 'Ditemukan AI' : null),
                 TextColumn::make('branch')->label('Cabang / area')->toggleable()->description(fn (Kol $r) => $r->area),
@@ -200,8 +206,8 @@ class KolResource extends Resource
                     ->color(fn (Kol $r) => match ($r->passesScreening()) {
                         true => 'success', false => 'danger', null => 'warning'
                     })
-                    ->description(fn (Kol $r) => $r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
-                        : (in_array($r->platform, ['media', 'komunitas'], true) ? null : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')),
+                    ->description(fn (Kol $r) => trim(($r->ai_metrics ? 'AI: '.Str::before(Str::after($r->ai_metrics, '['), ']').' · ' : '').($r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
+                        : (in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')), ' ·') ?: null),
                 TextColumn::make('slug')->label('Link khusus')
                     ->formatStateUsing(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig')
                     ->copyable()->copyableState(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? $r->link() : $r->link('instagram'))
@@ -261,6 +267,27 @@ class KolResource extends Resource
                             ->helperText('Boleh diedit. Kosongkan lalu Simpan untuk membuat draft baru dari AI.'),
                     ])
                     ->action(fn (Kol $record, array $data) => $record->update(['outreach_draft' => $data['outreach_draft'] ?: null])),
+                Action::make('analyze')->label('Analisa metrik')->icon(Heroicon::OutlinedChartBar)->color('info')
+                    ->disabled(! KolScout::enabled())
+                    ->tooltip(KolScout::enabled() ? 'AI cek akun di internet: pengikut, views, aktivitas, cocok atau tidak' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
+                    ->requiresConfirmation()->modalIcon(Heroicon::OutlinedChartBar)
+                    ->modalHeading(fn (Kol $r) => 'Analisa metrik – '.$r->name)
+                    ->modalDescription('AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Butuh ±20–60 detik. % penonton lokal & wanita tetap dari screenshot Insights (tombol "Baca screenshot").')
+                    ->modalSubmitActionLabel('Analisa sekarang')
+                    ->action(function (Kol $record) {
+                        try {
+                            $r = KolScout::analyze($record);
+                        } catch (Throwable $e) {
+                            Notification::make()->danger()->title('Analisa gagal')->body($e->getMessage())->persistent()->send();
+
+                            return;
+                        }
+                        $lines = collect($r['filled'])->map(fn ($v, $k) => '• '.(ReadInsightsAction::LABELS[$k] ?? $k).': <b>'.($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.')).'</b>')->implode('<br>');
+                        Notification::make()->title('Hasil: '.$r['verdict'])
+                            ->{in_array($r['verdict'], ['kurang cocok', 'akun usaha/pesaing'], true) ? 'warning' : 'success'}()
+                            ->body(new HtmlString(($lines ? $lines.'<br><br>' : 'Angka tidak ditemukan di internet.<br><br>').e($r['summary']).'<br><br><i>Angka dari internet = perkiraan. Pastikan dengan screenshot Insights dari KOL.</i>'))
+                            ->persistent()->send();
+                    }),
                 ReadInsightsAction::make('profile'),
                 Action::make('source')->label('Sumber')->icon(Heroicon::OutlinedLink)->color('gray')
                     ->visible(fn (Kol $r) => filled($r->source_url))->url(fn (Kol $r) => $r->source_url, true),
