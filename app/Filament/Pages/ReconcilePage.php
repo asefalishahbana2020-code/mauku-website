@@ -37,7 +37,7 @@ class ReconcilePage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Per karyawan: Gaji + Komisi − Potongan kasbon = Uang diterima. Dihitung dari tanggal dibayar, lalu dicocokkan dengan catatan Keuangan.';
+        return 'Gaji + Komisi − Kasbon = Uang diterima, per karyawan.';
     }
 
     public function mount(): void

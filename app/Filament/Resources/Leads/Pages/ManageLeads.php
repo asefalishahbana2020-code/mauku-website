@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Leads\Pages;
 
+use App\Filament\Pages\AdSettings;
 use App\Filament\Resources\Leads\LeadResource;
+use App\Filament\Widgets\LeadFunnel;
 use App\Models\Visit;
 use App\Support\ChatReader;
 use Filament\Actions\Action;
@@ -18,12 +20,12 @@ class ManageLeads extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Setiap chat dari tombol WhatsApp muncul di sini. Tempel chat pelanggan agar status Qualified & Booking terisi otomatis.';
+        return 'Setiap chat dari tombol WhatsApp muncul di sini.';
     }
 
     protected function getHeaderWidgets(): array
     {
-        return [\App\Filament\Widgets\LeadFunnel::class];
+        return [LeadFunnel::class];
     }
 
     protected function getHeaderActions(): array
@@ -61,7 +63,7 @@ class ManageLeads extends ManageRecords
                     }
                 }),
             Action::make('settings')->label('Setup Iklan')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')
-                ->url(fn () => \App\Filament\Pages\AdSettings::getUrl()),
+                ->url(fn () => AdSettings::getUrl()),
         ];
     }
 }

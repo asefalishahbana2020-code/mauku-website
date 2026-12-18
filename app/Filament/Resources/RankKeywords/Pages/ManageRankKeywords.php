@@ -20,7 +20,7 @@ class ManageRankKeywords extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Gratis, dicatat manual 1x seminggu: klik "Buka Maps" → hitung urutan Mauku di hasil pencarian → klik "Catat posisi". Hijau = 3 besar (paling banyak diklik), kuning = 4–10, merah = di luar 10. Tips: cek dari HP dengan lokasi di area tersebut agar hasilnya mirip yang dilihat pelanggan.';
+        return 'Cek urutan Mauku di Google Maps 1x seminggu, lalu klik "Catat posisi".';
     }
 
     protected function getHeaderActions(): array

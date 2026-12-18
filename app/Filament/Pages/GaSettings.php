@@ -30,7 +30,7 @@ class GaSettings extends SiteSettings
 
     public function getSubheading(): ?string
     {
-        return 'Hitung pengunjung website: dari mana datangnya, halaman yang dibuka, dan berapa yang klik WhatsApp. Diisi sekali saja, gratis.';
+        return 'Hitung pengunjung website. Diisi sekali saja.';
     }
 
     private static function html(string $html): Text

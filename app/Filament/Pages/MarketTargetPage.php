@@ -42,7 +42,7 @@ class MarketTargetPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Alurnya: jangkau Target Audience (luas) → saring jadi ICP (pelanggan paling menguntungkan) → kenali lewat Buyer Persona (1 orang contoh). Semua fitur AI (postingan Maps, halaman SEO, laporan iklan) menulis untuk target ini.';
+        return 'Siapa pelanggan yang kita incar. Dipakai semua fitur AI.';
     }
 
     public function mount(): void

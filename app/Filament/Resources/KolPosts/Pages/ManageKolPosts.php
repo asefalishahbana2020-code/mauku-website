@@ -12,7 +12,7 @@ class ManageKolPosts extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Setiap posting KOL dan hasilnya. Chat, booking, dan kenaikan chat dihitung 7 hari setelah posting. Isi views & interaksi dari Insights KOL (H+3 dan H+7).';
+        return 'Setiap posting KOL dan hasilnya (7 hari setelah posting).';
     }
 
     protected function getHeaderActions(): array

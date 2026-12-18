@@ -53,7 +53,7 @@ class WaInbox extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Merah = perlu dibalas CS (booking, komplain, atau pelanggan minta CS). Chat lain dijawab CS AI. Balasan dari HP / WA Business ikut tercatat.';
+        return 'Merah = perlu dibalas CS. Chat lain dijawab CS AI.';
     }
 
     public function conversations()

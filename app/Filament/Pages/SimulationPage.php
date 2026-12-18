@@ -40,7 +40,7 @@ class SimulationPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Contoh transaksi 10 hari (layanan, karyawan, pelanggan, booking, nota, survei, absensi, kasbon, chat) untuk mencoba semua menu. Semua bertanda (SIM) dan tidak pernah mengirim WhatsApp.';
+        return 'Data contoh (SIM) untuk mencoba semua menu. Tidak mengirim WhatsApp.';
     }
 
     public function stats(): array

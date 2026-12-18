@@ -24,7 +24,7 @@ class WebThemeSettings extends SiteSettings
 
     public function getSubheading(): ?string
     {
-        return 'Tema website: tampilan maukusalonspa.id untuk pengunjung. Isi, urutan bagian dan tombol WhatsApp tetap sama.';
+        return 'Tampilan website maukusalonspa.id.';
     }
 
     protected function plain(): ?array

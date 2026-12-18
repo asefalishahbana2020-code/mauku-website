@@ -38,7 +38,7 @@ class AiAssistant extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Tanya seperti ke manajer: kondisi bisnis, terapis, promo, target. Dijawab dari angka penjualan, booking, keuangan, stok, dan kinerja terapis. Nama & no. HP pelanggan tidak dikirim ke AI.';
+        return 'Tanya apa saja soal bisnis, seperti ke manajer. Data pribadi pelanggan tidak dikirim.';
     }
 
     public function enabled(): bool

@@ -38,7 +38,7 @@ class AdSettings extends SiteSettings
 
     public function getSubheading(): ?string
     {
-        return 'Pilih platform, isi ID-nya, lalu Simpan. Event di bawahnya terkirim otomatis. Token tidak tampil di website. Jangan kirim token ke chat siapa pun.';
+        return 'Pilih platform, isi ID-nya, lalu Simpan.';
     }
 
     public static function tabUrl(string $tab): string

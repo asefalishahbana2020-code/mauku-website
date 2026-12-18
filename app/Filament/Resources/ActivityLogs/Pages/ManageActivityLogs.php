@@ -11,6 +11,6 @@ class ManageActivityLogs extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Catatan otomatis siapa menambah, mengubah, atau menghapus data: harga, nota batal, koreksi absen, gaji, komisi, pengaturan. Tidak bisa diubah atau dihapus. Disimpan 1 tahun.';
+        return 'Catatan otomatis siapa mengubah data. Tidak bisa dihapus.';
     }
 }

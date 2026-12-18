@@ -6,6 +6,7 @@
 <x-filament-panels::page>
 @include('filament.partials-mk-style')
 <style>
+.wp-more{margin-top:14px}.wp-more>summary{cursor:pointer;font-size:13px;font-weight:600;opacity:.75;padding:6px 0}.wp-more[open]>summary{margin-bottom:10px}
 .wp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 .wp-url{font-size:12.5px;opacity:.65;word-break:break-all}.wp-url a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .wp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:16px 0}
@@ -39,8 +40,9 @@
   </div>
 
   <div class="mk-card">
+    <details {{ $gsc ? '' : 'open' }}><summary style="cursor:pointer">
     <div class="mk-eye">Google Search Console</div>
-    <h3>Supaya cepat masuk Google</h3>
+    <h3 style="display:inline">{{ $gsc ? '✓ Sudah terhubung ke Google' : 'Supaya cepat masuk Google' }}</h3></summary>
     <p class="d">Website sudah menyiapkan semua yang dibutuhkan Google. Bapak cukup lakukan langkah yang belum hijau, sekali saja.</p>
     <div class="wp-cols" style="margin-top:10px">
       <div>
@@ -56,6 +58,7 @@
         <div class="gs-step"><em>4</em><span>Setiap ada halaman baru/diubah: klik <b>Minta Google index</b> di kartu halaman → <b>Minta pengindeksan</b>. Ini cara tercepat (biasanya 1–3 hari).</span></div>
       </div>
     </div>
+    </details>
   </div>
 
   <h2 class="mk-serif" style="font-size:28px;font-weight:600;margin:6px 0 -6px">Halaman</h2>
@@ -84,6 +87,7 @@
         <div class="wp-stat"><span>Dibaca</span><b>{{ $V ? $pct($r->s50, $V).'%' : '–' }}</b><small>gulir ≥50% · {{ $V ? $dur($r->avg_sec) : '–' }}</small></div>
       </div>
 
+      <details class="wp-more"><summary>Lihat detail: sumber, grafik{{ $p->seo ? ', analisa SEO ('.$p->seo['score'].'/100)' : '' }}</summary>
       <div class="wp-cols">
         <div>
           <p class="wp-h">Sumber kunjungan</p>
@@ -118,11 +122,6 @@
               <div class="t">{!! $bold(\Illuminate\Support\Str::limit($p->meta['title'], 60, ' …')) !!}</div>
               <div class="d">{!! $bold(\Illuminate\Support\Str::limit($p->meta['desc'] ?: 'Google akan mengambil teks dari halaman karena deskripsi kosong.', 158, ' …')) !!}</div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-              @if ($sq['score'] < 100){{ ($this->optimizeAction)(['path' => $p->path]) }}@endif
-              @if (! empty($p->meta['edit_url']))<a href="{{ $p->meta['edit_url'] }}" class="wp-btn">✎ Ubah halaman</a>{{ ($this->toggleAction)(['id' => $p->meta['area_id'], 'draft' => ! empty($p->meta['draft'])]) }}<a href="{{ url($p->path) }}" target="_blank" rel="noopener" class="wp-btn">Lihat ↗</a>@else{{ ($this->seoAction)(['path' => $p->path]) }}@endif
-              @if (empty($p->meta['draft']))<a href="https://search.google.com/search-console/inspect?resource_id={{ urlencode($property) }}&id={{ urlencode(url($p->path)) }}" target="_blank" rel="noopener" class="wp-btn">Minta Google index ↗</a>@endif
-            </div>
           </div>
           <div>
             <p class="wp-h">Analisis ({{ count($sq['checks']) }} poin)</p>
@@ -131,6 +130,15 @@
             @endforeach
           </div>
         </div>
+      @endif
+      </details>
+      @if ($p->seo)
+        @php $sq = $p->seo; @endphp
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              @if ($sq['score'] < 100){{ ($this->optimizeAction)(['path' => $p->path]) }}@endif
+              @if (! empty($p->meta['edit_url']))<a href="{{ $p->meta['edit_url'] }}" class="wp-btn">✎ Ubah halaman</a>{{ ($this->toggleAction)(['id' => $p->meta['area_id'], 'draft' => ! empty($p->meta['draft'])]) }}<a href="{{ url($p->path) }}" target="_blank" rel="noopener" class="wp-btn">Lihat ↗</a>@else{{ ($this->seoAction)(['path' => $p->path]) }}@endif
+              @if (empty($p->meta['draft']))<a href="https://search.google.com/search-console/inspect?resource_id={{ urlencode($property) }}&id={{ urlencode(url($p->path)) }}" target="_blank" rel="noopener" class="wp-btn">Minta Google index ↗</a>@endif
+            </div>
       @endif
     </div>
   @endforeach

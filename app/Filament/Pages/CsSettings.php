@@ -48,7 +48,7 @@ class CsSettings extends SiteSettings
 
     public function getSubheading(): ?string
     {
-        return 'AI menjawab harga, promo, alamat & jam buka 24 jam. Booking, komplain, atau pelanggan ketik STAF → otomatis diteruskan ke CS manusia di menu Chat WhatsApp.';
+        return 'AI menjawab chat 24 jam. Booking & komplain diteruskan ke CS.';
     }
 
     protected function plain(): ?array

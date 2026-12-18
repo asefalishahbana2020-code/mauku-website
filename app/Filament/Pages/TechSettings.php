@@ -28,7 +28,7 @@ class TechSettings extends SiteSettings
 
     public function getSubheading(): ?string
     {
-        return 'Kunci AI untuk menulis konten, laporan mingguan, dan cari KOL. Diisi sekali saja, tidak tampil di website. Jangan kirim token ke chat siapa pun.';
+        return 'Kunci AI. Diisi sekali saja, jangan kirim ke chat siapa pun.';
     }
 
     protected function plain(): ?array

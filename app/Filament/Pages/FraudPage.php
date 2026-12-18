@@ -60,7 +60,7 @@ class FraudPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Kejadian berisiko dicatat otomatis: selisih laci, pelanggan datang tanpa nota, layanan booking yang tidak dinotakan, dan rekening lain di chat WhatsApp. Batal nota, turunkan harga, dan diskon besar hanya bisa dari akun Owner.';
+        return 'Kejadian berisiko tercatat otomatis. Klik tiap kartu untuk detail.';
     }
 
     public function mount(): void

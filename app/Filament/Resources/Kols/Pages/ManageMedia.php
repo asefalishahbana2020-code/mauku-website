@@ -10,6 +10,6 @@ class ManageMedia extends ManageKols
 
     public function getSubheading(): ?string
     {
-        return 'Akun info kota, media berita lokal, dan grup komunitas perumahan. Setiap media punya link khusus (mis. maukusalonspa.id/infobekasi) sehingga kunjungan, chat WA, dan booking dari promosi itu tercatat otomatis.';
+        return 'Akun info kota, media berita & grup komunitas. Klik "Aksi" di tiap baris untuk catat posting & isi data.';
     }
 }

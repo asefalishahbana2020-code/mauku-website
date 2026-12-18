@@ -44,7 +44,7 @@ class AiReports extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Ringkasan dan saran iklan yang ditulis AI dari data website. Dibuat otomatis setiap Senin pagi, atau kapan saja lewat tombol.';
+        return 'Saran iklan dari AI, dibuat otomatis tiap Senin.';
     }
 
     public function show(int $id): void

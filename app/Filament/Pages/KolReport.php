@@ -37,7 +37,7 @@ class KolReport extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Peringkat KOL dari yang paling menghasilkan booking. Dihitung dari link khusus, pelanggan yang menyebut nama KOL, dan kenaikan chat setelah posting.';
+        return 'Peringkat KOL dari yang paling banyak menghasilkan booking.';
     }
 
     public function setDays(int $d): void

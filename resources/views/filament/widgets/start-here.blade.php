@@ -19,8 +19,8 @@
 .sh-step small{display:block;opacity:.7;font-size:.83rem;margin-top:2px}
 .sh-step .sh-go{margin-left:auto;flex:none;align-self:center;font-size:.82rem;font-weight:600;padding:7px 12px;border-radius:10px;background:var(--mk-olive);color:#fff;white-space:nowrap}
 .sh-opt{font-size:.68rem;font-weight:600;padding:1px 7px;border-radius:9px;background:rgba(201,168,106,.2);color:var(--mk-gold2);margin-left:6px}
-.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
-.sh-task{display:flex;gap:12px;padding:14px;border-radius:16px;border:1px solid var(--mk-line);transition:.2s;background:rgba(246,243,236,.5)}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:12px}
+.sh-task{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;border:1px solid var(--mk-line);transition:.2s;background:rgba(246,243,236,.5)}
 .dark .sh-task{background:rgba(255,255,255,.03)}
 .sh-task:hover{border-color:var(--mk-gold);transform:translateY(-1px)}
 .sh-task .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(83,94,51,.1);color:var(--mk-olive)}
@@ -39,17 +39,15 @@
 </style>
 <div class="sh">
   <div class="sh-card">
-    <div class="sh-hi">Halo, {{ $name }} 👋</div>
-    <div class="sh-sub">Ini ruang kendali website Mauku. Pilih apa yang ingin Bapak lakukan di bawah, atau pilih dari menu (di HP: tombol ☰ kiri atas).</div>
-
     @if ($done < $total)
-      <div style="margin-top:18px">
+      <div>
         <div class="sh-eye">Mulai di sini</div>
         <div class="sh-h">Persiapan website: {{ $done }} dari {{ $total }} selesai</div>
         <div class="sh-bar"><i style="width:{{ round($done / max($total,1) * 100) }}%"></i></div>
         <ol class="sh-steps">
           @foreach ($steps as $i => $s)
-            <li class="sh-step {{ $s['done'] ? 'ok' : '' }}">
+            @continue($s['done'])
+            <li class="sh-step">
               <span class="sh-dot">{!! $s['done'] ? '✓' : $i + 1 !!}</span>
               <div><b>{{ $s['title'] }}@if(!empty($s['optional']))<span class="sh-opt">opsional</span>@endif</b><small>{{ $s['why'] }}</small></div>
               @unless ($s['done'])<a class="sh-go" href="{{ $s['url'] }}">{{ $s['btn'] }} →</a>@endunless
@@ -78,7 +76,7 @@
       @foreach ($tasks as $t)
         <a class="sh-task" href="{{ $t['url'] }}">
           <span class="ic"><x-filament::icon :icon="$t['icon']" class="h-5 w-5" /></span>
-          <span><b>{{ $t['title'] }}</b><small>{{ $t['text'] }}</small></span>
+          <span title="{{ $t['text'] }}"><b>{{ $t['title'] }}</b></span>
         </a>
       @endforeach
     </div>

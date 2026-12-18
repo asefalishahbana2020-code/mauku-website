@@ -35,7 +35,7 @@ class GoogleReviews extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Ulasan adalah faktor terbesar agar Mauku naik di Google Maps. Minta setiap pelanggan setelah treatment: lewat QR di kasir, kartu home care, atau pesan WhatsApp.';
+        return 'Minta ulasan Google dari setiap pelanggan setelah treatment.';
     }
 
     public static function getNavigationBadge(): ?string
