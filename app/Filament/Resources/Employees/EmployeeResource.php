@@ -106,7 +106,7 @@ class EmployeeResource extends Resource
     {
         return Action::make('schedule')->label('Jadwal')->icon(Heroicon::OutlinedCalendarDays)->color('gray')
             ->modalHeading(fn (Employee $r) => 'Jadwal kerja mingguan · '.$r->name)
-            ->modalDescription('Libur / cuti / izin per tanggal diatur di menu Absensi & jadwal.')
+            ->modalDescription('Ini pola dasar tiap minggu. Tukar shift / libur / cuti per tanggal diatur di menu Jadwal bulanan.')
             ->modalSubmitActionLabel('Simpan jadwal')
             ->fillForm(function (Employee $r) {
                 $rows = WorkSchedule::where('employee_id', $r->id)->get()->keyBy('weekday');

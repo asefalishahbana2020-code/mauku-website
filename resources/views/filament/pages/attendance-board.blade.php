@@ -16,7 +16,7 @@
             </tr>
         @endforeach
     </table>
-    <p class="km-muted" style="margin-top:8px">Karyawan absen sendiri dari HP lewat menu "Absen saya" (akun login dihubungkan di Pengaturan → Akun login & peran). Jadwal mingguan diatur di menu Karyawan → tombol "Jadwal".</p>
+    <p class="km-muted" style="margin-top:8px">Karyawan absen sendiri dari HP lewat menu "Absen saya" (akun login dihubungkan di Pengaturan → Akun login & peran). Jadwal mingguan diatur di menu Karyawan → tombol "Jadwal"; tukar shift / libur per tanggal paling mudah di menu "Jadwal bulanan".</p>
 </div>
 
 <div class="km-card">

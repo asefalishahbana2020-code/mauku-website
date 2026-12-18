@@ -170,6 +170,12 @@ return [
         // ERP: jam buka salon (jadwal standar terapis bila belum diatur)
         'erp_open' => '09:00',
         'erp_close' => '21:00',
+        // ERP: pilihan shift untuk jadwal bulanan
+        'erp_shifts' => [
+            ['name' => 'Masuk', 'start' => '09:00', 'end' => '21:00'],
+            ['name' => 'Pagi', 'start' => '09:00', 'end' => '17:00'],
+            ['name' => 'Siang', 'start' => '13:00', 'end' => '21:00'],
+        ],
         'erp_travel_min' => 45, // perjalanan terapis home care, sekali jalan
         // ERP: nota & pajak (pajak default nonaktif)
         'erp_invoice_prefix' => 'INV',

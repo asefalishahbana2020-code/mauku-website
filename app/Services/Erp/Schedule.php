@@ -21,6 +21,14 @@ class Schedule
         return (string) (Setting::get('erp_close') ?: '21:00');
     }
 
+    /** Pilihan shift jadwal bulanan: [['name' => 'Pagi', 'start' => '09:00', 'end' => '17:00'], …]. */
+    public static function shifts(): array
+    {
+        return collect((array) Setting::get('erp_shifts', []))
+            ->filter(fn ($s) => is_array($s) && ($s['name'] ?? '') !== '' && preg_match('/^\d\d:\d\d$/', (string) ($s['start'] ?? '')) && preg_match('/^\d\d:\d\d$/', (string) ($s['end'] ?? '')))
+            ->values()->all();
+    }
+
     /** @return array{off: bool, reason?: string, start?: string, end?: string, source: string} */
     public static function for(int $employeeId, string $date): array
     {
