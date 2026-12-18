@@ -48,15 +48,21 @@ class SeoWriter
     }
 
     /** @return array<int,array{keyword:string,intent:string,reason:string,priority:string}> */
-    public static function keywords(string $branch, string $area, string $focus = ''): array
+    /** Persona AI: spesialis SEO lokal kelas dunia yang berpikir seperti CEO (mengejar booking, bukan sekadar trafik). */
+    public const PERSONA = 'Kamu spesialis SEO lokal terbaik kelas dunia, setara pakar Google Search: paham betul cara Google menilai halaman '
+        .'(search intent, E-E-A-T, helpful content, Local Pack/Google Maps, struktur H1-H2-H3, densitas kata kunci yang wajar) dan berpikir seperti CEO: '
+        .'pilih kata kunci yang mendatangkan BOOKING dengan peluang menang realistis untuk bisnis lokal kecil, bukan sekadar trafik.';
+
+    public static function keywords(string $branch, string $area, string $focus = '', int $count = 10): array
     {
-        $prompt = "Kamu konsultan SEO lokal Indonesia. Bisnis:\n".self::facts()."\n\n"
-            ."Rekomendasikan 10 kata kunci lokal yang paling mungkin dicari orang di Google untuk area \"{$area}\" (cabang {$branch})"
+        $prompt = self::PERSONA." Bisnis:\n".self::facts()."\n\n"
+            ."Pakai Google Search untuk melihat hasil pencarian nyata di Indonesia. Rekomendasikan {$count} kata kunci lokal yang paling mungkin dicari orang di Google untuk area \"{$area}\" (cabang {$branch})"
             .($focus ? ", fokus layanan: {$focus}" : '').'. '
             .'Pilih campuran: kata kunci layanan + area (mis. "pijat panggilan '.$area.'"), kata kunci kebutuhan (mis. ibu hamil, anak), dan kata kunci "terdekat". '
             .'Utamakan yang sesuai layanan yang benar-benar ada. Jangan memasukkan kata kunci harga/murah/promo. '
             .'Jangan mengarang angka volume pencarian. priority: "tinggi", "sedang", atau "rendah" berdasarkan perkiraan peluang menang dan niat booking. '
-            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat", "priority": "tinggi|sedang|rendah"}.';
+            .'difficulty: "mudah|sedang|sulit" dari kuatnya pesaing yang terlihat di halaman 1 Google (situs besar/direktori = sulit). '
+            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat alasan bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "h1": "ide judul H1 berisi kata kunci"}.';
 
         $text = self::ask($prompt, true, 0.3);
         $taken = SeoPage::query()->pluck('keyword')->map(fn ($k) => mb_strtolower($k))->all();
@@ -65,6 +71,8 @@ class SeoWriter
             'keyword' => Str::limit(mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) ($r['keyword'] ?? '')))), 70, ''),
             'intent' => (string) ($r['intent'] ?? ''), 'reason' => Str::limit((string) ($r['reason'] ?? ''), 200),
             'priority' => in_array($r['priority'] ?? '', ['tinggi', 'sedang', 'rendah'], true) ? $r['priority'] : 'sedang',
+            'difficulty' => in_array($r['difficulty'] ?? '', ['mudah', 'sedang', 'sulit'], true) ? $r['difficulty'] : null,
+            'h1' => Str::limit(trim((string) ($r['h1'] ?? '')), 115, ''),
         ])->filter(fn ($r) => $r['keyword'] !== '' && ! preg_match('/murah|harga|promo|diskon/u', $r['keyword']))
             ->reject(fn ($r) => in_array($r['keyword'], $taken, true))
             ->unique('keyword')->sortBy(fn ($r) => ['tinggi' => 0, 'sedang' => 1, 'rendah' => 2][$r['priority']])->values()->all();

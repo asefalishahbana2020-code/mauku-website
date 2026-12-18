@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use App\Services\AiAnalyst;
+use App\Services\GscApi;
 use App\Support\RoleGate;
 use App\Support\WebTheme;
 use BackedEnum;
@@ -291,6 +292,19 @@ class SiteSettings extends Page
                     ->placeholder('<meta name="google-site-verification" content="..." />')
                     ->helperText('Tempel tag HTML dari Google Search Console (boleh seluruh tag atau kodenya saja). Lihat menu Website → Halaman & SEO untuk langkahnya.')
                     ->dehydrateStateUsing(fn ($state) => filled($state) ? (preg_match('/content=["\']([^"\']+)["\']/', $state, $m) ? $m[1] : preg_replace('/[^A-Za-z0-9_\-]/', '', $state)) : null),
+            ]),
+            Section::make('Tarik ranking otomatis (wajib, sekali setup)')->description(fn () => (GscApi::enabled() ? '✓ Tersambung ('.GscApi::email().'). ' : '✗ Belum tersambung. ').'Posisi kata kunci & status index ditarik otomatis setiap hari ke menu Target kata kunci. Hanya-baca; tidak perlu login akun Google di sini.')->schema([
+                TextInput::make('gsc_service_json')->label('Kunci akun layanan (isi file JSON)')->password()->revealable()
+                    ->dehydrateStateUsing(fn ($state) => filled($state) ? trim(preg_replace('/\s*\n\s*/', ' ', (string) $state)) : $state)
+                    ->rule(fn () => function ($attr, $value, $fail) {
+                        $j = json_decode(trim((string) $value), true);
+                        if (filled($value) && (! is_array($j) || empty($j['client_email']) || empty($j['private_key']))) {
+                            $fail('Tempel SELURUH isi file JSON akun layanan (berisi client_email dan private_key).');
+                        }
+                    })
+                    ->helperText('1) console.cloud.google.com › buat project › aktifkan "Google Search Console API". 2) IAM › Akun layanan › Buat › Kunci › Tambah kunci › JSON (file terunduh). 3) Buka file itu, salin semua isinya, tempel di sini. 4) Di Search Console › Setelan › Pengguna dan izin › Tambah pengguna: email akun layanan, izin Terbatas. Jangan kirim isi file ke chat siapa pun.'),
+                TextInput::make('gsc_property')->label('Properti Search Console (opsional)')->placeholder('kosongkan = '.rtrim(url('/'), '/').'/  ·  atau sc-domain:maukusalonspa.id')->maxLength(120)
+                    ->helperText('Isi "sc-domain:maukusalonspa.id" jika properti Bapak jenis Domain.'),
             ]),
         ];
     }

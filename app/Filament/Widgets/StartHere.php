@@ -20,6 +20,7 @@ use App\Filament\Resources\Services\ServiceResource;
 use App\Models\GalleryImage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Services\GscApi;
 use App\Support\Access;
 use Filament\Widgets\Widget;
 
@@ -72,6 +73,9 @@ class StartHere extends Widget
             ['done' => filled(Setting::get('gsc_verification')), 'title' => 'Hubungkan Google Search Console',
                 'why' => 'Agar website cepat muncul di pencarian Google. Langkahnya ada di menu Halaman & SEO.',
                 'url' => GscSettings::getUrl(), 'btn' => 'Isi kode'],
+            ['done' => GscApi::enabled(), 'title' => 'Sambungkan ranking otomatis (Search Console)',
+                'why' => 'Wajib: posisi kata kunci & status index ditarik otomatis tiap hari ke menu Target kata kunci, tanpa cek manual.',
+                'url' => GscSettings::getUrl(), 'btn' => 'Sambungkan'],
             ['done' => filled(Setting::get('ai_api_key')) || filled(Setting::get('ai_gemini_key')), 'title' => 'Aktifkan asisten AI',
                 'why' => 'Untuk laporan mingguan, cari KOL dan menulis halaman SEO otomatis.',
                 'url' => TechSettings::getUrl(), 'btn' => 'Isi API key'],
