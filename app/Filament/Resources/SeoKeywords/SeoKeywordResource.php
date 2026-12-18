@@ -6,28 +6,31 @@ use App\Filament\Resources\SeoKeywords\Pages\ManageSeoKeywords;
 use App\Filament\Resources\SeoPages\SeoPageResource;
 use App\Models\SeoKeyword;
 use App\Models\SeoPage;
+use App\Models\Setting;
 use App\Services\GscApi;
+use App\Services\SeoImage;
+use App\Services\SeoOptimizer;
 use App\Services\SeoWriter;
 use App\Support\RoleGate;
+use App\Support\Site;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Illuminate\Support\HtmlString;
 use Throwable;
 
 /** Target kata kunci SEO lokal: riset AI (persona spesialis SEO), buat halaman, pantau posisi & index. */
@@ -65,6 +68,34 @@ class SeoKeywordResource extends Resource
             TextInput::make('h1_idea')->label('Ide judul H1')->maxLength(120)->columnSpanFull(),
             Textarea::make('reason')->label('Alasan')->rows(2)->maxLength(300)->columnSpanFull(),
         ]);
+    }
+
+    /** Ringkasan mutu halaman untuk review sebelum terbit. */
+    public static function reviewHtml(SeoPage $p): string
+    {
+        $st = $p->keywordStats();
+        try {
+            $a = SeoOptimizer::analyzeArea($p);
+        } catch (Throwable) {
+            $a = null;
+        }
+        $ok = fn (bool $b) => $b ? '<span style="color:#2f7d52">✓</span>' : '<span style="color:#C98A1E">!</span>';
+        $d = str_replace('.', ',', (string) $st['density']);
+        $rows = [
+            [$a ? $a['score'] >= 75 : true, 'Nilai SEO', $a ? '<b style="color:'.$a['color'].'">'.$a['score'].'</b> / 100 ('.$a['label'].')' : '–'],
+            [$st['words'] >= 600, 'Panjang', $st['words'].' kata'],
+            [$st['h2'] >= 3 && $st['h3'] >= 2, 'Struktur', '1 H1 · '.$st['h2'].' H2 · '.$st['h3'].' H3'],
+            [$st['density'] >= 0.8 && $st['density'] <= 2.5, 'Kata kunci', '"'.e($p->keyword).'" '.$st['count'].'× ('.$d.'%)'],
+            [filled($p->image), 'Foto utama', $p->image ? 'buatan AI, alt = kata kunci' : 'belum ada (klik "Buat foto lagi")'],
+        ];
+        $html = '<div style="display:grid;gap:8px;font-size:.92rem">';
+        foreach ($rows as [$good, $label, $val]) {
+            $html .= '<div style="display:flex;gap:10px"><span style="width:18px">'.$ok($good).'</span><span style="width:110px;opacity:.7">'.$label.'</span><span>'.$val.'</span></div>';
+        }
+
+        $img = $p->image ? '<img src="'.e((new Site(Setting::all_()))->img($p->image)).'" alt="'.e($p->keyword).'" style="width:100%;border-radius:12px;margin-top:12px;aspect-ratio:16/9;object-fit:cover">' : '';
+
+        return $html.'</div>'.$img.'<p style="margin-top:14px"><a class="mk-go" href="'.e($p->url()).'" target="_blank" rel="noopener">Baca halaman ↗</a></p>';
     }
 
     public static function table(Table $table): Table
@@ -128,29 +159,43 @@ class SeoKeywordResource extends Resource
                 Action::make('write')->label('Buat halaman')->icon(Heroicon::OutlinedSparkles)->color('primary')->button()->size('sm')
                     ->visible(fn (SeoKeyword $k) => ! $k->page())
                     ->disabled(! SeoWriter::enabled())
-                    ->modalHeading(fn (SeoKeyword $k) => 'Tulis halaman: '.$k->keyword)
-                    ->modalDescription('AI menulis dengan kaidah SEO: 1 H1, 4–5 H2, H3 di bawahnya, kata kunci ±1–2%, dan 1 foto utama (alt = kata kunci).')
-                    ->modalSubmitActionLabel('Tulis halaman')
-                    ->schema([
-                        FileUpload::make('image')->label('Foto utama (opsional)')->image()->disk('public')->directory('seo')->maxSize(4096)
-                            ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file, SeoKeyword $record) => SeoPage::imageFileName($record->keyword, $file->getClientOriginalExtension()))
-                            ->helperText('Kosongkan = dipilih otomatis dari Galeri.'),
-                        Textarea::make('notes')->label('Catatan untuk AI (opsional)')->rows(2),
-                        Toggle::make('publish')->label('Langsung terbitkan')->helperText('Saran: biarkan mati, baca dulu hasilnya.'),
-                    ])
-                    ->action(function (SeoKeyword $record, array $data, $livewire) {
+                    ->tooltip('Gemini menulis otomatis (±1–2 menit): 1 H1, H2-H3, kata kunci ±1–2%, dan membuat foto sendiri sesuai isi. Disimpan sebagai draft untuk direview.')
+                    ->action(function (SeoKeyword $record) {
                         try {
                             $page = SeoWriter::write($record->branch, (string) ($record->area ?: $record->branch), $record->keyword, [],
-                                trim(($record->h1_idea ? 'Ide judul H1: '.$record->h1_idea.'. ' : '').($data['notes'] ?? '')), (bool) ($data['publish'] ?? false), $data['image'] ?? null);
+                                $record->h1_idea ? 'Ide judul H1: '.$record->h1_idea.'.' : '', false);
                         } catch (Throwable $e) {
                             Notification::make()->danger()->title('Gagal menulis halaman')->body($e->getMessage())->persistent()->send();
 
                             return;
                         }
-                        $st = $page->keywordStats();
-                        Notification::make()->success()->title('Halaman selesai ditulis')
-                            ->body($st['words'].' kata · '.$st['h2'].' H2 · '.$st['h3'].' H3 · densitas '.str_replace('.', ',', (string) $st['density']).'%')->persistent()->send();
-                        $livewire->redirect(SeoPageResource::getUrl('edit', ['record' => $page]));
+                        Notification::make()->success()->title('Halaman siap direview')
+                            ->body('"'.$page->h1.'" sudah jadi (draft) beserta foto buatan AI. Baca dulu, lalu klik "Review & terbitkan" di baris kata kunci ini.'
+                                .(SeoWriter::$imageError ? ' Catatan: foto belum berhasil dibuat ('.SeoWriter::$imageError.'). Klik "Buat foto lagi" saat review.' : ''))
+                            ->actions([Action::make('view')->label('Baca halaman')->url($page->url(), true)->button()])
+                            ->persistent()->send();
+                    }),
+                Action::make('review')->label('Review & terbitkan')->icon(Heroicon::OutlinedEye)->color('warning')->button()->size('sm')
+                    ->visible(fn (SeoKeyword $k) => $k->page()?->status === 'draft')
+                    ->modalHeading(fn (SeoKeyword $k) => 'Review: '.$k->page()->h1)
+                    ->modalDescription('Baca halamannya dulu. Jika sudah oke, klik Terbitkan. Ingin mengubah teks? Klik "Ubah teks".')
+                    ->schema(fn (SeoKeyword $k) => [Text::make(new HtmlString(self::reviewHtml($k->page())))])
+                    ->modalSubmitActionLabel('Terbitkan')
+                    ->extraModalFooterActions(fn (SeoKeyword $k) => [
+                        Action::make('editText')->label('Ubah teks')->color('gray')->url(SeoPageResource::getUrl('edit', ['record' => $k->page()])),
+                        Action::make('newPhoto')->label('Buat foto lagi')->color('gray')->icon(Heroicon::OutlinedPhoto)
+                            ->action(function () use ($k) {
+                                $err = SeoImage::attach($k->page());
+                                $err ? Notification::make()->danger()->title('Foto gagal dibuat')->body($err)->send()
+                                    : Notification::make()->success()->title('Foto baru dibuat')->body('Buka "Review & terbitkan" lagi untuk melihatnya.')->send();
+                            }),
+                    ])
+                    ->action(function (SeoKeyword $record) {
+                        $page = $record->page();
+                        $page->update(['status' => 'published']);
+                        Notification::make()->success()->title('Halaman terbit')
+                            ->body('Tayang di '.$page->url().'. Google akan menemukannya lewat sitemap; ranking & status index muncul otomatis di sini.')
+                            ->actions([Action::make('open')->label('Buka halaman')->url($page->url(), true)])->send();
                     }),
                 ActionGroup::make([
                     Action::make('google')->label('Cek di Google')->icon(Heroicon::OutlinedMagnifyingGlass)

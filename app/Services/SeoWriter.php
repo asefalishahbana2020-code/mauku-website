@@ -108,6 +108,9 @@ class SeoWriter
             ->filter(fn ($v, $k) => $v && in_array($k, $keywords, true))->all();
     }
 
+    /** Pesan bila foto AI gagal dibuat pada write() terakhir. */
+    public static ?string $imageError = null;
+
     public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false, ?string $image = null): SeoPage
     {
         // Target densitas ±1–2% dari ±850 kata, dihitung per jumlah kata di kata kunci.
@@ -148,7 +151,7 @@ class SeoWriter
         }
         $clean = fn ($t) => preg_replace('/\n{3,}/', "\n\n", trim(strip_tags((string) $t)));
 
-        return SeoPage::create([
+        $page = SeoPage::create([
             'slug' => $slug, 'branch' => $branch, 'area' => $area, 'keyword' => mb_strtolower($keyword), 'keywords_alt' => array_values($alt),
             'title' => $plain($d['title'] ?? $keyword, 80), 'meta_description' => $plain($d['meta_description'] ?? '', 180), 'h1' => $plain($d['h1'], 120),
             'intro' => $clean($d['intro'] ?? ''),
@@ -156,9 +159,13 @@ class SeoWriter
                 'subs' => collect(is_array($s['subs'] ?? null) ? $s['subs'] : [])->filter(fn ($h) => is_array($h) && ! empty($h['h3']))
                     ->map(fn ($h) => ['h3' => $plain($h['h3'], 120), 'body' => $clean($h['body'] ?? '')])->take(4)->values()->all()])->values()->all(),
             'faqs' => collect($d['faqs'] ?? [])->filter(fn ($f) => is_array($f) && ! empty($f['q']))->map(fn ($f) => ['q' => $plain($f['q'], 200), 'a' => $clean($f['a'] ?? '')])->values()->all(),
-            'image' => $image ?: SeoPage::pickGalleryImage($keyword),
+            'image' => $image,
             'status' => $publish ? 'published' : 'draft', 'ai_generated' => true,
         ]);
+        // Foto utama dibuat Gemini sesuai isi halaman (bukan dari Galeri), kecuali admin mengunggah sendiri.
+        self::$imageError = $image ? null : SeoImage::attach($page);
+
+        return $page->refresh();
     }
 
     public static function askPublic(string $prompt, float $temp = 0.4): string
