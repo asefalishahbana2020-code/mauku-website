@@ -22,6 +22,8 @@ return new class extends Migration
             $t->string('reason', 300)->nullable();
             $t->string('h1_idea', 120)->nullable();
             $t->boolean('ai_found')->default(false);
+            $t->unsignedInteger('volume')->nullable();           // pencarian Google per bulan
+            $t->boolean('volume_ai')->default(true);             // true = perkiraan AI (≈)
             $t->unsignedSmallInteger('position')->nullable();      // posisi terakhir di Google (0 = tidak ada di 100 besar)
             $t->unsignedSmallInteger('prev_position')->nullable();
             $t->unsignedSmallInteger('best_position')->nullable();

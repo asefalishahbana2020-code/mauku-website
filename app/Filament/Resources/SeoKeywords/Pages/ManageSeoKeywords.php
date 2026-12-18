@@ -69,7 +69,7 @@ class ManageSeoKeywords extends ManageRecords
                         }
                         SeoKeyword::create([
                             'keyword' => $r['keyword'], 'branch' => $data['branch'], 'area' => $area, 'intent' => array_key_exists($r['intent'], SeoKeyword::INTENTS) ? $r['intent'] : null,
-                            'priority' => $r['priority'], 'difficulty' => $r['difficulty'] ?? null, 'reason' => $r['reason'] ?: null, 'h1_idea' => ($r['h1'] ?? '') ?: null, 'ai_found' => true,
+                            'priority' => $r['priority'], 'difficulty' => $r['difficulty'] ?? null, 'reason' => $r['reason'] ?: null, 'h1_idea' => ($r['h1'] ?? '') ?: null, 'ai_found' => true, 'volume' => $r['volume'] ?? null, 'volume_ai' => true,
                         ]);
                         $added++;
                     }
@@ -90,7 +90,18 @@ class ManageSeoKeywords extends ManageRecords
                 }),
             Action::make('connect')->label('Sambungkan Search Console')->icon(Heroicon::OutlinedLink)->color('gray')
                 ->visible(fn () => ! GscApi::enabled())->url(GscSettings::getUrl()),
-            CreateAction::make()->label('Tambah manual'),
+            CreateAction::make()->label('Tambah manual')
+                ->after(function (SeoKeyword $record) {
+                    // Volume kosong → AI isi otomatis (perkiraan ≈), tanpa kerja manual.
+                    if ($record->volume || ! SeoWriter::enabled()) {
+                        return;
+                    }
+                    try {
+                        $v = SeoWriter::volumes([$record->keyword], (string) ($record->area ?: $record->branch))[$record->keyword] ?? null;
+                        $v && $record->forceFill(['volume' => $v, 'volume_ai' => true])->saveQuietly();
+                    } catch (Throwable) {
+                    }
+                }),
         ];
     }
 }

@@ -39,6 +39,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Densitas kata kunci sekitar 1–2%.
 - Satu foto utama per halaman, dengan alt dan og:image sesuai kata kunci.
 - Menu "Target kata kunci": Gemini berperan sebagai spesialis SEO lokal terbaik dan merekomendasikan kata kunci.
+- Setiap kata kunci punya **volume pencarian per bulan**. AI mengisinya otomatis sebagai perkiraan (≈), angka dari Keyword Planner boleh diketik, dan tayangan nyata dari Search Console ditampilkan di sampingnya.
 - Laporan progres ranking dan status index per kata kunci.
 - Ranking ditarik **otomatis** dari Google Search Console lewat akun layanan, hanya-baca. Setup Search Console wajib.
 

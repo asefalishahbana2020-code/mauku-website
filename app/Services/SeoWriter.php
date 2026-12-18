@@ -60,9 +60,9 @@ class SeoWriter
             .($focus ? ", fokus layanan: {$focus}" : '').'. '
             .'Pilih campuran: kata kunci layanan + area (mis. "pijat panggilan '.$area.'"), kata kunci kebutuhan (mis. ibu hamil, anak), dan kata kunci "terdekat". '
             .'Utamakan yang sesuai layanan yang benar-benar ada. Jangan memasukkan kata kunci harga/murah/promo. '
-            .'Jangan mengarang angka volume pencarian. priority: "tinggi", "sedang", atau "rendah" berdasarkan perkiraan peluang menang dan niat booking. '
+            .'volume: PERKIRAAN jumlah pencarian Google per bulan untuk kata kunci itu persis (angka bulat realistis; kata kunci lokal kecamatan biasanya 10–500, tingkat kota 100–5.000), berdasarkan Google Trends, saran otomatis Google, dan pengetahuanmu. priority: "tinggi", "sedang", atau "rendah" berdasarkan perkiraan peluang menang dan niat booking. '
             .'difficulty: "mudah|sedang|sulit" dari kuatnya pesaing yang terlihat di halaman 1 Google (situs besar/direktori = sulit). '
-            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat alasan bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "h1": "ide judul H1 berisi kata kunci"}.';
+            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat alasan bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "volume": 0, "h1": "ide judul H1 berisi kata kunci"}.';
 
         $text = self::ask($prompt, true, 0.3);
         $taken = SeoPage::query()->pluck('keyword')->map(fn ($k) => mb_strtolower($k))->all();
@@ -73,12 +73,41 @@ class SeoWriter
             'priority' => in_array($r['priority'] ?? '', ['tinggi', 'sedang', 'rendah'], true) ? $r['priority'] : 'sedang',
             'difficulty' => in_array($r['difficulty'] ?? '', ['mudah', 'sedang', 'sulit'], true) ? $r['difficulty'] : null,
             'h1' => Str::limit(trim((string) ($r['h1'] ?? '')), 115, ''),
+            'volume' => self::num($r['volume'] ?? null),
         ])->filter(fn ($r) => $r['keyword'] !== '' && ! preg_match('/murah|harga|promo|diskon/u', $r['keyword']))
             ->reject(fn ($r) => in_array($r['keyword'], $taken, true))
             ->unique('keyword')->sortBy(fn ($r) => ['tinggi' => 0, 'sedang' => 1, 'rendah' => 2][$r['priority']])->values()->all();
     }
 
     /** Tulis halaman lengkap dan simpan sebagai SeoPage. */
+    /** Angka volume dari jawaban AI ("1.300", "1300/bln", 1300) → int atau null. */
+    private static function num($v): ?int
+    {
+        $n = (int) preg_replace('/\D/', '', (string) (is_array($v) ? '' : $v));
+
+        return $n > 0 ? min($n, 10000000) : null;
+    }
+
+    /**
+     * Perkirakan volume pencarian Google per bulan untuk beberapa kata kunci sekaligus.
+     *
+     * @return array<string,int> kata kunci (huruf kecil) => volume
+     */
+    public static function volumes(array $keywords, string $area = 'Bekasi'): array
+    {
+        $keywords = array_values(array_filter(array_map(fn ($k) => mb_strtolower(trim((string) $k)), $keywords)));
+        if (! $keywords) {
+            return [];
+        }
+        $text = self::ask(self::PERSONA.' Perkirakan volume pencarian Google per bulan (Indonesia, area '.$area.') untuk kata kunci berikut, persis sama tulisannya: '
+            .implode('; ', $keywords).'. Pakai Google Search, Google Trends dan saran otomatis Google sebagai patokan; angka bulat realistis (lokal kecamatan biasanya 10–500, kota 100–5.000). '
+            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "volume": 0}.', true, 0.2);
+
+        return collect(KolScout::parse($text))
+            ->mapWithKeys(fn ($r) => [mb_strtolower(trim((string) ($r['keyword'] ?? ''))) => self::num($r['volume'] ?? null)])
+            ->filter(fn ($v, $k) => $v && in_array($k, $keywords, true))->all();
+    }
+
     public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false, ?string $image = null): SeoPage
     {
         // Target densitas ±1–2% dari ±850 kata, dihitung per jumlah kata di kata kunci.

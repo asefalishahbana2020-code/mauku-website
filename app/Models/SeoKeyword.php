@@ -10,7 +10,7 @@ class SeoKeyword extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['ai_found' => 'boolean', 'checked_at' => 'datetime', 'gsc_at' => 'datetime', 'index_checked_at' => 'datetime'];
+    protected $casts = ['volume_ai' => 'boolean', 'ai_found' => 'boolean', 'checked_at' => 'datetime', 'gsc_at' => 'datetime', 'index_checked_at' => 'datetime'];
 
     public const INTENTS = ['booking' => 'Mau booking', 'info' => 'Cari info', 'banding' => 'Membandingkan'];
 
@@ -22,6 +22,10 @@ class SeoKeyword extends Model
     {
         static::saving(function (SeoKeyword $k) {
             $k->keyword = mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $k->keyword)));
+            // Angka volume diketik manusia (mis. dari Keyword Planner) = bukan perkiraan AI.
+            if ($k->volume && $k->isDirty('volume') && ! $k->isDirty('volume_ai')) {
+                $k->volume_ai = false;
+            }
         });
     }
 
@@ -72,5 +76,11 @@ class SeoKeyword extends Model
     public function page(): ?SeoPage
     {
         return SeoPage::query()->where('keyword', $this->keyword)->first();
+    }
+
+    /** Tayangan nyata per bulan dari Search Console (28 hari → 30 hari). */
+    public function volumeReal(): ?int
+    {
+        return $this->gsc_impressions ? (int) round($this->gsc_impressions * 30 / 28) : null;
     }
 }

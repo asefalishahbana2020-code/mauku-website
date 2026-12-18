@@ -60,6 +60,8 @@ class SeoKeywordResource extends Resource
             Select::make('priority')->label('Prioritas')->options(SeoKeyword::PRIORITIES)->default('sedang')->required(),
             Select::make('intent')->label('Niat pencari')->options(SeoKeyword::INTENTS),
             Select::make('difficulty')->label('Persaingan')->options(SeoKeyword::DIFFICULTIES),
+            TextInput::make('volume')->label('Volume pencarian / bulan')->numeric()->minValue(0)
+                ->helperText('Kosongkan = diisi AI otomatis (perkiraan ≈). Isi angka dari Google Keyword Planner jika ada.'),
             TextInput::make('h1_idea')->label('Ide judul H1')->maxLength(120)->columnSpanFull(),
             Textarea::make('reason')->label('Alasan')->rows(2)->maxLength(300)->columnSpanFull(),
         ]);
@@ -80,6 +82,10 @@ class SeoKeywordResource extends Resource
                         $k->area ?: $k->branch,
                     ])))
                     ->tooltip(fn (SeoKeyword $k) => $k->reason),
+                TextColumn::make('volume')->label('Volume / bln')->sortable()
+                    ->state(fn (SeoKeyword $k) => $k->volume ? ($k->volume_ai ? '≈' : '').number_format($k->volume, 0, ',', '.') : '–')
+                    ->description(fn (SeoKeyword $k) => $k->volumeReal() ? 'nyata ±'.number_format($k->volumeReal(), 0, ',', '.').' tayang' : ($k->volume ? ($k->volume_ai ? 'perkiraan AI' : 'Keyword Planner') : null))
+                    ->tooltip('Berapa kali kata kunci ini dicari di Google per bulan. ≈ = perkiraan AI. "Tayang nyata" = berapa kali halaman Mauku muncul untuk kata kunci ini (Search Console, per bulan).'),
                 TextColumn::make('page_status')->label('Halaman')->badge()
                     ->state(fn (SeoKeyword $k) => ($p = $k->page()) ? ($p->status === 'published' ? 'Terbit' : 'Draft') : 'Belum ada')
                     ->color(fn ($state) => ['Terbit' => 'success', 'Draft' => 'warning'][$state] ?? 'gray')
