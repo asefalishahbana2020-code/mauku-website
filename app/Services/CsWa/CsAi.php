@@ -41,6 +41,9 @@ class CsAi
     public static function handle(WaConversation $c): void
     {
         $last = $c->messages()->latest('id')->first();
+        if (($owner = Setting::get('erp_owner_wa')) && Sendwia::phone((string) $owner) === $c->phone) {
+            return; // chat dari Owner (mis. balasan laporan harian): tidak dijawab AI
+        }
         if (! $last || $last->direction !== 'in' || $c->ai_paused || ! self::enabled()) {
             if ($last && $last->direction === 'in' && ! $c->needs_human) {
                 $c->update(['needs_human' => true, 'human_reason' => $c->ai_paused ? 'Dipegang CS' : 'CS AI mati']);

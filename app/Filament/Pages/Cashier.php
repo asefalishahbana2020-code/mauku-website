@@ -16,10 +16,11 @@ use App\Models\Transaction;
 use App\Models\Treatment;
 use App\Services\Erp\Calc;
 use App\Services\Erp\DailyReport;
+use App\Services\Erp\Fraud;
 use App\Services\Erp\Loyalty;
 use App\Services\Erp\Pos;
+use App\Services\Erp\Receipt;
 use App\Services\Erp\Stock;
-use App\Support\Access;
 use App\Support\Erp;
 use App\Support\RoleGate;
 use BackedEnum;
@@ -37,6 +38,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Url;
 use RuntimeException;
 
@@ -76,7 +78,7 @@ class Cashier extends Page
 
     private function blank(): array
     {
-        return ['booking_id' => null, 'location' => 'store', 'customer_id' => null, 'customer_name' => null, 'customer_phone' => null, 'discount' => null, 'notes' => null, 'promo_code' => null,
+        return ['booking_id' => null, 'location' => 'store', 'customer_id' => null, 'customer_name' => null, 'customer_phone' => null, 'discount' => null, 'notes' => null, 'promo_code' => null, 'approval_pin' => null,
             'items' => [['type' => 'service', 'treatment_id' => null, 'therapist_id' => null, 'qty' => 1, 'price' => null, 'discount' => null]],
             'payments' => [['method' => 'tunai', 'amount' => null, 'reference' => null]]];
     }
@@ -173,7 +175,7 @@ class Cashier extends Page
                     TextInput::make('qty')->label('Jml')->numeric()->minValue(1)->maxValue(100)->default(1)->live(debounce: 500)->columnSpan(['default' => 2, 'md' => 2])
                         ->visible(fn (Get $get) => in_array($get('type'), ['service', 'gift'], true)),
                     TextInput::make('price')->label(fn (Get $get) => in_array($get('type'), ['topup', 'gift'], true) ? 'Nominal (Rp)' : 'Harga (Rp)')->numeric()->minValue(0)->live(debounce: 500)
-                        ->readOnly(fn (Get $get) => $get('type') === 'service' && ! Access::full())
+                        ->readOnly(fn (Get $get) => $get('type') === 'service' && ! Fraud::mayApprove())
                         ->columnSpan(['default' => 1, 'md' => 3])
                         ->visible(fn (Get $get) => in_array($get('type'), ['service', 'topup', 'gift'], true) && ! $get('use_package_item_id'))
                         ->required(fn (Get $get) => in_array($get('type'), ['topup', 'gift'], true)),
@@ -184,8 +186,14 @@ class Cashier extends Page
                     TextInput::make('promo_code')->label('Kode voucher')->placeholder('opsional')->maxLength(30)->live(debounce: 700)
                         ->helperText('Promo otomatis langsung terpasang; dipilih potongan terbesar.'),
                     TextInput::make('discount')->label('Diskon nota')->numeric()->minValue(0)->prefix('Rp')->live(debounce: 500),
-                    Textarea::make('notes')->label('Catatan')->rows(1)->maxLength(500),
+                    Textarea::make('notes')->label('Catatan')->rows(1)->maxLength(500)
+                        ->required(fn () => (bool) $this->approval()['dropped'])
+                        ->validationMessages(['required' => 'Tulis alasan layanan booking yang tidak ada di nota.'])
+                        ->helperText(fn () => ($d = $this->approval()['dropped']) ? '⚠️ Ada di booking tapi tidak di nota: '.implode(', ', $d).'. Tulis alasannya (tercatat di Anti-fraud).' : null),
                 ]),
+                TextInput::make('approval_pin')->label('PIN Owner')->password()->autocomplete('new-password')->maxLength(12)
+                    ->visible(fn () => Fraud::needsPin() && $this->approval()['reasons'])
+                    ->helperText(fn () => 'Perlu persetujuan Owner: '.implode(' & ', $this->approval()['reasons']).'. Minta Owner mengetik PIN-nya.'),
             ]),
             Section::make('Pembayaran')->compact()->schema([
                 Repeater::make('payments')->hiddenLabel()->minItems(1)->maxItems(3)->addActionLabel('Bayar campuran (tambah metode)')->reorderable(false)->columns(3)->schema([
@@ -232,11 +240,11 @@ class Cashier extends Page
         $error = null;
         $rows = array_values(array_filter($this->data['items'] ?? [], fn ($r) => ($r['type'] ?? 'service') !== 'service' || filled($r['treatment_id'] ?? null)));
         try {
-            $q = Pos::quote(['items' => $rows] + $this->data, $this->customer(), Access::full());
+            $q = Pos::quote(['items' => $rows] + $this->data, $this->customer(), Fraud::mayApprove());
         } catch (RuntimeException $e) {
             $error = $e->getMessage();
             try {
-                $q = Pos::quote(['items' => $rows, 'promo_code' => null] + $this->data, $this->customer(), Access::full());
+                $q = Pos::quote(['items' => $rows, 'promo_code' => null] + $this->data, $this->customer(), Fraud::mayApprove());
             } catch (RuntimeException) {
                 $q = Pos::quote(['items' => [], 'promo_code' => null] + $this->data, null);
             }
@@ -250,6 +258,53 @@ class Cashier extends Page
             'short' => max(0, $calc['total'] - $paid), 'promo_name' => $q['promoModel']?->label(), 'error' => $error,
             'cashback' => $this->customer() ? Calc::cashbackAmount($calc, $saldo, $q['cashbackRate']) : 0,
         ];
+    }
+
+    /**
+     * Tindakan berisiko di keranjang: harga layanan diturunkan, diskon manual melebihi batas persen.
+     *
+     * @return array{over: int, disc: int, big: bool, reasons: array<int, string>, dropped: array<int, string>}
+     */
+    public function approval(): array
+    {
+        $loc = Pos::location($this->data ?? []);
+        if (($b = Booking::with('items')->find($this->data['booking_id'] ?? null))) {
+            $loc = $b->location === 'home' ? 'home' : 'store';
+        }
+        $gross = 0;
+        $over = 0;
+        $disc = max(0, (int) ($this->data['discount'] ?? 0));
+        foreach ($this->data['items'] ?? [] as $r) {
+            if (($r['type'] ?? 'service') !== 'service' || empty($r['treatment_id']) || ! empty($r['use_package_item_id']) || ! ($t = Treatment::find($r['treatment_id']))) {
+                continue;
+            }
+            $qty = max(1, (int) ($r['qty'] ?? 1));
+            $list = $t->priceFor($loc);
+            $gross += $list * $qty;
+            if (filled($r['price'] ?? null) && (int) $r['price'] < $list) {
+                $over += ($list - (int) $r['price']) * $qty;
+            }
+            $disc += max(0, (int) ($r['discount'] ?? 0));
+        }
+        $big = $disc > 0 && $disc > $gross * Fraud::discountPct() / 100;
+        // layanan di booking yang dihapus dari keranjang (tambah layanan boleh; yang berkurang dicatat)
+        $dropped = [];
+        if ($b) {
+            $cart = collect($this->data['items'] ?? [])->where('type', 'service')->pluck('treatment_id')->map(fn ($v) => (int) $v)->countBy()->all();
+            foreach ($b->items()->with('treatment')->get() as $bi) {
+                if (($cart[$bi->treatment_id] ?? 0) > 0) {
+                    $cart[$bi->treatment_id]--;
+                } else {
+                    $dropped[] = $bi->treatment?->name ?? 'layanan #'.$bi->treatment_id;
+                }
+            }
+        }
+        $reasons = array_values(array_filter([
+            $over ? 'harga diturunkan '.Erp::rp($over) : null,
+            $big ? 'diskon '.Erp::rp($disc).' melebihi '.rtrim(rtrim(number_format(Fraud::discountPct(), 1, ',', ''), '0'), ',').'%' : null,
+        ]));
+
+        return ['over' => $over, 'disc' => $disc, 'big' => $big, 'reasons' => $reasons, 'dropped' => $dropped];
     }
 
     /** Satu metode tanpa jumlah = uang pas. */
@@ -268,13 +323,28 @@ class Cashier extends Page
         $this->form->validate();
         $data = $this->data;
         $data['payments'] = $this->payments($this->totals()['total'])->all();
+        $ap = $this->approval();
+        $withPin = $ap['reasons'] && Fraud::needsPin();
         try {
-            $trx = Pos::checkout($data, Access::full());
+            if ($withPin) {
+                Fraud::checkPin($data['approval_pin'] ?? null, implode(' & ', $ap['reasons']));
+            }
+            $trx = Pos::checkout($data, Fraud::mayApprove());
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('Belum bisa disimpan')->body($e->getMessage())->persistent()->send();
 
             return;
         }
+        if ($ap['over']) {
+            Fraud::log('harga', $ap['over'], $trx->number.' · harga diturunkan', ['transaction_id' => $trx->id], $withPin);
+        }
+        if ($ap['dropped']) {
+            Fraud::log('kurang_layanan', 0, $trx->number.' · tidak dinotakan: '.implode(', ', $ap['dropped']).' · '.($data['notes'] ?? ''), ['transaction_id' => $trx->id, 'booking_id' => $trx->booking_id]);
+        }
+        if ($ap['big']) {
+            Fraud::log('diskon', $ap['disc'], $trx->number.' · diskon manual', ['transaction_id' => $trx->id], $withPin);
+        }
+        Receipt::queue($trx);
         $this->lastId = $trx->id;
         $this->booking = null;
         $this->resetCart();
@@ -329,21 +399,34 @@ class Cashier extends Page
                         return null;
                     }
                     $sum = Pos::summary($s);
+                    $open = Fraud::noNota(today()->toDateString());
+                    $warn = $open->isNotEmpty() ? new HtmlString('<br><b style="color:#b45309">⚠️ '.$open->count().' pelanggan sudah datang tapi belum ada nota: '
+                        .e($open->map(fn ($b) => $b->customer_name.($b->date->isToday() ? '' : ' ('.$b->date->translatedFormat('d M').')'))->implode(', '))
+                        .'.</b> Buat notanya dulu, atau tulis alasannya di catatan (tercatat di laporan Owner).') : '';
+                    if (Fraud::blind()) {
+                        return new HtmlString(e($sum['count'].' nota hari ini. Hitung uang tunai di laci lalu isi jumlahnya. Angka seharusnya tidak ditampilkan; selisih dilaporkan ke Owner.').$warn);
+                    }
 
-                    return $sum['count'].' nota · '.Erp::rp($sum['total']).'. Tunai seharusnya di laci: '.Erp::rp($sum['expected_cash'])
-                        .' (modal '.Erp::rp($s->opening_cash).' + tunai '.Erp::rp($sum['methods']['tunai']).'). Transfer '.Erp::rp($sum['methods']['transfer']).', QRIS '.Erp::rp($sum['methods']['qris']).'.';
+                    return new HtmlString(e($sum['count'].' nota · '.Erp::rp($sum['total']).'. Tunai seharusnya di laci: '.Erp::rp($sum['expected_cash'])
+                        .' (modal '.Erp::rp($s->opening_cash).' + tunai '.Erp::rp($sum['methods']['tunai']).'). Transfer '.Erp::rp($sum['methods']['transfer']).', QRIS '.Erp::rp($sum['methods']['qris']).'.').$warn);
                 })
                 ->schema([
                     TextInput::make('closing_cash')->label('Uang tunai yang dihitung di laci')->numeric()->minValue(0)->prefix('Rp')->required(),
-                    Textarea::make('notes')->label('Catatan')->rows(2)->maxLength(500),
+                    Textarea::make('notes')->label('Catatan')->rows(2)->maxLength(500)
+                        ->required(fn () => Fraud::noNota(today()->toDateString())->isNotEmpty())
+                        ->validationMessages(['required' => 'Tulis alasan untuk pelanggan yang datang tanpa nota.']),
                 ])
                 ->action(function (array $data) {
                     try {
+                        $shiftId = Shift::current()?->id;
                         $r = Pos::close((int) $data['closing_cash'], $data['notes'] ?? null);
                         $d = $r['difference'];
-                        $wa = DailyReport::ownerWa(today()->toDateString());
-                        Notification::make()->{$d === 0 ? 'success' : 'warning'}()->title('Kasir ditutup')
-                            ->body($d === 0 ? 'Uang laci pas.' : ($d > 0 ? 'Lebih ' : 'Kurang ').Erp::rp(abs($d)).' dari seharusnya.')
+                        Fraud::onClose($r, (int) $shiftId, $data['notes'] ?? null);
+                        $why = Fraud::sendOwner(today()->toDateString());
+                        $wa = $why ? DailyReport::ownerWa(today()->toDateString()) : null;
+                        $body = Fraud::blind() ? 'Hasil hitung sudah dicatat.' : ($d === 0 ? 'Uang laci pas.' : ($d > 0 ? 'Lebih ' : 'Kurang ').Erp::rp(abs($d)).' dari seharusnya.');
+                        Notification::make()->{($d === 0 || Fraud::blind()) ? 'success' : 'warning'}()->title('Kasir ditutup')
+                            ->body($body.($why ? '' : ' Laporan harian sudah terkirim otomatis ke WA Owner.'))
                             ->actions($wa ? [Action::make('report')->label('Kirim laporan harian ke WA Owner')->button()->url($wa, shouldOpenInNewTab: true)] : [])
                             ->persistent()->send();
                     } catch (RuntimeException $e) {

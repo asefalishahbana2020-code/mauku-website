@@ -76,6 +76,10 @@ class DailyReport
         if ($r['open_shift']) {
             $l[] = 'Kasir masih terbuka (belum ditutup).';
         }
+        if ($fraud = Fraud::dayLines($r['date']->toDateString())) {
+            $l[] = '⚠️ Anti-fraud:';
+            array_push($l, ...$fraud);
+        }
         $l[] = 'Pengeluaran: '.($r['expenses'] ? $rp($r['expenses']).' ('.collect($r['expense_list'])->map(fn ($v, $k) => $k.' '.$rp($v))->implode(', ').')' : 'tidak ada');
         $l[] = '';
         $b = $r['bookings'];

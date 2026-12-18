@@ -51,7 +51,8 @@ class SiteSettings extends Page
 
     public function mount(): void
     {
-        $values = Setting::all_();
+        // rahasia (mis. PIN Owner teracak) tidak pernah dikirim ke browser
+        $values = array_filter(Setting::all_(), fn ($k) => ! str_ends_with((string) $k, '_secret'), ARRAY_FILTER_USE_KEY);
         $values['sections'] = self::normalizeSections($values['sections'] ?? []);
         $this->form->fill($values);
     }
