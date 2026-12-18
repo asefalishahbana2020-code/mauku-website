@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use App\Services\GoogleAdsOffline;
 use App\Support\RoleGate;
+use App\Support\SetupGuide;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -99,9 +100,9 @@ class AdSettings extends SiteSettings
             Tab::make('Meta Ads')->icon(Heroicon::OutlinedMegaphone)->badge($mb)->badgeColor($mc)->schema([
                 Section::make('1. Sambungkan Meta (Facebook & Instagram)')->columns(2)->schema([
                     TextInput::make('meta_pixel_id')->label('Pixel ID')->placeholder('123456789012345')->regex('/^\d{10,20}$/')
-                        ->helperText('Events Manager › Sumber data › pilih Pixel › angka 15–16 digit.'),
+                        ->helperText(SetupGuide::help('Sumber data › pilih Pixel › salin angka 15–16 digit.', ['Buka Events Manager' => 'https://business.facebook.com/events_manager2'])),
                     TextInput::make('meta_capi_token')->label('Token Conversions API')->password()->revealable()
-                        ->helperText('Events Manager › Pixel › Pengaturan › Buat token akses. Wajib untuk Qualified & Booking.'),
+                        ->helperText(SetupGuide::help('Pixel › Pengaturan › Buat token akses. Wajib untuk Qualified & Booking.', ['Buka Events Manager' => 'https://business.facebook.com/events_manager2'])),
                 ]),
                 Section::make('2. Event yang dikirim otomatis')->schema([self::events([
                     ['Kunjungan', 'PageView', 'Browser + server', $mPixel, 'Isi Pixel ID'],
@@ -112,15 +113,15 @@ class AdSettings extends SiteSettings
                 ])]),
                 Section::make('3. Uji (opsional)')->collapsed()->schema([
                     TextInput::make('meta_test_event_code')->label('Test event code')->placeholder('TEST12345')->maxLength(20)
-                        ->helperText('Events Manager › Uji event. Isi hanya saat menguji, lalu kosongkan lagi.'),
+                        ->helperText(SetupGuide::help('Uji event › salin kode. Isi hanya saat menguji, lalu kosongkan lagi.', ['Buka Events Manager' => 'https://business.facebook.com/events_manager2'])),
                 ]),
             ]),
             Tab::make('Google Ads')->icon(Heroicon::OutlinedMagnifyingGlassCircle)->badge($gb)->badgeColor($gc)->schema([
                 Section::make('1. Sambungkan Google')->columns(2)->schema([
                     TextInput::make('ga4_id')->label('Google Analytics 4 – Measurement ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]+$/')
-                        ->helperText('Analytics › Admin › Aliran data › Web. Langkah lengkap: SEO & Pengunjung › Google Analytics.'),
+                        ->helperText(SetupGuide::help('Admin › Aliran data › Web › salin ID G-…. Langkah lengkap: menu SEO & Pengunjung › Google Analytics.', ['Buka Google Analytics' => 'https://analytics.google.com/'])),
                     TextInput::make('gads_id')->label('Google Ads – Conversion ID')->placeholder('AW-123456789')->regex('/^AW-\d+$/')
-                        ->helperText('Google Ads › Sasaran › Konversi › tindakan "Klik WhatsApp" › Penyiapan tag.'),
+                        ->helperText(SetupGuide::help('Tindakan konversi "Klik WhatsApp" › Penyiapan tag › salin AW-….', ['Buka Konversi Google Ads' => 'https://ads.google.com/aw/conversions'])),
                     TextInput::make('gads_label')->label('Google Ads – Conversion label (klik WA)')->placeholder('AbCdEfGhIjKlMnOp')->maxLength(60)
                         ->helperText('Di halaman yang sama, bagian setelah garis miring: AW-…/label.'),
                     TextInput::make('gtm_id')->label('Google Tag Manager (opsional)')->placeholder('GTM-XXXXXXX')->regex('/^GTM-[A-Z0-9]+$/')
@@ -149,9 +150,9 @@ class AdSettings extends SiteSettings
             Tab::make('TikTok Ads')->icon(Heroicon::OutlinedMusicalNote)->badge($tb)->badgeColor($tc)->schema([
                 Section::make('1. Sambungkan TikTok')->columns(2)->schema([
                     TextInput::make('tiktok_pixel_id')->label('Pixel ID')->placeholder('C1ABCDEF2GHIJKLMN3OP')->regex('/^[A-Z0-9]{10,30}$/')
-                        ->helperText('TikTok Ads Manager › Aset › Event › Web › pilih Pixel.'),
+                        ->helperText(SetupGuide::help('Event web › pilih Pixel › salin ID.', ['Buka TikTok Events' => 'https://ads.tiktok.com/i18n/events_manager'])),
                     TextInput::make('tiktok_events_token')->label('Token Events API')->password()->revealable()
-                        ->helperText('Di halaman Pixel › Pengaturan › Buat token akses. Wajib untuk Qualified & Booking.'),
+                        ->helperText(SetupGuide::help('Pixel › Pengaturan › Buat token akses. Wajib untuk Qualified & Booking.', ['Buka TikTok Events' => 'https://ads.tiktok.com/i18n/events_manager'])),
                 ]),
                 Section::make('2. Event yang dikirim otomatis')->schema([self::events([
                     ['Kunjungan', 'Pageview', 'Browser', $tPixel, 'Isi Pixel ID'],
@@ -162,7 +163,7 @@ class AdSettings extends SiteSettings
                 ])]),
                 Section::make('3. Uji (opsional)')->collapsed()->schema([
                     TextInput::make('tiktok_test_event_code')->label('Test event code')->placeholder('TEST12345')->maxLength(20)
-                        ->helperText('TikTok Events Manager › Uji event. Isi hanya saat menguji, lalu kosongkan lagi.'),
+                        ->helperText(SetupGuide::help('Uji event › salin kode. Isi hanya saat menguji, lalu kosongkan lagi.', ['Buka TikTok Events' => 'https://ads.tiktok.com/i18n/events_manager'])),
                 ]),
             ]),
             Tab::make('Aturan chat WA')->icon(Heroicon::OutlinedChatBubbleLeftRight)->schema([

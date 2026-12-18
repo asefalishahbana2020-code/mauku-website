@@ -8,6 +8,7 @@ use App\Services\AiAnalyst;
 use App\Services\CsWa\CsAi;
 use App\Services\CsWa\Sendwia;
 use App\Support\RoleGate;
+use App\Support\SetupGuide;
 use BackedEnum;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -57,7 +58,7 @@ class CsSettings extends SiteSettings
 
         return [
             Section::make('1. Sambungkan Sendwia')
-                ->description('Sendwia › Pengaturan › API Keys › buat key › salin & tempel di sini. Jangan kirim key ke chat siapa pun.')
+                ->description(SetupGuide::help('Login Sendwia › Pengaturan › API Keys › buat key › salin & tempel di sini. Jangan kirim key ke chat siapa pun.', ['Buka Sendwia' => 'https://sendwia.com']))
                 ->columns(2)->schema([
                     TextInput::make('cs_sendwia_key')->label('API key Sendwia')->password()->revealable()->maxLength(300),
                     Select::make('cs_account_id')->label('Nomor CS')->native(false)

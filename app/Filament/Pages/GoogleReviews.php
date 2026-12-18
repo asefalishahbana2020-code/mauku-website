@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use App\Support\ReviewLink;
 use App\Support\RoleGate;
+use App\Support\SetupGuide;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -57,7 +58,7 @@ class GoogleReviews extends Page
             ->schema([
                 TextInput::make('url')->label('Link tulis ulasan Google')->url()->maxLength(300)->required()
                     ->placeholder('https://g.page/r/xxxxxxxx/review')
-                    ->helperText('Google Maps (akun pemilik) › Bisnis Anda › Minta ulasan › Salin link.'),
+                    ->helperText(SetupGuide::help('Login akun pemilik › profil Mauku › <b>Minta ulasan</b> › Salin link.', ['Buka profil bisnis' => 'https://business.google.com/locations'])),
                 Textarea::make('msg')->label('Pesan WhatsApp')->rows(7)->maxLength(700)
                     ->helperText('{brand} = nama usaha, {link} = link ulasan. Jangan menjanjikan hadiah atau diskon untuk ulasan (dilarang Google).'),
             ])
