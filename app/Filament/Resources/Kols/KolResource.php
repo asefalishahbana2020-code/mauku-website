@@ -110,7 +110,9 @@ class KolResource extends Resource
             TextInput::make('area')->label('Area')->placeholder('mis. Bekasi Timur, Cikarang')->maxLength(78),
             Select::make('status')->label('Status')->options(Kol::STATUSES)->default('kandidat')->required()->live(),
             TextInput::make('url')->label('Link profil / website')->url()->maxLength(295),
-            TextInput::make('contact')->label('Kontak (WA / email manajer)')->maxLength(115),
+            TextInput::make('contact')->label('No. WhatsApp')->tel()->maxLength(115)->placeholder('mis. 0812xxxxxxx')
+                ->helperText('Terisi otomatis bila tercantum di bio IG/TikTok.')
+                ->dehydrateStateUsing(fn ($state) => Kol::normalizeWa($state) ?? (filled($state) ? trim($state) : null)),
             TextInput::make('slug')->label('Nama link')->prefix(preg_replace('#^https?://#', '', rtrim(url('/'), '/')).'/')
                 ->placeholder('otomatis dari nama akun')->maxLength(40)->dehydrateStateUsing(fn ($state) => filled($state) ? strtolower(trim($state)) : null)
                 ->helperText('Huruf kecil, angka, dan tanda minus. Contoh: rina, rinaspa, rina-bekasi.')
@@ -169,7 +171,7 @@ class KolResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Cari nama atau akun')
             ->columns([
-                TextColumn::make('name')->label('KOL / media')->weight('bold')->searchable(['name', 'handle'])
+                TextColumn::make('name')->label('KOL / media')->weight('bold')->wrap()->searchable(['name', 'handle'])
                     ->description(fn (Kol $r) => trim(($r->handle ?? '').' · '.(Kol::KINDS[$r->kind] ?? $r->kind), ' ·'))
                     ->url(fn (Kol $r) => $r->profileUrl(), true)
                     ->icon(fn (Kol $r) => $r->profileUrl() ? Heroicon::OutlinedArrowTopRightOnSquare : null)->iconPosition('after')
@@ -177,6 +179,10 @@ class KolResource extends Resource
                 TextColumn::make('kind')->label('Tipe')->formatStateUsing(fn ($state) => Kol::KINDS[$state] ?? $state)->badge()->color('gray')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('branch')->label('Cabang')->toggleable(isToggledHiddenByDefault: true)->description(fn (Kol $r) => $r->area),
+                TextColumn::make('contact')->label('WA')
+                    ->state(fn (Kol $r) => ($n = Kol::normalizeWa($r->contact)) ? '0'.substr($n, 2) : null)
+                    ->url(fn (Kol $r) => $r->waUrl(), true)->color('success')
+                    ->placeholder('–')->searchable()->tooltip('Chat lewat WhatsApp'),
                 SelectColumn::make('status')->label('Status')->options(Kol::STATUSES)->selectablePlaceholder(false)
                     ->beforeStateUpdated(function (Kol $record, $state) {
                         if (in_array($state, ['deal', 'visit', 'posting', 'selesai'], true)) {
@@ -287,7 +293,7 @@ class KolResource extends Resource
 
                                 return;
                             }
-                            $lines = collect($r['filled'])->map(fn ($v, $k) => '• '.(ReadInsightsAction::LABELS[$k] ?? $k).': <b>'.($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.')).'</b>')->implode('<br>');
+                            $lines = collect($r['filled'])->map(fn ($v, $k) => '• '.(ReadInsightsAction::LABELS[$k] ?? $k).': <b>'.($k === 'contact' ? e($v) : ($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.'))).'</b>')->implode('<br>');
                             Notification::make()->title('Hasil: '.$r['verdict'])
                                 ->{in_array($r['verdict'], ['kurang cocok', 'akun usaha/pesaing'], true) ? 'warning' : 'success'}()
                                 ->body(new HtmlString(($lines ? $lines.'<br><br>' : 'Angka tidak ditemukan di internet.<br><br>').nl2br(e($r['summary'])).'<br><br><i>Angka dari internet = perkiraan. Pastikan dengan screenshot Insights dari KOL.</i>'))
@@ -348,6 +354,7 @@ class KolResource extends Resource
                                 $k === 'engagement_rate' => str_replace('.', ',', (string) $v).'%',
                                 str_ends_with($k, '_pct') => $v.'%',
                                 $k === 'rate_note' => e($v),
+                                $k === 'contact' => e($v),
                                 default => number_format((int) $v, 0, ',', '.'),
                             };
                             $labels = ReadInsightsAction::LABELS + ['rate' => 'Rate', 'transport' => 'Transport', 'rate_note' => 'Isi paket', 'content_rights' => 'Izin video iklan'];
@@ -362,7 +369,7 @@ class KolResource extends Resource
                     Action::make('source')->label('Sumber')->icon(Heroicon::OutlinedLink)->color('gray')
                         ->visible(fn (Kol $r) => filled($r->source_url))->url(fn (Kol $r) => $r->source_url, true),
                     DeleteAction::make(),
-                ])->label('Aksi')->icon(Heroicon::OutlinedEllipsisVertical)->button()->color('primary')->size('sm'),
+                ])->label('Aksi')->tooltip('Aksi')->icon(Heroicon::OutlinedEllipsisVertical)->iconButton()->color('primary'),
             ])
             ->toolbarActions([DeleteBulkAction::make()])
             ->emptyStateHeading(static::$media ? 'Belum ada media lokal' : 'Belum ada KOL lokal')

@@ -26,7 +26,7 @@ class ManageKols extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Influencer per cabang. Klik "Aksi" di tiap baris untuk analisa, ajakan & isi data.';
+        return 'Influencer per cabang. Klik ⋮ di tiap baris untuk analisa, ajakan & isi data.';
     }
 
     protected function getHeaderActions(): array

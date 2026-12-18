@@ -27,6 +27,27 @@ class Kol extends Model
     public const MEDIA_KINDS = ['info', 'media', 'komunitas'];
 
     /** Link profil asli (Instagram / TikTok / …): url tersimpan, atau dibentuk dari @handle. */
+    /** Nomor WA dari teks bebas → "628…" (null bila bukan nomor HP Indonesia yang wajar). */
+    public static function normalizeWa($v): ?string
+    {
+        if (! is_string($v) && ! is_numeric($v)) {
+            return null;
+        }
+        $d = preg_replace('/\D+/', '', (string) $v);
+        if (str_starts_with($d, '0')) {
+            $d = '62'.substr($d, 1);
+        } elseif (str_starts_with($d, '8')) {
+            $d = '62'.$d;
+        }
+
+        return preg_match('/^628\d{7,12}$/', $d) ? $d : null;
+    }
+
+    public function waUrl(): ?string
+    {
+        return ($n = self::normalizeWa($this->contact)) ? 'https://wa.me/'.$n : null;
+    }
+
     public function profileUrl(): ?string
     {
         if (filled($this->url)) {

@@ -60,9 +60,10 @@ ATURAN KERAS:
 - Hanya akun/media yang benar-benar muncul di hasil pencarian. Jangan mengarang nama, handle, atau angka.
 - JANGAN masukkan akun usaha/brand: salon, spa, pijat/massage, refleksi, klinik kecantikan, barbershop, home service pijat, toko, atau akun resmi bisnis lain (itu pesaing, bukan KOL). Hanya akun ORANG (kreator perorangan) atau media/akun info/komunitas.
 - Jika jumlah pengikut tidak ditemukan, isi null.
+- "wa" = nomor WhatsApp kerja sama yang tercantum PUBLIK di bio/profil/website akun itu. Jika tidak tercantum, isi null. Jangan mengarang nomor.
 - Jangan masukkan yang sudah ada di daftar ini: {$known}
 Jawab HANYA dengan blok ```json berisi array objek:
-{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1-2 kalimat tajam ala marketer: kenapa audiensnya pas untuk Mauku + ide angle konten yang paling menjual (mis. me-time ibu baru melahirkan, pijat anak rewel, home care praktis)", "source_url": "link sumber temuan", "is_business": true jika akun usaha/brand/pesaing, selain itu false}
+{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "wa": "nomor WhatsApp di bio atau null", "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1-2 kalimat tajam ala marketer: kenapa audiensnya pas untuk Mauku + ide angle konten yang paling menjual (mis. me-time ibu baru melahirkan, pijat anak rewel, home care praktis)", "source_url": "link sumber temuan", "is_business": true jika akun usaha/brand/pesaing, selain itu false}
 P;
 
         $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
@@ -119,6 +120,7 @@ P;
                 'kind' => $kind,
                 'url' => $url,
                 'followers' => is_numeric($it['followers'] ?? null) ? (int) $it['followers'] : null,
+                'contact' => Kol::normalizeWa($it['wa'] ?? null),
                 'area' => ($a = trim((string) ($it['area'] ?? ''))) !== '' && strtolower($a) !== 'null' ? Str::limit($a, 78, '') : null,
                 'found_via' => ($f = trim((string) ($it['found_via'] ?? ''))) !== '' && strtolower($f) !== 'null' ? Str::limit($f, 78, '') : null,
                 'status' => 'kandidat',
@@ -160,7 +162,7 @@ Cari dengan Google Search info PUBLIK terbaru akun ini: {$who}
 Nilai: jumlah pengikut, rata-rata views video/reels terbaru, perkiraan engagement rate (%), seberapa aktif posting, topik konten, apakah audiensnya kemungkinan wanita & warga {$k->branch}, dan apakah ini akun usaha/brand (salon/spa/pijat = pesaing).
 ATURAN: jangan mengarang angka; bila tidak ditemukan isi null. Engagement hanya bila ada dasar angka like/komen.
 Jawab HANYA blok ```json berisi satu objek:
-{"followers": angka|null, "avg_views": angka|null, "engagement_rate": angka persen|null, "posts_per_week": angka|null, "is_business": true|false, "verdict": "layak dihubungi" | "perlu dicek" | "kurang cocok" | "akun usaha/pesaing", "fit_score": 0-100 seberapa cocok untuk Mauku, "best_format": "format kerja sama terbaik (mis. visit store + 1 reels + 3 story, atau home care review)", "content_ideas": ["2-3 ide konten spesifik yang menjual untuk akun ini"], "fair_rate": "kisaran rate wajar di pasar lokal untuk ukuran akun ini (Rp) + dasar perkiraannya", "negotiation": "1 kalimat taktik nego (mis. barter treatment + fee kecil, bonus story)", "red_flags": "risiko / tanda bahaya, atau null", "summary": "2-3 kalimat kesimpulan marketer: angka yang ditemukan, kekuatan, langkah berikut"}
+{"followers": angka|null, "avg_views": angka|null, "engagement_rate": angka persen|null, "posts_per_week": angka|null, "wa": "nomor WhatsApp kerja sama yang tercantum publik di bio/profil, atau null (jangan mengarang)", "is_business": true|false, "verdict": "layak dihubungi" | "perlu dicek" | "kurang cocok" | "akun usaha/pesaing", "fit_score": 0-100 seberapa cocok untuk Mauku, "best_format": "format kerja sama terbaik (mis. visit store + 1 reels + 3 story, atau home care review)", "content_ideas": ["2-3 ide konten spesifik yang menjual untuk akun ini"], "fair_rate": "kisaran rate wajar di pasar lokal untuk ukuran akun ini (Rp) + dasar perkiraannya", "negotiation": "1 kalimat taktik nego (mis. barter treatment + fee kecil, bonus story)", "red_flags": "risiko / tanda bahaya, atau null", "summary": "2-3 kalimat kesimpulan marketer: angka yang ditemukan, kekuatan, langkah berikut"}
 P;
         $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
             ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(self::model()).':generateContent', [
@@ -182,6 +184,9 @@ P;
             if (is_numeric($v) && $v > 0 && ($f !== 'engagement_rate' || $v <= 100)) {
                 $filled[$f] = $type === 'int' ? (int) $v : round((float) $v, 2);
             }
+        }
+        if (blank($k->contact) && ($wa = Kol::normalizeWa($data['wa'] ?? null))) {
+            $filled['contact'] = $wa;
         }
         $verdict = ($data['is_business'] ?? false) === true ? 'akun usaha/pesaing' : (string) ($data['verdict'] ?? 'perlu dicek');
         $str = fn ($v) => is_string($v) && trim($v) !== '' && strtolower(trim($v)) !== 'null' ? trim($v) : null;
@@ -216,7 +221,7 @@ P;
             .'Jangan mengarang: bila tidak disebut, isi null. Angka rupiah ditulis penuh (750rb = 750000, 1,5jt = 1500000). '
             .'Jawab HANYA JSON satu objek: {"rate": total fee paket utama dalam rupiah|null, "transport": biaya transport rupiah|null, '
             .'"rate_note": "isi paket singkat, mis. visit + 1 reels + 3 story"|null, "content_rights": true bila video boleh dipakai iklan / diupload ulang Mauku, false bila tidak boleh, null bila tidak disebut, '
-            .'"followers": angka|null, "engagement_rate": persen|null, "audience_local_pct": persen penonton kota '.$k->branch.'|null, "audience_female_pct": persen wanita|null, "avg_views": angka|null}';
+            .'"followers": angka|null, "engagement_rate": persen|null, "audience_local_pct": persen penonton kota '.$k->branch.'|null, "audience_female_pct": persen wanita|null, "avg_views": angka|null, "wa": nomor WhatsApp KOL/manajer bila disebut|null}';
         $text = AiAnalyst::complete($system, 'KOL: '.$k->name.' ('.($k->handle ?? '-').')
 Balasan:
 '.Str::limit($reply, 4000, ''), 0);
@@ -236,6 +241,9 @@ Balasan:
         }
         if (is_bool($data['content_rights'] ?? null)) {
             $out['content_rights'] = $data['content_rights'];
+        }
+        if ($wa = Kol::normalizeWa($data['wa'] ?? null)) {
+            $out['contact'] = $wa;
         }
 
         return $out;
