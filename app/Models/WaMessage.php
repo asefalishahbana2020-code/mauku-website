@@ -2,15 +2,22 @@
 
 namespace App\Models;
 
+use App\Services\Erp\Fraud;
 use Illuminate\Database\Eloquent\Model;
 
 class WaMessage extends Model
 {
     public const UPDATED_AT = null;
 
-    public const SENDERS = ['pelanggan' => 'Pelanggan', 'ai' => 'Asisten AI', 'staf' => 'CS', 'hp' => 'CS (dari HP)', 'survei' => 'Survei otomatis'];
+    public const SENDERS = ['pelanggan' => 'Pelanggan', 'ai' => 'Asisten AI', 'staf' => 'CS', 'hp' => 'CS (dari HP)', 'survei' => 'Survei otomatis', 'struk' => 'Struk otomatis'];
 
     protected $guarded = ['id'];
+
+    protected static function booted(): void
+    {
+        // Anti-fraud: pesan yang menyebut rekening / e-wallet selain milik perusahaan ditandai
+        static::created(fn (WaMessage $m) => Fraud::scanChat($m));
+    }
 
     public function conversation()
     {

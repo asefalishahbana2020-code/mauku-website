@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\AiAnalyst;
 use App\Services\Backup;
 use App\Services\CsWa\CsAi;
+use App\Services\Erp\Receipt;
 use App\Services\Erp\Survey;
 use Closure;
 use Illuminate\Http\Request;
@@ -30,6 +31,10 @@ class AiWeeklyReport
         }
         try {
             Survey::tick();
+        } catch (Throwable) {
+        }
+        try {
+            Receipt::tick();
         } catch (Throwable) {
         }
         try {

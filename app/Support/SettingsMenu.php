@@ -6,6 +6,7 @@ use App\Filament\Pages\BackupPage;
 use App\Filament\Pages\CsSettings;
 use App\Filament\Pages\Settings\CashierSettings;
 use App\Filament\Pages\Settings\FinanceSettings;
+use App\Filament\Pages\Settings\FraudSettings;
 use App\Filament\Pages\Settings\HoursSettings;
 use App\Filament\Pages\Settings\LoyaltySettings;
 use App\Filament\Pages\Settings\MessageSettings;
@@ -32,6 +33,7 @@ class SettingsMenu
                 ['Kasir, nota & pajak', CashierSettings::class, 'heroicon-o-receipt-percent'],
                 ['Saldo, cashback & voucher', LoyaltySettings::class, 'heroicon-o-gift'],
                 ['Saldo awal keuangan', FinanceSettings::class, 'heroicon-o-building-library'],
+                ['Anti-fraud', FraudSettings::class, 'heroicon-o-shield-check'],
             ]],
             'wa' => ['label' => 'WhatsApp & AI', 'icon' => 'heroicon-o-chat-bubble-oval-left-ellipsis', 'tabs' => [
                 ['CS WhatsApp AI', CsSettings::class, 'heroicon-o-chat-bubble-left-ellipsis'],

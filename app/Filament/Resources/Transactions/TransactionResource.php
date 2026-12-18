@@ -6,8 +6,9 @@ use App\Filament\Resources\Transactions\Pages\ManageTransactions;
 use App\Models\CustomerRating;
 use App\Models\Survey;
 use App\Models\Transaction;
+use App\Services\Erp\Fraud;
 use App\Services\Erp\Pos;
-use App\Support\Access;
+use App\Services\Erp\Receipt;
 use App\Support\Erp;
 use App\Support\RoleGate;
 use BackedEnum;
@@ -61,7 +62,9 @@ class TransactionResource extends Resource
                     ->description(fn (Transaction $r) => $r->payments->map->label()->unique()->join(' + ')),
                 TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state === 'batal' ? 'Batal' : 'Lunas')
                     ->color(fn ($state) => $state === 'batal' ? 'danger' : 'success')
-                    ->description(fn (Transaction $r) => $r->status === 'batal' ? str($r->void_reason)->limit(40) : $r->cashier?->name),
+                    ->description(fn (Transaction $r) => $r->status === 'batal' ? str($r->void_reason)->limit(40)
+                        : $r->cashier?->name.($r->receipt_status ? ' · struk WA: '.(Receipt::STATUS[$r->receipt_status] ?? $r->receipt_status) : ''))
+                    ->tooltip(fn (Transaction $r) => $r->receipt_error),
             ])
             ->filters([
                 Filter::make('date')->label('Tanggal')->schema([
@@ -86,12 +89,14 @@ class TransactionResource extends Resource
                 Action::make('wa')->label('Kirim WA')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('success')
                     ->visible(fn (Transaction $r) => $r->status === 'lunas' && Pos::receiptWa($r))
                     ->url(fn (Transaction $r) => Pos::receiptWa($r), true),
-                Action::make('void')->label('Batalkan')->icon(Heroicon::OutlinedXCircle)->color('danger')->authorize(fn () => Access::full())
+                Action::make('void')->label('Batalkan')->icon(Heroicon::OutlinedXCircle)->color('danger')->authorize(fn () => Fraud::mayApprove())
                     ->visible(fn (Transaction $r) => $r->status === 'lunas')
                     ->modalHeading(fn (Transaction $r) => 'Batalkan nota '.$r->number.'?')
                     ->modalSubmitActionLabel('Batalkan nota')->modalCancelActionLabel('Kembali')
                     ->modalDescription('Nota tetap tersimpan dengan status Batal. Booking terkait kembali ke status "Datang".')
-                    ->schema([Textarea::make('reason')->label('Alasan pembatalan')->required()->maxLength(300)->rows(2)])
+                    ->schema([
+                        Textarea::make('reason')->label('Alasan pembatalan')->required()->maxLength(300)->rows(2),
+                    ])
                     ->action(function (Transaction $record, array $data, Action $action) {
                         try {
                             Pos::void($record, $data['reason']);
