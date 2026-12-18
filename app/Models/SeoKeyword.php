@@ -64,7 +64,8 @@ class SeoKeyword extends Model
             return null;
         }
         $path = $page->path();
-        $q = fn () => Visit::query()->whereIn('landing', [$path, '/'.$page->slug]) // '/slug' = alamat lama sebelum menu Artikel->where('channel', 'google');
+        // '/slug' = alamat lama sebelum menu Artikel
+        $q = fn () => Visit::query()->whereIn('landing', [$path, '/'.$page->slug])->where('channel', 'google');
         $first = $q()->min('created_at');
 
         return ['page' => $page, 'first_google' => $first ? Carbon::parse($first) : null,
