@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\SeoKeyword;
 use App\Models\SeoPage;
 use App\Models\Service;
 use App\Models\Setting;
@@ -53,13 +54,24 @@ class SeoWriter
         .'(search intent, E-E-A-T, helpful content, Local Pack/Google Maps, struktur H1-H2-H3, densitas kata kunci yang wajar) dan berpikir seperti CEO: '
         .'pilih kata kunci yang mendatangkan BOOKING dengan peluang menang realistis untuk bisnis lokal kecil, bukan sekadar trafik.';
 
-    public static function keywords(string $branch, string $area, string $focus = '', int $count = 10): array
+    public static function keywords(string $branch, string $area, string $focus = '', int $count = 10, string $type = 'lokal'): array
     {
-        $prompt = self::PERSONA." Bisnis:\n".self::facts()."\n\n"
+        $known = SeoKeyword::query()->pluck('keyword')->take(150)->implode('; ');
+        $prompt = $type === 'edukasi' ? self::PERSONA." Bisnis:\n".self::facts()."\n\n"
+            ."Pakai Google Search (lihat juga 'Orang juga bertanya' dan saran otomatis Google Indonesia). Rekomendasikan {$count} kata kunci EDUKASI (orang mencari informasi, belum mau booking) "
+            .'yang dekat dengan layanan bisnis ini, mis. manfaat/cara/tips/penyebab: "manfaat pijat bayi untuk tidur", "cara merawat rambut rusak setelah smoothing", "bolehkah ibu hamil dipijat". '
+            .($focus ? "Fokus topik: {$focus}. " : '')
+            .'Utamakan pertanyaan yang sering dicari wanita & ibu di Indonesia dan yang jawabannya bisa mengarah ke layanan bisnis ini. Tanpa nama kota. Jangan kata kunci harga/murah/promo, jangan klaim medis. '
+            .($known ? "Jangan ulangi kata kunci ini: {$known}. " : '')
+            .'volume: PERKIRAAN jumlah pencarian Google per bulan di Indonesia untuk kata kunci itu persis (angka bulat realistis). priority: "tinggi|sedang|rendah" dari peluang menang + kedekatan dengan layanan. '
+            .'difficulty: "mudah|sedang|sulit" dari kuatnya situs di halaman 1 Google (portal kesehatan besar = sulit). intent selalu "info". '
+            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "info", "reason": "1 kalimat kenapa topik ini membantu bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "volume": 0, "h1": "ide judul H1 berisi kata kunci"}.'
+        : self::PERSONA." Bisnis:\n".self::facts()."\n\n"
             ."Pakai Google Search untuk melihat hasil pencarian nyata di Indonesia. Rekomendasikan {$count} kata kunci lokal yang paling mungkin dicari orang di Google untuk area \"{$area}\" (cabang {$branch})"
             .($focus ? ", fokus layanan: {$focus}" : '').'. '
             .'Pilih campuran: kata kunci layanan + area (mis. "pijat panggilan '.$area.'"), kata kunci kebutuhan (mis. ibu hamil, anak), dan kata kunci "terdekat". '
             .'Utamakan yang sesuai layanan yang benar-benar ada. Jangan memasukkan kata kunci harga/murah/promo. '
+            .($known ? "Jangan ulangi kata kunci ini: {$known}. " : '')
             .'volume: PERKIRAAN jumlah pencarian Google per bulan untuk kata kunci itu persis (angka bulat realistis; kata kunci lokal kecamatan biasanya 10–500, tingkat kota 100–5.000), berdasarkan Google Trends, saran otomatis Google, dan pengetahuanmu. priority: "tinggi", "sedang", atau "rendah" berdasarkan perkiraan peluang menang dan niat booking. '
             .'difficulty: "mudah|sedang|sulit" dari kuatnya pesaing yang terlihat di halaman 1 Google (situs besar/direktori = sulit). '
             .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat alasan bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "volume": 0, "h1": "ide judul H1 berisi kata kunci"}.';
@@ -111,7 +123,7 @@ class SeoWriter
     /** Pesan bila foto AI gagal dibuat pada write() terakhir. */
     public static ?string $imageError = null;
 
-    public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false, ?string $image = null): SeoPage
+    public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false, ?string $image = null, bool $edu = false): SeoPage
     {
         // Target densitas ±1–2% dari ±850 kata, dihitung per jumlah kata di kata kunci.
         $kwLen = max(1, count(SeoPage::words($keyword)));
@@ -119,7 +131,9 @@ class SeoWriter
         $maxN = max($minN + 1, (int) round(850 * 0.022 / $kwLen));
         $others = SeoPage::query()->published()->get(['slug', 'h1'])->map(fn ($p) => $p->h1.' (/'.$p->slug.')')->implode('; ');
         $prompt = "Kamu penulis konten SEO lokal berbahasa Indonesia untuk bisnis berikut:\n".self::facts()."\n\n"
-            ."Tulis SATU halaman website untuk kata kunci utama \"{$keyword}\" (area {$area}, cabang {$branch})."
+            .($edu
+                ? "Tulis SATU artikel EDUKASI yang benar-benar membantu pembaca untuk kata kunci utama \"{$keyword}\": jawab pertanyaannya dengan jelas di paragraf pertama, lalu jelaskan manfaat/cara/tips secara praktis. Sebut bisnis ini secara wajar hanya di 1 H2 terakhir (mis. 'Mau dibantu? …') dan di penutup, dengan lokasi {$branch}. Untuk topik kesehatan/kehamilan/bayi: tulis hati-hati, sarankan konsultasi dokter/bidan bila perlu."
+                : "Tulis SATU halaman website untuk kata kunci utama \"{$keyword}\" (area {$area}, cabang {$branch}).")
             .($alt ? ' Kata kunci pendukung: '.implode(', ', $alt).'.' : '')
             .($notes ? ' Catatan pemilik: '.$notes.'.' : '')."\n"
             ."ATURAN WAJIB:\n"
@@ -133,8 +147,8 @@ class SeoWriter
             ."- DENSITAS: kata kunci utama \"{$keyword}\" ditulis PERSIS (urutan kata sama) {$minN}–{$maxN} kali di seluruh halaman (±1–2% dari total kata), tersebar merata: title (di awal), meta_description, h1, kalimat pertama intro, 1–2 H2, isi, dan 1 FAQ. Jangan dijejalkan berturut-turut."
             .($alt ? ' Tiap kata kunci pendukung 1–3 kali (boleh di H2/H3).' : '')."\n"
             ."- title maks 60 huruf, meta_description 120–155 huruf, h1 maks 70 huruf.\n"
-            ."- intro 2 paragraf. sections 4–5 bagian (h2 + body 1–2 paragraf + subs H3 masing-masing 1 paragraf; pisahkan paragraf dengan baris kosong). faqs 4–5 tanya-jawab khas area {$area}.\n"
-            ."- Total 650–900 kata. Sebut nama area {$area} secara alami (boleh sebut kawasan/perumahan sekitar yang umum dikenal tanpa mengklaim lokasi kantor di sana).\n"
+            .'- intro 2 paragraf. sections 4–5 bagian (h2 + body 1–2 paragraf + subs H3 masing-masing 1 paragraf; pisahkan paragraf dengan baris kosong). faqs 4–5 tanya-jawab '.($edu ? 'yang sering ditanyakan tentang topik ini' : "khas area {$area}").".\n"
+            .($edu ? "- Total 700–950 kata. Informatif, bukan iklan.\n" : "- Total 650–900 kata. Sebut nama area {$area} secara alami (boleh sebut kawasan/perumahan sekitar yang umum dikenal tanpa mengklaim lokasi kantor di sana).\n")
             .($others ? "- Halaman area lain yang sudah ada (jangan menyalin isinya): {$others}.\n" : '')
             .'Jawab HANYA dengan blok ```json berisi objek: {"slug": "kata-kunci-dengan-tanda-minus", "title": "...", "meta_description": "...", "h1": "...", "intro": "...", "sections": [{"h2": "...", "body": "...", "subs": [{"h3": "...", "body": "..."}]}], "faqs": [{"q": "...", "a": "..."}]}';
 

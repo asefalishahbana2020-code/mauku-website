@@ -109,6 +109,7 @@ class SeoKeywordResource extends Resource
                 TextColumn::make('keyword')->label('Kata kunci')->weight('bold')->wrap()->searchable()
                     ->description(fn (SeoKeyword $k) => implode(' · ', array_filter([
                         $k->priority ? 'Prioritas '.mb_strtolower(SeoKeyword::PRIORITIES[$k->priority] ?? $k->priority) : null,
+                        $k->intent === 'info' ? 'Edukasi' : null,
                         $k->difficulty ? 'persaingan '.mb_strtolower(SeoKeyword::DIFFICULTIES[$k->difficulty] ?? $k->difficulty) : null,
                         $k->area ?: $k->branch,
                     ])))
@@ -163,19 +164,19 @@ class SeoKeywordResource extends Resource
                     ->action(function (SeoKeyword $record) {
                         try {
                             $page = SeoWriter::write($record->branch, (string) ($record->area ?: $record->branch), $record->keyword, [],
-                                $record->h1_idea ? 'Ide judul H1: '.$record->h1_idea.'.' : '', false);
+                                $record->h1_idea ? 'Ide judul H1: '.$record->h1_idea.'.' : '', false, null, $record->intent === 'info');
                         } catch (Throwable $e) {
                             Notification::make()->danger()->title('Gagal menulis artikel')->body($e->getMessage())->persistent()->send();
 
                             return;
                         }
                         Notification::make()->success()->title('Artikel siap direview')
-                            ->body('"'.$page->h1.'" sudah jadi (draft) beserta foto buatan AI. Baca dulu, lalu klik "Review & terbitkan" di baris kata kunci ini. Setelah terbit, artikel tampil di menu Artikel website.'
+                            ->body('"'.$page->h1.'" sudah jadi (draft) beserta foto buatan AI. Baca dulu, lalu klik "Review" di baris kata kunci ini. Setelah terbit, artikel tampil di menu Artikel website.'
                                 .(SeoWriter::$imageError ? ' Catatan: foto belum berhasil dibuat ('.SeoWriter::$imageError.'). Klik "Buat foto lagi" saat review.' : ''))
                             ->actions([Action::make('view')->label('Baca artikel')->url($page->url(), true)->button()])
                             ->persistent()->send();
                     }),
-                Action::make('review')->label('Review & terbitkan')->icon(Heroicon::OutlinedEye)->color('warning')->button()->size('sm')
+                Action::make('review')->label('Review')->tooltip('Review lalu terbitkan')->icon(Heroicon::OutlinedEye)->color('warning')->button()->size('sm')
                     ->visible(fn (SeoKeyword $k) => $k->page()?->status === 'draft')
                     ->modalHeading(fn (SeoKeyword $k) => 'Review: '.$k->page()->h1)
                     ->modalDescription('Baca artikelnya dulu. Jika sudah oke, klik Terbitkan. Ingin mengubah teks? Klik "Ubah teks".')

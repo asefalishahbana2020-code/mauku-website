@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\AiAnalyst;
+use App\Services\ArticleAutopilot;
 use App\Services\Backup;
 use App\Services\CsWa\CsAi;
 use App\Services\Erp\Receipt;
@@ -44,6 +45,10 @@ class AiWeeklyReport
         }
         try {
             GscApi::maybeSync();
+        } catch (Throwable) {
+        }
+        try {
+            ArticleAutopilot::maybeRun();
         } catch (Throwable) {
         }
         try {
