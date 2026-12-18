@@ -275,7 +275,7 @@ class SiteSettings extends Page
                 TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-3.5-flash-lite')->maxLength(60)
                     ->helperText('Kosongkan untuk memakai model standar.'),
                 TextInput::make('ai_api_key')->label('API key')->password()->revealable()->columnSpanFull()->dehydrateStateUsing(fn ($state) => filled($state) ? trim((string) $state) : $state)
-                    ->helperText('DeepSeek: platform.deepseek.com › API keys. Gemini: aistudio.google.com/apikey › Create API key (diawali "AIza"). Jangan kirim key ke chat siapa pun.'),
+                    ->helperText('DeepSeek: platform.deepseek.com › API keys. Gemini: aistudio.google.com/apikey › Create API key › Copy key. Jangan kirim key ke chat siapa pun.'),
                 Toggle::make('ai_weekly')->label('Buat laporan otomatis setiap Senin pagi')->default(true),
                 TextInput::make('ai_gemini_key')->label('Token Gemini untuk "Cari KOL AI" (opsional)')->password()->revealable()->columnSpanFull()->dehydrateStateUsing(fn ($state) => filled($state) ? trim((string) $state) : $state)
                     ->helperText('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini (token yang sama dipakai).'),
