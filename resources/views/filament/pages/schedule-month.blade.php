@@ -50,7 +50,7 @@
         <b>{{ $this->monthLabel() }}</b>
         <button type="button" wire:click="go(1)" aria-label="Bulan berikutnya">›</button>
     </div>
-    <p class="km-muted">Isi awal mengikuti <b>jadwal mingguan</b> tiap karyawan. Ketuk tanggal untuk ganti shift, libur, cuti, izin, atau sakit — lalu tekan <b>Simpan jadwal</b>. Titik ungu <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#7c5cff"></span> = beda dari jadwal mingguan. Pakai <b>Isi semua…</b> untuk mengisi sebulan sekaligus.</p>
+    <p class="km-muted">Isi awal mengikuti <b>jadwal mingguan</b> tiap karyawan. Ketuk kolom tanggal, pilih <b>Masuk</b>, <b>Off</b>, atau <b>Cuti</b> (juga Izin, Sakit, shift Pagi/Siang) — lalu tekan <b>Simpan jadwal</b>. Titik ungu <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#7c5cff"></span> = beda dari jadwal mingguan. Pakai <b>Isi semua…</b> untuk mengisi sebulan sekaligus.</p>
 </div>
 
 @if (! $rows)
@@ -80,12 +80,12 @@
                 <tr>
                     <td class="nm">
                         <b>{{ $r['e']->name }}</b>
-                        <small>{{ $r['sum']['kerja'] }} kerja · {{ $r['sum']['libur'] }} libur{{ $r['sum']['lain'] ? ' · '.$r['sum']['lain'].' cuti/izin' : '' }}</small>
+                        <small>{{ $r['sum']['kerja'] }} masuk · {{ $r['sum']['libur'] }} off{{ $r['sum']['lain'] ? ' · '.$r['sum']['lain'].' cuti/izin' : '' }}</small>
                         <select x-on:change="fill({{ $id }}, $event.target.value); $event.target.value = ''" aria-label="Isi semua tanggal {{ $r['e']->name }}">
                             <option value="">Isi semua…</option>
                             <option value="pola">Ikuti jadwal mingguan</option>
                             @foreach ($this->shiftOptions() as $v => $name)<option value="{{ $v }}">{{ $name }} sebulan</option>@endforeach
-                            <option value="libur">Libur sebulan</option>
+                            <option value="libur">Off sebulan</option>
                         </select>
                     </td>
                     @foreach ($dates as $d)

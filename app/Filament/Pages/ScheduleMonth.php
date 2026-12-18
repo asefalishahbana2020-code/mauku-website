@@ -43,7 +43,7 @@ class ScheduleMonth extends Page
 
     protected string $view = 'filament.pages.schedule-month';
 
-    public const OFF = ['libur' => 'Libur', 'cuti' => 'Cuti', 'izin' => 'Izin', 'sakit' => 'Sakit'];
+    public const OFF = ['libur' => 'Off', 'cuti' => 'Cuti', 'izin' => 'Izin', 'sakit' => 'Sakit'];
 
     public const DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
@@ -141,7 +141,7 @@ class ScheduleMonth extends Page
             $extra = collect($cells)->merge($base)->unique()->reject(fn ($v) => isset(self::OFF[$v]) || array_key_exists($v, $shifts))
                 ->mapWithKeys(fn ($v) => [$v => self::label($v)])->all();
 
-            return ['e' => $e, 'cells' => $cells, 'base' => $base, 'sum' => $sum, 'options' => $shifts + $extra + self::OFF];
+            return ['e' => $e, 'cells' => $cells, 'base' => $base, 'sum' => $sum, 'options' => array_slice($shifts, 0, 1, true) + ['libur' => 'Off', 'cuti' => 'Cuti'] + $shifts + $extra + self::OFF];
         })->all();
     }
 
@@ -207,7 +207,7 @@ class ScheduleMonth extends Page
     public function shiftsAction(): Action
     {
         return Action::make('shifts')->label('Atur shift')->icon(Heroicon::OutlinedClock)->color('gray')
-            ->modalHeading('Daftar shift')->modalDescription('Shift ini muncul sebagai pilihan di setiap tanggal. Contoh: Pagi 09:00–17:00.')
+            ->modalHeading('Daftar shift')->modalDescription('Shift ini muncul sebagai pilihan di setiap tanggal. Cukup satu "Masuk" bila jam kerja semua sama; tambah Pagi / Siang bila ada pergantian shift.')
             ->modalSubmitActionLabel('Simpan shift')
             ->fillForm(fn () => ['shifts' => Schedule::shifts()])
             ->schema([

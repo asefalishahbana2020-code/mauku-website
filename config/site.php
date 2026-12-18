@@ -172,9 +172,9 @@ return [
         'erp_close' => '21:00',
         // ERP: pilihan shift untuk jadwal bulanan
         'erp_shifts' => [
+            ['name' => 'Masuk', 'start' => '09:00', 'end' => '21:00'],
             ['name' => 'Pagi', 'start' => '09:00', 'end' => '17:00'],
             ['name' => 'Siang', 'start' => '13:00', 'end' => '21:00'],
-            ['name' => 'Full', 'start' => '09:00', 'end' => '21:00'],
         ],
         'erp_travel_min' => 45, // perjalanan terapis home care, sekali jalan
         // ERP: nota & pajak (pajak default nonaktif)
