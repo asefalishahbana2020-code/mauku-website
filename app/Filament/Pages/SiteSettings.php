@@ -280,14 +280,13 @@ class SiteSettings extends Page
                     ->helperText(SetupGuide::help('Gemini: Create API key › Copy key. DeepSeek: Create new API key. Tempel di sini; jangan kirim key ke chat siapa pun.', ['Ambil key Gemini' => 'https://aistudio.google.com/app/apikey', 'Ambil key DeepSeek' => 'https://platform.deepseek.com/api_keys'])),
                 Toggle::make('ai_weekly')->label('Buat laporan otomatis setiap Senin pagi')->default(true),
                 TextInput::make('ai_gemini_key')->label('Token Gemini untuk "Cari KOL AI" (opsional)')->password()->revealable()->columnSpanFull()->dehydrateStateUsing(fn ($state) => filled($state) ? trim((string) $state) : $state)
-                    ->helperText(SetupGuide::help('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini.', ['Ambil key Gemini' => 'https://aistudio.google.com/app/apikey'])),
+                    ->helperText('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini.'),
             ]),
         ];
     }
 
     public static function gscSchema(): array
     {
-        $prop = GscApi::property();
         $email = GscApi::email();
 
         return [
@@ -304,12 +303,11 @@ class SiteSettings extends Page
             ]),
             Section::make('2. Tarik ranking otomatis (wajib, sekali setup)')->description(fn () => (GscApi::enabled() ? '✓ Kunci tersimpan ('.GscApi::email().'). Klik "Tes koneksi" untuk memastikan. ' : '✗ Belum tersambung. ').'Posisi kata kunci & status index ditarik otomatis setiap hari ke menu Target kata kunci. Hanya-baca.')->schema([
                 SetupGuide::steps([
-                    ['Buat project baru (nama bebas, mis. <i>mauku-seo</i>) › Buat.', 'Buat project' => 'https://console.cloud.google.com/projectcreate'],
-                    ['Aktifkan <b>Google Search Console API</b> › klik <b>Aktifkan</b>.', 'Aktifkan API' => 'https://console.cloud.google.com/apis/library/searchconsole.googleapis.com'],
-                    ['Buat akun layanan: nama <i>mauku-seo</i> › <b>Buat dan lanjutkan</b> › lewati peran › <b>Selesai</b>.', 'Buat akun layanan' => 'https://console.cloud.google.com/iam-admin/serviceaccounts/create'],
-                    ['Klik email akun layanan itu › tab <b>Kunci</b> › <b>Tambahkan kunci</b> › Buat kunci baru › <b>JSON</b>. File terunduh.', 'Buka daftar akun layanan' => 'https://console.cloud.google.com/iam-admin/serviceaccounts'],
+                    ['Klik tombol ini, buat project (nama bebas, mis. <i>mauku-seo</i>), lalu klik <b>Aktifkan</b> Google Search Console API.', 'Mulai setup Google Cloud' => 'https://console.cloud.google.com/apis/library/searchconsole.googleapis.com'],
+                    'Menu ☰ › <b>IAM & Admin</b> › <b>Akun layanan</b> › <b>Buat akun layanan</b>: nama <i>mauku-seo</i> › Buat dan lanjutkan › <b>Selesai</b>.',
+                    'Klik email akun layanan itu › tab <b>Kunci</b> › <b>Tambahkan kunci</b> › Buat kunci baru › <b>JSON</b>. File terunduh.',
                     'Buka file itu (Notepad), salin <b>semua</b> isinya, tempel di kolom bawah › <b>Simpan perubahan</b>. Jangan kirim isi file ke chat siapa pun.',
-                    ['Di Search Console › <b>Tambahkan pengguna</b> › email: '.($email ? '<b>'.e($email).'</b>' : 'email akun layanan (muncul di sini setelah langkah 5)').' › izin <b>Terbatas</b> › Tambahkan.', 'Buka Pengguna & izin' => 'https://search.google.com/search-console/users?resource_id='.rawurlencode($prop)],
+                    'Di Search Console › <b>Setelan</b> › <b>Pengguna dan izin</b> › Tambahkan pengguna: '.($email ? '<b>'.e($email).'</b>' : 'email akun layanan (muncul di sini setelah langkah 4)').' › izin <b>Terbatas</b>.',
                     'Klik <b>Tes koneksi</b> di bawah. Selesai, selanjutnya berjalan sendiri setiap hari.',
                 ]),
                 TextInput::make('gsc_service_json')->label('Kunci akun layanan (isi file JSON)')->password()->revealable()
