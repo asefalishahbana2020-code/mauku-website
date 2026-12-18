@@ -11,6 +11,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -19,10 +20,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class SeoPageResource extends Resource
 {
@@ -70,10 +73,17 @@ class SeoPageResource extends Resource
             ]),
             Section::make('Isi halaman')->columnSpanFull()->schema([
                 TextInput::make('h1')->label('Judul besar (H1)')->required()->maxLength(120),
+                FileUpload::make('image')->label('Foto utama')->image()->disk('public')->directory('seo')->maxSize(4096)
+                    ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file, Get $get) => SeoPage::imageFileName((string) $get('keyword'), $file->getClientOriginalExtension()))
+                    ->helperText('1 foto per halaman. Teks alt = kata kunci; dipakai juga sebagai gambar saat link dibagikan.'),
                 Textarea::make('intro')->label('Pembuka')->rows(6)->helperText('Pisahkan paragraf dengan baris kosong.'),
                 Repeater::make('sections')->label('Bagian')->schema([
                     TextInput::make('h2')->label('Subjudul (H2)')->required()->maxLength(120),
                     Textarea::make('body')->label('Isi')->rows(6)->required(),
+                    Repeater::make('subs')->label('Sub-subjudul (H3)')->schema([
+                        TextInput::make('h3')->label('H3')->required()->maxLength(120),
+                        Textarea::make('body')->label('Isi')->rows(3),
+                    ])->collapsible()->itemLabel(fn (array $state) => $state['h3'] ?? null)->reorderable()->defaultItems(0)->addActionLabel('Tambah H3'),
                 ])->collapsible()->itemLabel(fn (array $state) => $state['h2'] ?? null)->reorderable()->defaultItems(0),
                 Repeater::make('faqs')->label('Tanya jawab (FAQ)')->schema([
                     TextInput::make('q')->label('Pertanyaan')->required()->maxLength(200),

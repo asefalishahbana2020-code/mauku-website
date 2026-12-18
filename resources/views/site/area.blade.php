@@ -1,6 +1,7 @@
 @php
     $brand = $site->get('brand_name', 'Mauku');
-    $og = $site->img($site->get('og_image')) ?? $site->img($site->get('hero_image'));
+    $photo = $site->img($page->image);
+    $og = $photo ?? $site->img($site->get('og_image')) ?? $site->img($site->get('hero_image'));
     $fav = $site->img($site->get('favicon')) ?? $site->img($site->get('logo'));
     $wafg = $site->waFg();
     $paras = fn ($t) => collect(preg_split('/\n\s*\n/', trim((string) $t)))->filter()->map(fn ($p) => '<p>'.nl2br(e(trim($p))).'</p>')->implode('');
@@ -21,7 +22,8 @@
 <meta property="og:title" content="{{ $page->title }}">
 <meta property="og:description" content="{{ $page->meta_description }}">
 <meta property="og:url" content="{{ $page->url() }}">
-@if ($og)<meta property="og:image" content="{{ $og }}">@endif
+@if ($og)<meta property="og:image" content="{{ $og }}">@if ($photo)<meta property="og:image:alt" content="{{ $page->keyword }}">@endif
+<meta name="twitter:card" content="summary_large_image">@endif
 @if ($fav)<link rel="icon" href="{{ $fav }}">@endif
 <meta name="theme-color" content="{{ $site->get('color_primary') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,6 +42,8 @@
 .ar-lead{max-width:68ch;font-size:clamp(16px,1.6vw,18px);line-height:1.75}.ar-lead p{margin:0 0 14px}
 .ar-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.ar-chips span{padding:7px 14px;border-radius:999px;background:color-mix(in srgb,var(--c1) 10%,transparent);font-size:13.5px;font-weight:600}
 .ar-body{display:grid;gap:clamp(26px,4vw,40px);max-width:760px}
+.ar-photo{margin:18px 0 6px}.ar-photo img{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:20px}
+.ar-body h3{font-family:var(--fh);font-weight:600;font-size:clamp(19px,2.2vw,23px);line-height:1.25;margin:22px 0 8px}
 .ar-body h2{font-family:var(--fh);font-weight:600;font-size:clamp(26px,3.2vw,36px);line-height:1.15;margin:0 0 12px}
 .ar-body p{margin:0 0 14px;line-height:1.8;font-size:16.5px}
 .ar-links{display:flex;flex-wrap:wrap;gap:10px}.ar-links a{padding:9px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);text-decoration:none;color:inherit;font-size:14px;font-weight:600}
@@ -71,6 +75,7 @@
     <div class="wrap">
       <nav class="ar-crumb" aria-label="Breadcrumb"><a href="{{ url('/') }}">Beranda</a> › {{ $page->area ?: $page->branch }}</nav>
       <h1>{{ $page->h1 }}</h1>
+      @if ($photo)<figure class="ar-photo"><img src="{{ $photo }}" alt="{{ $page->keyword }}" title="{{ $page->h1 }}" fetchpriority="high"></figure>@endif
       <div class="ar-lead">{!! $paras($page->intro) !!}</div>
       <div class="ar-chips"><span>Home Care wanita & anak</span><span>Free transport area {{ $page->branch }}</span><span>Buka setiap hari {{ $site->get('hours') }}</span></div>
     </div>
@@ -79,7 +84,11 @@
   <section class="sec" style="padding-top:0">
     <div class="wrap ar-body">
       @foreach ($page->sections ?? [] as $s)
-        <div><h2>{{ $s['h2'] }}</h2>{!! $paras($s['body']) !!}</div>
+        <div><h2>{{ $s['h2'] }}</h2>{!! $paras($s['body']) !!}
+          @foreach ($s['subs'] ?? [] as $h)
+            <h3>{{ $h['h3'] }}</h3>{!! $paras($h['body'] ?? '') !!}
+          @endforeach
+        </div>
       @endforeach
     </div>
   </section>
