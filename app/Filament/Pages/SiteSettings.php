@@ -272,7 +272,7 @@ class SiteSettings extends Page
         return [
             Section::make('Kunci AI')->description('Dipakai untuk laporan iklan mingguan, tulis postingan & halaman SEO, dan cari KOL. Yang dikirim ke AI hanya angka statistik dan data layanan, tanpa IP atau data pribadi pelanggan.')->columns(2)->schema([
                 Select::make('ai_provider')->label('Penyedia AI')->options(AiAnalyst::PROVIDERS)->placeholder('Pilih'),
-                TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-2.5-flash')->maxLength(60)
+                TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-3.5-flash-lite')->maxLength(60)
                     ->helperText('Kosongkan untuk memakai model standar.'),
                 TextInput::make('ai_api_key')->label('API key')->password()->revealable()->columnSpanFull()->dehydrateStateUsing(fn ($state) => filled($state) ? trim((string) $state) : $state)
                     ->helperText('DeepSeek: platform.deepseek.com › API keys. Gemini: aistudio.google.com/apikey › Create API key (diawali "AIza"). Jangan kirim key ke chat siapa pun.'),
