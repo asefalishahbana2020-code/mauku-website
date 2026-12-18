@@ -151,3 +151,10 @@ details.mk-more>summary::-webkit-details-marker{display:none}
 details.mk-more>summary::after{content:"▾";transition:transform .2s}
 details.mk-more[open]>summary::after{transform:rotate(180deg)}
 .dark details.mk-more>summary{background:rgba(255,255,255,.06)}
+/* Panduan setup: tombol link langsung */
+.mk-go{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:999px;background:var(--mk-olive,#535e33);color:#fff!important;font-size:.8rem;font-weight:600;text-decoration:none!important;white-space:nowrap;line-height:1.4}
+.mk-go:hover{filter:brightness(1.12)}
+.mk-go-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mk-guide{font-size:.9rem;line-height:1.55}
+.mk-guide ol{list-style:decimal;padding-left:1.3rem;margin:6px 0 0;display:grid;gap:10px}
+.mk-guide li span:first-child{display:block}

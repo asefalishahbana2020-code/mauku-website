@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Services\AiAnalyst;
 use App\Services\GscApi;
 use App\Support\RoleGate;
+use App\Support\SetupGuide;
 use App\Support\WebTheme;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -125,9 +126,9 @@ class SiteSettings extends Page
                     Textarea::make('address')->label('Alamat store')->rows(2)->columnSpanFull(),
                     TextInput::make('parking')->label('Info parkir')->maxLength(60),
                     TextInput::make('maps_url')->label('Link Google Maps')->url()->columnSpanFull()
-                        ->helperText('Di Google Maps: Bagikan → Salin link.'),
+                        ->helperText(SetupGuide::help('Cari Mauku di Google Maps › Bagikan › Salin link.', ['Buka Google Maps' => 'https://www.google.com/maps/search/Mauku+Salon+%26+Spa+Bekasi'])),
                     TextInput::make('maps_embed_url')->label('Link sematkan peta (embed)')->url()->columnSpanFull()
-                        ->helperText('Di Google Maps: Bagikan → Sematkan peta → salin isi src="…". Kosongkan untuk peta otomatis dari alamat.'),
+                        ->helperText(SetupGuide::help('Kosongkan untuk peta otomatis dari alamat. Atau: Google Maps › Bagikan › Sematkan peta › salin isi src="…".', ['Buka Google Maps' => 'https://www.google.com/maps/search/Mauku+Salon+%26+Spa+Bekasi'])),
                     TextInput::make('home_care_area')->label('Area free transport home care')->maxLength(60),
                     TextInput::make('home_care_hours')->label('Jam home care')->maxLength(30),
                     TextInput::make('instagram')->label('Instagram (tanpa @)')->maxLength(40),
@@ -215,7 +216,7 @@ class SiteSettings extends Page
                     TextInput::make('google_reviews_url')->label('Link semua ulasan Google')->url()->columnSpanFull(),
                     TextInput::make('google_review_write_url')->label('Link tulis ulasan Google ("Minta ulasan")')->url()->maxLength(300)->columnSpanFull()
                         ->placeholder('https://g.page/r/xxxxxxxx/review')
-                        ->helperText('Dari Google Maps (akun pemilik) › Bisnis Anda › Minta ulasan › salin link. Dipakai untuk maukusalonspa.id/ulasan dan QR.'),
+                        ->helperText(SetupGuide::help('Login akun pemilik › profil Mauku › <b>Minta ulasan</b> › salin link. Dipakai untuk maukusalonspa.id/ulasan dan QR.', ['Buka profil bisnis' => 'https://business.google.com/locations'])),
                     Textarea::make('footer_about')->label('Teks footer')->rows(2)->columnSpanFull(),
                 ]),
             ]),
@@ -276,24 +277,41 @@ class SiteSettings extends Page
                 TextInput::make('ai_model')->label('Model (opsional)')->placeholder('deepseek-chat / gemini-3.5-flash-lite')->maxLength(60)
                     ->helperText('Kosongkan untuk memakai model standar.'),
                 TextInput::make('ai_api_key')->label('API key')->password()->revealable()->columnSpanFull()->dehydrateStateUsing(fn ($state) => filled($state) ? trim((string) $state) : $state)
-                    ->helperText('DeepSeek: platform.deepseek.com › API keys. Gemini: aistudio.google.com/apikey › Create API key › Copy key. Jangan kirim key ke chat siapa pun.'),
+                    ->helperText(SetupGuide::help('Gemini: Create API key › Copy key. DeepSeek: Create new API key. Tempel di sini; jangan kirim key ke chat siapa pun.', ['Ambil key Gemini' => 'https://aistudio.google.com/app/apikey', 'Ambil key DeepSeek' => 'https://platform.deepseek.com/api_keys'])),
                 Toggle::make('ai_weekly')->label('Buat laporan otomatis setiap Senin pagi')->default(true),
                 TextInput::make('ai_gemini_key')->label('Token Gemini untuk "Cari KOL AI" (opsional)')->password()->revealable()->columnSpanFull()->dehydrateStateUsing(fn ($state) => filled($state) ? trim((string) $state) : $state)
-                    ->helperText('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini (token yang sama dipakai).'),
+                    ->helperText(SetupGuide::help('Cari KOL butuh Gemini karena bisa mencari di Google. Kosongkan jika penyedia AI di atas sudah Gemini.', ['Ambil key Gemini' => 'https://aistudio.google.com/app/apikey'])),
             ]),
         ];
     }
 
     public static function gscSchema(): array
     {
+        $prop = GscApi::property();
+        $email = GscApi::email();
+
         return [
-            Section::make()->schema([
+            Section::make('1. Verifikasi website (sekali)')->description(fn () => filled(Setting::get('gsc_verification')) ? '✓ Kode sudah diisi.' : '✗ Belum diisi.')->schema([
+                SetupGuide::steps([
+                    ['Buka Search Console, pilih jenis <b>Awalan URL</b>, isi <b>'.e(rtrim(url('/'), '/')).'</b> › Lanjutkan.', 'Buka Search Console' => 'https://search.google.com/search-console/welcome'],
+                    'Pilih cara <b>Tag HTML</b> › Salin, tempel di kolom bawah › <b>Simpan perubahan</b>.',
+                    'Kembali ke Search Console › klik <b>Verifikasi</b>.',
+                ]),
                 TextInput::make('gsc_verification')->label('Kode verifikasi Google (Search Console)')->maxLength(300)
                     ->placeholder('<meta name="google-site-verification" content="..." />')
-                    ->helperText('Tempel tag HTML dari Google Search Console (boleh seluruh tag atau kodenya saja). Lihat menu Website → Halaman & SEO untuk langkahnya.')
+                    ->helperText('Boleh tempel seluruh tag atau kodenya saja.')
                     ->dehydrateStateUsing(fn ($state) => filled($state) ? (preg_match('/content=["\']([^"\']+)["\']/', $state, $m) ? $m[1] : preg_replace('/[^A-Za-z0-9_\-]/', '', $state)) : null),
             ]),
-            Section::make('Tarik ranking otomatis (wajib, sekali setup)')->description(fn () => (GscApi::enabled() ? '✓ Tersambung ('.GscApi::email().'). ' : '✗ Belum tersambung. ').'Posisi kata kunci & status index ditarik otomatis setiap hari ke menu Target kata kunci. Hanya-baca; tidak perlu login akun Google di sini.')->schema([
+            Section::make('2. Tarik ranking otomatis (wajib, sekali setup)')->description(fn () => (GscApi::enabled() ? '✓ Kunci tersimpan ('.GscApi::email().'). Klik "Tes koneksi" untuk memastikan. ' : '✗ Belum tersambung. ').'Posisi kata kunci & status index ditarik otomatis setiap hari ke menu Target kata kunci. Hanya-baca.')->schema([
+                SetupGuide::steps([
+                    ['Buat project baru (nama bebas, mis. <i>mauku-seo</i>) › Buat.', 'Buat project' => 'https://console.cloud.google.com/projectcreate'],
+                    ['Aktifkan <b>Google Search Console API</b> › klik <b>Aktifkan</b>.', 'Aktifkan API' => 'https://console.cloud.google.com/apis/library/searchconsole.googleapis.com'],
+                    ['Buat akun layanan: nama <i>mauku-seo</i> › <b>Buat dan lanjutkan</b> › lewati peran › <b>Selesai</b>.', 'Buat akun layanan' => 'https://console.cloud.google.com/iam-admin/serviceaccounts/create'],
+                    ['Klik email akun layanan itu › tab <b>Kunci</b> › <b>Tambahkan kunci</b> › Buat kunci baru › <b>JSON</b>. File terunduh.', 'Buka daftar akun layanan' => 'https://console.cloud.google.com/iam-admin/serviceaccounts'],
+                    'Buka file itu (Notepad), salin <b>semua</b> isinya, tempel di kolom bawah › <b>Simpan perubahan</b>. Jangan kirim isi file ke chat siapa pun.',
+                    ['Di Search Console › <b>Tambahkan pengguna</b> › email: '.($email ? '<b>'.e($email).'</b>' : 'email akun layanan (muncul di sini setelah langkah 5)').' › izin <b>Terbatas</b> › Tambahkan.', 'Buka Pengguna & izin' => 'https://search.google.com/search-console/users?resource_id='.rawurlencode($prop)],
+                    'Klik <b>Tes koneksi</b> di bawah. Selesai, selanjutnya berjalan sendiri setiap hari.',
+                ]),
                 TextInput::make('gsc_service_json')->label('Kunci akun layanan (isi file JSON)')->password()->revealable()
                     ->dehydrateStateUsing(fn ($state) => filled($state) ? trim(preg_replace('/\s*\n\s*/', ' ', (string) $state)) : $state)
                     ->rule(fn () => function ($attr, $value, $fail) {
@@ -301,10 +319,22 @@ class SiteSettings extends Page
                         if (filled($value) && (! is_array($j) || empty($j['client_email']) || empty($j['private_key']))) {
                             $fail('Tempel SELURUH isi file JSON akun layanan (berisi client_email dan private_key).');
                         }
-                    })
-                    ->helperText('1) console.cloud.google.com › buat project › aktifkan "Google Search Console API". 2) IAM › Akun layanan › Buat › Kunci › Tambah kunci › JSON (file terunduh). 3) Buka file itu, salin semua isinya, tempel di sini. 4) Di Search Console › Setelan › Pengguna dan izin › Tambah pengguna: email akun layanan, izin Terbatas. Jangan kirim isi file ke chat siapa pun.'),
+                    }),
                 TextInput::make('gsc_property')->label('Properti Search Console (opsional)')->placeholder('kosongkan = '.rtrim(url('/'), '/').'/  ·  atau sc-domain:maukusalonspa.id')->maxLength(120)
-                    ->helperText('Isi "sc-domain:maukusalonspa.id" jika properti Bapak jenis Domain.'),
+                    ->helperText('Isi "sc-domain:maukusalonspa.id" hanya jika properti Bapak jenis Domain.'),
+                Actions::make([
+                    Action::make('gscTest')->label('Tes koneksi')->icon(Heroicon::OutlinedSignal)->color('gray')
+                        ->visible(fn () => GscApi::enabled())
+                        ->action(function () {
+                            try {
+                                $n = GscApi::test();
+                                Notification::make()->success()->title('Tersambung ke Search Console')
+                                    ->body($n ? $n.' baris data kata kunci ditemukan. Ranking diperbarui otomatis setiap hari.' : 'Tersambung. Data kata kunci belum ada (website baru / belum ada tayangan). Nanti terisi sendiri.')->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()->danger()->title('Belum bisa tersambung')->body($e->getMessage())->persistent()->send();
+                            }
+                        }),
+                ]),
             ]),
         ];
     }

@@ -50,7 +50,7 @@ class GaSettings extends SiteSettings
             ]),
             Section::make('Langkah pasang')->collapsed((bool) $id)->schema([
                 self::html('<ol style="padding-left:1.2rem;list-style:decimal">'
-                    .'<li>Buka <a href="https://analytics.google.com" target="_blank" rel="noopener" style="text-decoration:underline">analytics.google.com</a>, masuk dengan Gmail bisnis Mauku.</li>'
+                    .'<li>Buka <a class="mk-go" href="https://analytics.google.com" target="_blank" rel="noopener">Buka Google Analytics ↗</a>, masuk dengan Gmail bisnis Mauku.</li>'
                     .'<li>Klik <b>Mulai mengukur</b>. Nama akun: <i>Mauku Salon &amp; Spa</i> › Berikutnya.</li>'
                     .'<li>Nama properti: <i>Website Mauku</i>, zona waktu <b>Indonesia (GMT+7)</b>, mata uang <b>Rupiah (IDR)</b> › Berikutnya › isi info bisnis (Kecantikan & kebugaran, kecil) › Buat › setujui persyaratan.</li>'
                     .'<li>Pilih platform <b>Web</b>. URL: <b>maukusalonspa.id</b>, nama aliran: <i>Website</i> › Buat aliran.</li>'

@@ -14,6 +14,17 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Langkah setup yang membuat fitur jadi otomatis dijadikan **wajib** di daftar "Persiapan website" di Dasbor (`app/Filament/Widgets/StartHere.php`), bukan opsional.
 - Tidak ada cron di hosting. Tugas berkala dijalankan dari middleware `AiWeeklyReport::terminate`, dengan kunci cache dan jeda waktu.
 
+## 1b. Setup wajib: tombol link langsung
+- "Saya mau setiap setup atau yang wajib diisi kamu referensikan tombol link direct, karena itu akan pusing buat orang baru."
+- "Mudahkanlah pekerjaan user."
+- Setiap kolom setup atau kolom wajib yang angkanya diambil dari layanan lain (Google, Meta, TikTok, Cloudflare, Sendwia, AI) harus punya **tombol link langsung** ke halaman tujuan.
+- Pakai `App\Support\SetupGuide`:
+  - `SetupGuide::help('teks', ['Label' => url])` untuk helperText atau description;
+  - `SetupGuide::steps([...])` untuk langkah bernomor yang tiap langkahnya punya tombol.
+- Tulis langkah sependek mungkin, dengan nama tombol yang sama persis seperti di layar tujuan.
+- Isi otomatis apa pun yang bisa diisi (mis. email akun layanan, alamat website).
+- Tampilkan status ✓/✗ di setiap bagian setup, dan beri tombol "Tes koneksi" bila memungkinkan.
+
 ## 2. Tampilan: ringkas dan simpel
 - "Halaman terlalu padat… buat ringkas dan simple." Orang yang tidak paham teknis harus tetap mengerti.
 - Subjudul halaman cukup satu kalimat pendek.
