@@ -22,7 +22,7 @@
 .fi-btn:hover:not([disabled]){transform:translateY(-1px)}
 .fi-btn[disabled],.fi-btn.fi-disabled{cursor:progress;opacity:.7}
 .fi-no-notification{animation:mk-toast .32s cubic-bezier(.2,1.3,.4,1) both}
-.fi-page>.fi-page-header-main-ctn,.fi-page-content{animation:mk-rise .28s ease-out both}
+.fi-page>.fi-page-header-main-ctn,.fi-page-content{animation:mk-rise .28s ease-out backwards}
 .fi-modal-window{animation:mk-pop .2s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes mk-toast{from{transform:translateX(24px) scale(.96);opacity:0}}
 @keyframes mk-rise{from{transform:translateY(6px);opacity:0}}

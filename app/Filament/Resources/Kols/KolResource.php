@@ -9,6 +9,7 @@ use App\Models\Kol;
 use App\Models\KolPost;
 use App\Services\AiAnalyst;
 use App\Services\KolScout;
+use App\Services\KolVision;
 use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -17,6 +18,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -144,7 +146,7 @@ class KolResource extends Resource
                         ->helperText('Wajib ditanyakan sebelum deal.'),
                 ]),
             Section::make('Metrik wajib seleksi')->columnSpanFull()->columns(5)
-                ->description('Minta screenshot Insights dari KOL, lalu pakai tombol "Baca screenshot" agar terisi otomatis. Wajib lengkap sebelum status "Deal". Batas lolos: engagement ≥ '.Kol::MIN_ER.'%, penonton lokal ≥ '.Kol::MIN_LOCAL.'%, wanita ≥ '.Kol::MIN_FEMALE.'%.')
+                ->description('Minta screenshot Insights dari KOL, lalu pakai tombol "Isi dari balasan KOL" (tempel chat + screenshot) agar terisi otomatis. Wajib lengkap sebelum status "Deal". Batas lolos: engagement ≥ '.Kol::MIN_ER.'%, penonton lokal ≥ '.Kol::MIN_LOCAL.'%, wanita ≥ '.Kol::MIN_FEMALE.'%.')
                 ->schema([
                     TextInput::make('followers')->label('Followers')->numeric()->minValue(0)->required(fn (Get $get) => self::needsScreening($get)),
                     TextInput::make('engagement_rate')->label('Engagement (%)')->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%')
@@ -272,7 +274,7 @@ class KolResource extends Resource
                     ->tooltip(KolScout::enabled() ? 'AI cek akun di internet: pengikut, views, aktivitas, cocok atau tidak' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
                     ->requiresConfirmation()->modalIcon(Heroicon::OutlinedChartBar)
                     ->modalHeading(fn (Kol $r) => 'Analisa metrik – '.$r->name)
-                    ->modalDescription('AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Butuh ±20–60 detik. % penonton lokal & wanita tetap dari screenshot Insights (tombol "Baca screenshot").')
+                    ->modalDescription('AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Butuh ±20–60 detik. % penonton lokal & wanita tetap dari screenshot Insights (tombol "Isi dari balasan KOL").')
                     ->modalSubmitActionLabel('Analisa sekarang')
                     ->action(function (Kol $record) {
                         try {
@@ -288,7 +290,72 @@ class KolResource extends Resource
                             ->body(new HtmlString(($lines ? $lines.'<br><br>' : 'Angka tidak ditemukan di internet.<br><br>').nl2br(e($r['summary'])).'<br><br><i>Angka dari internet = perkiraan. Pastikan dengan screenshot Insights dari KOL.</i>'))
                             ->persistent()->send();
                     }),
-                ReadInsightsAction::make('profile'),
+                Action::make('fromReply')->label('Isi dari balasan KOL')->icon(Heroicon::OutlinedInboxArrowDown)->color('success')
+                    ->disabled(! KolScout::enabled())
+                    ->tooltip(KolScout::enabled() ? 'Tempel chat balasan KOL dan/atau upload screenshot Insights: metrik, ratecard & izin terisi sendiri' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
+                    ->modalHeading(fn (Kol $r) => 'Isi dari balasan – '.$r->name)
+                    ->modalDescription('Satu langkah: tempel teks balasan chat (ratecard, transport, izin video) dan/atau upload screenshot Insights (pengikut, kota, gender). AI mengisi semua metrik wajib. Screenshot tidak disimpan.')
+                    ->modalSubmitActionLabel('Baca & isi semua')
+                    ->schema([
+                        Textarea::make('reply')->label('Teks balasan chat KOL')->rows(5)->maxLength(4000)
+                            ->placeholder('mis. Halo kak, rate 1 reels + 3 story 750rb, transport 100rb. Video boleh dipakai iklan ya. Followers 15rb, penonton Bekasi 62%, wanita 81%'),
+                        FileUpload::make('shots')->label('Screenshot Insights (opsional)')->image()->multiple()->maxFiles(6)->maxSize(8192)
+                            ->disk('local')->directory('kol-insights')->visibility('private')->panelLayout('grid')
+                            ->helperText('Profil + audiens (kota teratas, gender). Boleh beberapa gambar.'),
+                    ])
+                    ->action(function (Kol $record, array $data, Action $action) {
+                        $reply = trim((string) ($data['reply'] ?? ''));
+                        $files = array_values((array) ($data['shots'] ?? []));
+                        if ($reply === '' && ! $files) {
+                            Notification::make()->warning()->title('Tempel teks balasan atau upload screenshot dulu')->send();
+                            $action->halt();
+                        }
+                        $got = [];
+                        $notes = [];
+                        try {
+                            if ($files) {
+                                $v = KolVision::read($files, 'profile', $record->branch ?? 'Bekasi');
+                                if (! empty($v['_note'])) {
+                                    $notes[] = $v['_note'];
+                                }
+                                unset($v['_note']);
+                                $got = $v;
+                            }
+                            if ($reply !== '') {
+                                $got = array_merge(KolScout::readReply($record, $reply), $got); // angka dari screenshot lebih dipercaya
+                            }
+                        } catch (Throwable $e) {
+                            Notification::make()->danger()->title('Gagal membaca')->body($e->getMessage())->persistent()->send();
+
+                            return;
+                        }
+                        if (! $got) {
+                            Notification::make()->warning()->title('Tidak ada data yang terbaca')->body('Coba tempel teks yang berisi rate / angka, atau screenshot Insights yang lebih jelas.')->persistent()->send();
+
+                            return;
+                        }
+                        if ($record->status === 'kandidat') {
+                            $got['status'] = 'dihubungi';
+                        }
+                        $record->update($got);
+                        $record->refresh();
+                        $show = fn ($k, $v) => match (true) {
+                            in_array($k, ['rate', 'transport'], true) => self::rp($v),
+                            $k === 'content_rights' => $v ? 'Boleh' : 'Tidak boleh',
+                            $k === 'engagement_rate' => str_replace('.', ',', (string) $v).'%',
+                            str_ends_with($k, '_pct') => $v.'%',
+                            $k === 'rate_note' => e($v),
+                            default => number_format((int) $v, 0, ',', '.'),
+                        };
+                        $labels = ReadInsightsAction::LABELS + ['rate' => 'Rate', 'transport' => 'Transport', 'rate_note' => 'Isi paket', 'content_rights' => 'Izin video iklan'];
+                        $lines = collect($got)->except('status')->map(fn ($v, $k) => '• '.($labels[$k] ?? $k).': <b>'.$show($k, $v).'</b>')->implode('<br>');
+                        $miss = array_merge($record->missingScreening(), $record->rate === null ? ['rate'] : [], $record->content_rights ? [] : ['izin video']);
+                        $next = $miss ? 'Masih kurang: <b>'.implode(', ', $miss).'</b>. Minta ke KOL, lalu tempel balasannya lagi.'
+                            : ($record->passesScreening() ? '✅ Data lengkap & <b>lolos seleksi</b>. Siap ubah status ke "Deal".' : '⚠️ Data lengkap tapi <b>tidak lolos</b> batas seleksi. Pertimbangkan KOL lain.');
+                        Notification::make()->success()->title(count($got) - (isset($got['status']) ? 1 : 0).' data terisi otomatis')
+                            ->body(new HtmlString($lines.'<br><br>'.$next.($notes ? '<br><i>Catatan AI: '.e(implode(' ', $notes)).'</i>' : '')))
+                            ->persistent()->send();
+                    }),
                 Action::make('source')->label('Sumber')->icon(Heroicon::OutlinedLink)->color('gray')
                     ->visible(fn (Kol $r) => filled($r->source_url))->url(fn (Kol $r) => $r->source_url, true),
                 EditAction::make()->label('Ubah'),
