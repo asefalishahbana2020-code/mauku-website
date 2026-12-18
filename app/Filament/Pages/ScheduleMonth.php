@@ -120,7 +120,7 @@ class ScheduleMonth extends Page
         $weekly = WorkSchedule::whereIn('employee_id', $emps->pluck('id'))->get()->groupBy('employee_id');
         $over = ScheduleOverride::whereIn('employee_id', $emps->pluck('id'))->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
             ->orderBy('id')->get()->groupBy('employee_id');
-        $std = Schedule::open().'-'.Schedule::close();
+        $std = implode('-', Schedule::standard());
         $shifts = $this->shiftOptions();
 
         return $emps->map(function (Employee $e) use ($dates, $weekly, $over, $std, $shifts) {
@@ -207,7 +207,7 @@ class ScheduleMonth extends Page
     public function shiftsAction(): Action
     {
         return Action::make('shifts')->label('Atur shift')->icon(Heroicon::OutlinedClock)->color('gray')
-            ->modalHeading('Daftar shift')->modalDescription('Shift ini muncul sebagai pilihan di setiap tanggal. Cukup satu "Masuk" bila jam kerja semua sama; tambah Pagi / Siang bila ada pergantian shift.')
+            ->modalHeading('Daftar shift')->modalDescription('Shift ini muncul sebagai pilihan di setiap tanggal. Shift paling atas = jam kerja standar karyawan yang belum punya jadwal mingguan. Tambah shift lain (mis. Pagi / Siang) bila ada pergantian.')
             ->modalSubmitActionLabel('Simpan shift')
             ->fillForm(fn () => ['shifts' => Schedule::shifts()])
             ->schema([

@@ -110,10 +110,11 @@ class EmployeeResource extends Resource
             ->modalSubmitActionLabel('Simpan jadwal')
             ->fillForm(function (Employee $r) {
                 $rows = WorkSchedule::where('employee_id', $r->id)->get()->keyBy('weekday');
+                [$start, $end] = Schedule::standard();
                 $d = [];
                 foreach (self::DAYS as $n => $label) {
                     $w = $rows[$n] ?? null;
-                    $d['d'.$n] = ['on' => $w ? ! $w->is_off : true, 'start' => $w?->start_time ?: Schedule::open(), 'end' => $w?->end_time ?: Schedule::close()];
+                    $d['d'.$n] = ['on' => $w ? ! $w->is_off : true, 'start' => $w?->start_time ?: $start, 'end' => $w?->end_time ?: $end];
                 }
 
                 return $d;
