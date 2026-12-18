@@ -63,7 +63,7 @@ class CreateSeoPageAction
                     Text::make('AI menulis dengan kaidah SEO: fokus 1 kata kunci; 1 judul H1 berisi kata kunci, 4–5 subjudul H2, sub-subjudul H3 di bawahnya, dan kata kunci muncul ±1–2% dari isi (tidak dijejalkan).')->color('gray'),
                     FileUpload::make('image')->label('Foto utama halaman (opsional)')->image()->disk('public')->directory('seo')->maxSize(4096)
                         ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file, Get $get) => SeoPage::imageFileName(trim((string) $get('custom')) ?: (string) $get('keyword'), $file->getClientOriginalExtension()))
-                        ->helperText('Teks alt & nama file otomatis memakai kata kunci, dan foto ini tampil saat link dibagikan. Kosongkan = dipilih dari Galeri.'),
+                        ->helperText('Teks alt & nama file otomatis memakai kata kunci, dan foto ini tampil saat link dibagikan. Kosongkan = Gemini membuat foto sendiri sesuai isi halaman.'),
                     Textarea::make('notes')->label('Catatan untuk AI (opsional)')->rows(2)->placeholder('mis. tekankan home care untuk ibu baru melahirkan'),
                     Toggle::make('publish')->label('Langsung terbitkan')->helperText('Saran: biarkan mati, baca dulu hasilnya, lalu klik Terbitkan.'),
                 ]),

@@ -50,7 +50,12 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Satu halaman = **satu** kata kunci lokal.
 - Struktur halaman: 1 H1, 4–5 H2, dan H3 di bawah H2.
 - Densitas kata kunci sekitar 1–2%.
-- Satu foto utama per halaman, dengan alt dan og:image sesuai kata kunci.
+- Satu foto utama per halaman, dengan alt dan og:image sesuai kata kunci. Foto **dibuat sendiri oleh Gemini** sesuai isi halaman (`App\Services\SeoImage`), **bukan dari Galeri** ("jangan dari galeri, dia buat sendiri sesuai konteks"). Foto mengikuti aturan konten di bagian 6.
+- "Buat halaman" berjalan otomatis tanpa formulir ("tidak ada isi, hanya review sebelum diposting"):
+  - AI menulis halaman dan membuat fotonya, lalu menyimpannya sebagai draft;
+  - sistem memberi info "siap direview";
+  - Owner membuka "Review & terbitkan" (nilai SEO, struktur, densitas, foto), lalu klik Terbitkan;
+  - Owner sudah memakai Gemini, jadi jangan minta isian yang bisa diisi AI.
 - Menu "Target kata kunci": Gemini berperan sebagai spesialis SEO lokal terbaik dan merekomendasikan kata kunci.
 - Setiap kata kunci punya **volume pencarian per bulan**. AI mengisinya otomatis sebagai perkiraan (≈), angka dari Keyword Planner boleh diketik, dan tayangan nyata dari Search Console ditampilkan di sampingnya.
 - Laporan progres ranking dan status index per kata kunci.
