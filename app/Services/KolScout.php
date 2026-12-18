@@ -204,6 +204,43 @@ P;
         return ['filled' => $filled, 'summary' => $summary, 'verdict' => $verdict];
     }
 
+    /**
+     * Baca teks balasan chat KOL (ratecard, transport, isi paket, izin video, angka Insights yang ditulis).
+     * Pakai penyedia AI utama (Gemini atau DeepSeek).
+     *
+     * @return array<string, mixed> kolom kols yang terbaca
+     */
+    public static function readReply(Kol $k, string $reply): array
+    {
+        $system = 'Kamu asisten admin influencer marketing. Ekstrak data dari balasan chat seorang KOL ke Mauku Salon & Spa. '
+            .'Jangan mengarang: bila tidak disebut, isi null. Angka rupiah ditulis penuh (750rb = 750000, 1,5jt = 1500000). '
+            .'Jawab HANYA JSON satu objek: {"rate": total fee paket utama dalam rupiah|null, "transport": biaya transport rupiah|null, '
+            .'"rate_note": "isi paket singkat, mis. visit + 1 reels + 3 story"|null, "content_rights": true bila video boleh dipakai iklan / diupload ulang Mauku, false bila tidak boleh, null bila tidak disebut, '
+            .'"followers": angka|null, "engagement_rate": persen|null, "audience_local_pct": persen penonton kota '.$k->branch.'|null, "audience_female_pct": persen wanita|null, "avg_views": angka|null}';
+        $text = AiAnalyst::complete($system, 'KOL: '.$k->name.' ('.($k->handle ?? '-').')
+Balasan:
+'.Str::limit($reply, 4000, ''), 0);
+        $data = preg_match('/\{.*\}/s', $text, $m) ? json_decode($m[0], true) : null;
+        if (! is_array($data)) {
+            throw new RuntimeException('AI belum bisa membaca balasan ini. Coba tempel ulang teks chatnya.');
+        }
+        $out = KolVision::clean($data, 'profile');
+        foreach (['rate', 'transport'] as $f) {
+            $v = $data[$f] ?? null;
+            if (is_numeric($v) && $v >= 0 && $v < 1_000_000_000) {
+                $out[$f] = (int) $v;
+            }
+        }
+        if (is_string($data['rate_note'] ?? null) && ($n = trim($data['rate_note'])) !== '' && strtolower($n) !== 'null') {
+            $out['rate_note'] = Str::limit($n, 158, '');
+        }
+        if (is_bool($data['content_rights'] ?? null)) {
+            $out['content_rights'] = $data['content_rights'];
+        }
+
+        return $out;
+    }
+
     public static function parse(string $text): array
     {
         if (preg_match('/```(?:json)?\s*(\[.*?\])\s*```/s', $text, $m)) {

@@ -1,6 +1,13 @@
 <div style="font-size:14px;line-height:1.65">
 <style>.kg h4{font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:600;margin:14px 0 4px}.kg h4:first-child{margin-top:0}.kg ul{list-style:disc;padding-left:20px;margin:0}.kg li{margin:3px 0}.kg small{opacity:.65}.kg b{color:#535E33}.dark .kg b{color:#C9D3A8}</style>
 <div class="kg">
+<h4>Alur cepat (4 klik)</h4>
+<ul>
+<li><b>Analisa metrik</b>: AI cek akun di internet. Followers, views, engagement terisi perkiraan + skor cocok.</li>
+<li><b>Draft ajakan</b>: salin, kirim ke KOL (sudah minta screenshot Insights & ratecard).</li>
+<li>KOL membalas → <b>Isi dari balasan KOL</b>: tempel chat + upload screenshot. Semua metrik wajib, rate, transport & izin video terisi sendiri.</li>
+<li>Lihat pesan hasil: <b>lolos</b> → ubah status ke Deal; <b>kurang</b> → minta yang kurang, tempel lagi.</li>
+</ul>
 <h4>1. Sebelum deal (seleksi): minta screenshot Insights</h4>
 <ul>
 <li><b>Followers</b></li>
