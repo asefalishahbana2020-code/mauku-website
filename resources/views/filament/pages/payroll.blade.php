@@ -37,7 +37,7 @@
             <tr><th>Karyawan</th><th class="r">Hadir</th><th class="r">Gaji pokok</th><th class="r">Tunj. + makan</th><th class="r">Komisi</th><th class="r">Bonus</th><th class="r">Potongan</th><th class="r">Diterima</th><th></th></tr>
             @foreach ($slips as $s)
                 <tr>
-                    <td><b>{{ $s->employee_name }}</b><br><small style="opacity:.6">{{ $s->salary_type === 'harian' ? 'Harian '.$rp($s->base_rate) : 'Bulanan' }}</small></td>
+                    <td><b>{{ $s->employee_name }}</b><br><small style="opacity:.6">{{ $s->salary_type === 'persen' ? rtrim(rtrim(number_format((float) $s->salary_pct, 2, ',', ''), '0'), ',').'% × '.$rp($s->pct_omzet).($s->salary_pct_base === 'outlet' ? ' (outlet)' : '') : ($s->salary_type === 'harian' ? 'Harian '.$rp($s->base_rate) : 'Bulanan') }}</small></td>
                     <td class="r">{{ $s->days_present }}/{{ $s->work_days }}@if ($s->absent_days)<br><small style="color:#991b1b">{{ $s->absent_days }} tidak hadir</small>@endif</td>
                     <td class="r">{{ $rp($s->base_pay) }}</td>
                     <td class="r">{{ $rp($s->allowance + $s->meal_total) }}</td>
@@ -54,7 +54,7 @@
             @endforeach
         </table>
         @endif
-        <p class="km-muted" style="margin-top:8px">Gaji bulanan dipotong proporsional bila tidak hadir tanpa keterangan; terlambat tidak dipotong. Gaji harian = tarif × hari hadir. Komisi yang sudah dibayar terpisah di menu Komisi tidak ikut lagi.</p>
+        <p class="km-muted" style="margin-top:8px">Gaji bulanan dipotong proporsional bila tidak hadir tanpa keterangan; terlambat tidak dipotong. Gaji harian = tarif × hari hadir. Gaji persentase = persen × omzet layanan di periode (tidak dipotong absen). Komisi yang sudah dibayar terpisah di menu Komisi tidak ikut lagi.</p>
     </div>
 @endif
 

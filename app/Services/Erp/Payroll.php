@@ -37,14 +37,32 @@ class Payroll
         $s->net = $s->gross - $s->absence_deduction - $s->loan_deduction - $s->other_deduction;
     }
 
+    public const PCT_BASES = ['sendiri' => 'omzet layanan yang ia kerjakan', 'outlet' => 'omzet layanan seluruh outlet'];
+
+    /** Omzet layanan (nilai sebelum diskon nota, sama dengan dasar komisi) dari nota lunas di periode. */
+    public static function omzet(?int $employeeId, string $from, string $to): int
+    {
+        $q = DB::table('transaction_items as i')->join('transactions as t', 't.id', '=', 'i.transaction_id')
+            ->where('t.status', 'lunas')->where('i.item_type', 'service')
+            ->whereDate('t.trx_date', '>=', $from)->whereDate('t.trx_date', '<=', $to);
+        if ($employeeId) {
+            $q->where('i.therapist_id', $employeeId);
+        }
+
+        return (int) $q->sum('i.commission_base');
+    }
+
     /** Hitung ulang bagian otomatis; bonus & potongan lain tetap. */
     private static function compute(PayrollSlip $s, Employee $e, PayrollRun $run): void
     {
         $p = Attendance::summary($e->id, $run->period_from->toDateString(), $run->period_to->toDateString());
+        $pct = $e->salary_type === 'persen';
+        $omzet = $pct ? self::omzet($e->salary_pct_base === 'outlet' ? null : $e->id, $run->period_from->toDateString(), $run->period_to->toDateString()) : null;
         $s->fill([
+            'salary_pct' => $pct ? $e->salary_pct : null, 'salary_pct_base' => $pct ? $e->salary_pct_base : null, 'pct_omzet' => $omzet,
             'employee_name' => $e->name, 'division' => $e->division, 'salary_type' => $e->salary_type, 'base_rate' => $e->base_salary,
             'work_days' => $p['work_days'], 'days_present' => $p['present'], 'absent_days' => $p['absent'],
-            'base_pay' => $e->salary_type === 'harian' ? $e->base_salary * $p['present'] : $e->base_salary,
+            'base_pay' => $pct ? (int) round($omzet * (float) $e->salary_pct / 100) : ($e->salary_type === 'harian' ? $e->base_salary * $p['present'] : $e->base_salary),
             'allowance' => $e->allowance, 'meal_rate' => $e->meal_allowance, 'meal_total' => $e->meal_allowance * $p['present'],
             'commission' => Commission::unpaid($e->id, $run->period_from, $run->period_to),
         ]);
@@ -66,7 +84,7 @@ class Payroll
             foreach (Employee::where('active', true)->get() as $e) {
                 $s = PayrollSlip::firstWhere(['run_id' => $run->id, 'employee_id' => $e->id]);
                 if (! $s) {
-                    $has = $e->base_salary || $e->allowance || $e->meal_allowance || self::activeLoans($e->id)->isNotEmpty()
+                    $has = $e->base_salary || ($e->salary_type === 'persen' && $e->salary_pct > 0) || $e->allowance || $e->meal_allowance || self::activeLoans($e->id)->isNotEmpty()
                         || Commission::unpaid($e->id, $run->period_from, $run->period_to);
                     if (! $has) {
                         continue;

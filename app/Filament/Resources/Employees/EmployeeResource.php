@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Employees;
 use App\Filament\Resources\Employees\Pages\ManageEmployees;
 use App\Models\Employee;
 use App\Models\WorkSchedule;
+use App\Services\Erp\Payroll;
 use App\Services\Erp\Schedule;
 use App\Support\Erp;
 use App\Support\RoleGate;
@@ -62,8 +63,15 @@ class EmployeeResource extends Resource
             Toggle::make('att_anywhere')->label('Boleh absen dari luar salon')->helperText('Mis. terapis khusus home care. Berlaku bila "Absen hanya di lokasi salon" dinyalakan.'),
             ColorPicker::make('color')->label('Warna di kalender'),
             Section::make('Gaji')->description('Dipakai menu Penggajian. Kosongkan bila tidak digaji (mis. hanya komisi).')->columns(4)->columnSpanFull()->collapsible()->schema([
-                Select::make('salary_type')->label('Jenis gaji')->options(['bulanan' => 'Bulanan', 'harian' => 'Harian (× hari hadir)'])->default('bulanan')->native(false)->required(),
-                TextInput::make('base_salary')->label('Gaji pokok (Rp)')->numeric()->minValue(0)->default(0),
+                Select::make('salary_type')->label('Jenis gaji')->options(['bulanan' => 'Bulanan', 'harian' => 'Harian (× hari hadir)', 'persen' => 'Persentase (% dari omzet)'])
+                    ->default('bulanan')->native(false)->required()->live(),
+                TextInput::make('base_salary')->label(fn (Get $get) => $get('salary_type') === 'harian' ? 'Tarif per hari (Rp)' : 'Gaji pokok (Rp)')->numeric()->minValue(0)->default(0)
+                    ->visible(fn (Get $get) => $get('salary_type') !== 'persen'),
+                TextInput::make('salary_pct')->label('Persentase')->numeric()->minValue(0)->maxValue(100)->step(0.5)->suffix('%')
+                    ->required(fn (Get $get) => $get('salary_type') === 'persen')->visible(fn (Get $get) => $get('salary_type') === 'persen'),
+                Select::make('salary_pct_base')->label('Dihitung dari')->options(Payroll::PCT_BASES)->default('sendiri')->native(false)->columnSpan(2)
+                    ->visible(fn (Get $get) => $get('salary_type') === 'persen')
+                    ->helperText('Omzet = harga layanan di nota lunas dalam periode gaji. Bila juga diberi komisi di menu Komisi, keduanya dibayar; atur komisinya 0% bila tidak ingin dobel.'),
                 TextInput::make('allowance')->label('Tunjangan / bulan (Rp)')->numeric()->minValue(0)->default(0),
                 TextInput::make('meal_allowance')->label('Uang makan / hari hadir (Rp)')->numeric()->minValue(0)->default(0),
             ]),

@@ -191,7 +191,8 @@ class PayrollPage extends Page
     {
         $l = fn ($k, $v) => $k.': '.Erp::rp($v);
         $lines = ['Slip gaji Mauku Salon & Spa', $s->employee_name.' · '.$s->run->label(), '',
-            'Hadir '.$s->days_present.' dari '.$s->work_days.' hari kerja', $l('Gaji pokok', $s->base_pay)];
+            'Hadir '.$s->days_present.' dari '.$s->work_days.' hari kerja',
+            $s->salary_type === 'persen' ? 'Gaji '.rtrim(rtrim(number_format((float) $s->salary_pct, 2, ',', ''), '0'), ',').'% × omzet '.Erp::rp($s->pct_omzet).': '.Erp::rp($s->base_pay) : $l('Gaji pokok', $s->base_pay)];
         foreach ([['Tunjangan', $s->allowance], ['Uang makan', $s->meal_total], ['Komisi', $s->commission], ['Bonus'.($s->bonus_note ? ' ('.$s->bonus_note.')' : ''), $s->bonus],
             ['Potongan tidak hadir', -$s->absence_deduction], ['Cicilan kasbon', -$s->loan_deduction], ['Potongan lain'.($s->other_note ? ' ('.$s->other_note.')' : ''), -$s->other_deduction]] as [$k, $v]) {
             if ($v) {
