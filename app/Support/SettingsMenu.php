@@ -10,6 +10,7 @@ use App\Filament\Pages\Settings\FraudSettings;
 use App\Filament\Pages\Settings\HoursSettings;
 use App\Filament\Pages\Settings\LoyaltySettings;
 use App\Filament\Pages\Settings\MessageSettings;
+use App\Filament\Pages\SimulationPage;
 use App\Filament\Pages\TechSettings;
 use App\Filament\Pages\ThemeSettings;
 use App\Filament\Pages\WebThemeSettings;
@@ -46,6 +47,7 @@ class SettingsMenu
                 ['Akun login & peran', UserResource::class, 'heroicon-o-user-circle'],
                 ['Riwayat perubahan', ActivityLogResource::class, 'heroicon-o-clock'],
                 ['Backup', BackupPage::class, 'heroicon-o-circle-stack'],
+                ['Data simulasi', SimulationPage::class, 'heroicon-o-beaker'],
             ]],
         ];
     }

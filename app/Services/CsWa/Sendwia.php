@@ -3,6 +3,7 @@
 namespace App\Services\CsWa;
 
 use App\Models\Setting;
+use App\Services\Erp\Simulation;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -67,6 +68,9 @@ class Sendwia
     /** Kirim teks; kembalikan id pesan dari Sendwia. */
     public static function sendText(string $to, string $text, ?string $idem = null): ?string
     {
+        if (Simulation::isSimPhone(self::phone($to))) {
+            throw new RuntimeException('Nomor data simulasi: pesan tidak dikirim.');
+        }
         $acc = (string) Setting::get('cs_account_id');
         if ($acc === '') {
             throw new RuntimeException('Nomor CS belum dipilih di Pengaturan › WhatsApp & AI.');
@@ -85,6 +89,9 @@ class Sendwia
      */
     public static function sendTemplate(string $to, string $name, string $lang, array $params = []): ?string
     {
+        if (Simulation::isSimPhone(self::phone($to))) {
+            throw new RuntimeException('Nomor data simulasi: pesan tidak dikirim.');
+        }
         $acc = (string) Setting::get('cs_account_id');
         if ($acc === '') {
             throw new RuntimeException('Nomor CS belum dipilih di Pengaturan › WhatsApp & AI.');
