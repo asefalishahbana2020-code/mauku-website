@@ -13,6 +13,7 @@ use App\Services\KolVision;
 use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -169,13 +170,13 @@ class KolResource extends Resource
             ->searchPlaceholder('Cari nama atau akun')
             ->columns([
                 TextColumn::make('name')->label('KOL / media')->weight('bold')->searchable(['name', 'handle'])
-                    ->description(fn (Kol $r) => trim(($r->handle ?? '').' · '.(Kol::PLATFORMS[$r->platform] ?? $r->platform), ' ·'))
+                    ->description(fn (Kol $r) => trim(($r->handle ?? '').' · '.(Kol::KINDS[$r->kind] ?? $r->kind), ' ·'))
                     ->url(fn (Kol $r) => $r->profileUrl(), true)
                     ->icon(fn (Kol $r) => $r->profileUrl() ? Heroicon::OutlinedArrowTopRightOnSquare : null)->iconPosition('after')
                     ->tooltip(fn (Kol $r) => $r->profileUrl() ? 'Buka profil '.(Kol::PLATFORMS[$r->platform] ?? '') : null),
                 TextColumn::make('kind')->label('Tipe')->formatStateUsing(fn ($state) => Kol::KINDS[$state] ?? $state)->badge()->color('gray')
-                    ->description(fn (Kol $r) => $r->ai_found ? 'Ditemukan AI' : null),
-                TextColumn::make('branch')->label('Cabang / area')->toggleable()->description(fn (Kol $r) => $r->area),
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('branch')->label('Cabang')->toggleable(isToggledHiddenByDefault: true)->description(fn (Kol $r) => $r->area),
                 SelectColumn::make('status')->label('Status')->options(Kol::STATUSES)->selectablePlaceholder(false)
                     ->beforeStateUpdated(function (Kol $record, $state) {
                         if (in_array($state, ['deal', 'visit', 'posting', 'selesai'], true)) {
@@ -188,11 +189,11 @@ class KolResource extends Resource
                         }
                     }),
                 TextColumn::make('followers')->label('Followers')->numeric(thousandsSeparator: '.')->placeholder('–')->sortable()
-                    ->description(fn (Kol $r) => trim(($r->tier() ?? '').($r->avg_views ? ' · ±'.number_format($r->avg_views, 0, ',', '.').' views' : ''), ' ·') ?: null),
-                TextColumn::make('rate')->label('Total rate')->sortable()
-                    ->state(fn (Kol $r) => $r->totalRate() === null ? 'Belum cek rate' : self::rp($r->totalRate()))
+                    ->description(fn (Kol $r) => $r->tier()),
+                TextColumn::make('rate')->label('Rate')->sortable()
+                    ->state(fn (Kol $r) => $r->totalRate() === null ? '–' : self::rp($r->totalRate()))
                     ->color(fn (Kol $r) => $r->totalRate() === null ? 'gray' : null)
-                    ->description(fn (Kol $r) => collect([
+                    ->tooltip(fn (Kol $r) => collect([
                         $r->transport ? 'incl. transport '.self::rp($r->transport) : null,
                         $r->estCpm() ? '≈ '.self::rp($r->estCpm()).'/1.000 views' : null,
                         $r->rate_note,
@@ -200,7 +201,7 @@ class KolResource extends Resource
                     ])->filter()->implode(' · ') ?: null),
                 TextColumn::make('content_rights')->label('Izin iklan')->badge()
                     ->state(fn (Kol $r) => $r->content_rights ? 'Boleh' : 'Belum')
-                    ->color(fn (Kol $r) => $r->content_rights ? 'success' : (in_array($r->status, ['deal', 'visit', 'posting', 'selesai'], true) ? 'danger' : 'gray'))->toggleable(),
+                    ->color(fn (Kol $r) => $r->content_rights ? 'success' : (in_array($r->status, ['deal', 'visit', 'posting', 'selesai'], true) ? 'danger' : 'gray'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('engagement_rate')->label('Seleksi')->badge()
                     ->state(fn (Kol $r) => match ($r->passesScreening()) {
                         true => 'Lolos', false => 'Tidak lolos', null => 'Lengkapi data'
@@ -208,16 +209,16 @@ class KolResource extends Resource
                     ->color(fn (Kol $r) => match ($r->passesScreening()) {
                         true => 'success', false => 'danger', null => 'warning'
                     })
-                    ->description(fn (Kol $r) => trim(($r->ai_metrics ? 'AI: '.Str::before(Str::after($r->ai_metrics, '['), ']').' · ' : '').($r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
+                    ->tooltip(fn (Kol $r) => trim(($r->ai_metrics ? 'AI: '.Str::before(Str::after($r->ai_metrics, '['), ']').' · ' : '').($r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
                         : (in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')), ' ·') ?: null),
                 TextColumn::make('slug')->label('Link khusus')
                     ->formatStateUsing(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig')
                     ->copyable()->copyableState(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? $r->link() : $r->link('instagram'))
-                    ->copyMessage('Link disalin')->color('primary')
-                    ->description(fn (Kol $r) => trim((in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'TikTok: /'.$r->slug.'/tt').($r->hasVoucher() ? ' · '.$r->voucherSummary() : ($r->keyword ? ' · sebut '.$r->keyword : '')), ' ·') ?: null),
+                    ->copyMessage('Link disalin')->color('primary')->toggleable(isToggledHiddenByDefault: true)
+                    ->tooltip(fn (Kol $r) => trim((in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'TikTok: /'.$r->slug.'/tt').($r->hasVoucher() ? ' · '.$r->voucherSummary() : ($r->keyword ? ' · sebut '.$r->keyword : '')), ' ·') ?: null),
                 TextColumn::make('link_tt')->label('Salin TikTok')->state(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : 'Salin')
-                    ->copyable()->copyableState(fn (Kol $r) => $r->link('tiktok'))->copyMessage('Link TikTok disalin')->color('gray')->placeholder('–'),
-                TextColumn::make('posts_count')->label('Posting')->counts('posts')->alignCenter(),
+                    ->copyable()->copyableState(fn (Kol $r) => $r->link('tiktok'))->copyMessage('Link TikTok disalin')->color('gray')->placeholder('–')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('posts_count')->label('Posting')->counts('posts')->alignCenter()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('branch')->label('Cabang')->options(fn () => array_combine(self::branches(), self::branches())),
@@ -226,144 +227,146 @@ class KolResource extends Resource
                 TernaryFilter::make('ai_found')->label('Asal')->trueLabel('Ditemukan AI')->falseLabel('Ditambah manual'),
             ])
             ->recordActions([
-                Action::make('post')->label('Catat posting')->icon(Heroicon::OutlinedPlusCircle)->color('success')
-                    ->modalHeading(fn (Kol $r) => 'Catat posting – '.$r->name)
-                    ->modalDescription('Isi saat KOL sudah posting. Views, reach, dsb. diisi nanti di menu Posting KOL (H+3 dan H+7).')
-                    ->schema([
-                        DateTimePicker::make('posted_at')->label('Waktu posting')->default(now())->seconds(false)->required(),
-                        Select::make('format')->label('Format')->options(KolPost::FORMATS)
-                            ->default(fn (Kol $record) => in_array($record->platform, ['media', 'komunitas'], true) || in_array($record->kind, ['media', 'info'], true) ? 'promote' : 'reel')->required()->live(),
-                        Select::make('goal')->label('Tujuan konten')->options(KolPost::GOALS)->required()
-                            ->default(fn (Kol $record) => $record->hasVoucher() && ($record->voucherStatus()[0] ?? '') === 'Aktif' ? 'bofu' : 'tofu')
-                            ->helperText(fn (Kol $record) => $record->hasVoucher() ? $record->voucherSummary() : 'Isi kode voucher di "Ubah" jika kampanye ajakan booking.'),
-                        Select::make('source_kol_id')->label('Konten dari KOL')->options(fn (Kol $record) => Kol::query()->whereKeyNot($record->id)->whereHas('posts')->pluck('name', 'id'))
-                            ->searchable()->visible(fn (Get $get) => $get('format') === 'promote')->helperText('Video review KOL yang di-repost media ini.'),
-                        TextInput::make('post_url')->label('Link posting')->url()->maxLength(295),
-                        TextInput::make('cost')->label('Fee dibayar (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(fn (Kol $record) => $record->totalRate() ?? 0)->required(),
-                        TextInput::make('barter_value')->label('Nilai treatment gratis (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0),
-                    ])
-                    ->action(function (Kol $record, array $data) {
-                        $record->posts()->create($data);
-                        if (in_array($record->status, ['kandidat', 'dihubungi', 'deal', 'visit'], true)) {
-                            $record->update(['status' => 'posting']);
-                        }
-                        Notification::make()->success()->title('Posting dicatat')->body('Jangan lupa isi views H+3 dan H+7 di menu Posting KOL.')->send();
-                    }),
-                Action::make('draft')->label('Draft ajakan')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('gray')
-                    ->disabled(! AiAnalyst::enabled())
-                    ->modalHeading(fn (Kol $r) => 'Pesan ajakan – '.$r->name)
-                    ->modalSubmitActionLabel('Simpan')
-                    ->fillForm(function (Kol $record) {
-                        if (blank($record->outreach_draft)) {
-                            try {
-                                $record->update(['outreach_draft' => KolScout::outreach($record)]);
-                            } catch (Throwable $e) {
-                                Notification::make()->danger()->title('AI gagal membuat draft')->body($e->getMessage())->send();
+                ActionGroup::make([
+                    EditAction::make()->label('Ubah data'),
+                    Action::make('post')->label('Catat posting')->icon(Heroicon::OutlinedPlusCircle)->color('success')
+                        ->modalHeading(fn (Kol $r) => 'Catat posting – '.$r->name)
+                        ->modalDescription('Isi saat KOL sudah posting. Views, reach, dsb. diisi nanti di menu Posting KOL (H+3 dan H+7).')
+                        ->schema([
+                            DateTimePicker::make('posted_at')->label('Waktu posting')->default(now())->seconds(false)->required(),
+                            Select::make('format')->label('Format')->options(KolPost::FORMATS)
+                                ->default(fn (Kol $record) => in_array($record->platform, ['media', 'komunitas'], true) || in_array($record->kind, ['media', 'info'], true) ? 'promote' : 'reel')->required()->live(),
+                            Select::make('goal')->label('Tujuan konten')->options(KolPost::GOALS)->required()
+                                ->default(fn (Kol $record) => $record->hasVoucher() && ($record->voucherStatus()[0] ?? '') === 'Aktif' ? 'bofu' : 'tofu')
+                                ->helperText(fn (Kol $record) => $record->hasVoucher() ? $record->voucherSummary() : 'Isi kode voucher di "Ubah" jika kampanye ajakan booking.'),
+                            Select::make('source_kol_id')->label('Konten dari KOL')->options(fn (Kol $record) => Kol::query()->whereKeyNot($record->id)->whereHas('posts')->pluck('name', 'id'))
+                                ->searchable()->visible(fn (Get $get) => $get('format') === 'promote')->helperText('Video review KOL yang di-repost media ini.'),
+                            TextInput::make('post_url')->label('Link posting')->url()->maxLength(295),
+                            TextInput::make('cost')->label('Fee dibayar (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(fn (Kol $record) => $record->totalRate() ?? 0)->required(),
+                            TextInput::make('barter_value')->label('Nilai treatment gratis (Rp)')->numeric()->minValue(0)->prefix('Rp')->default(0),
+                        ])
+                        ->action(function (Kol $record, array $data) {
+                            $record->posts()->create($data);
+                            if (in_array($record->status, ['kandidat', 'dihubungi', 'deal', 'visit'], true)) {
+                                $record->update(['status' => 'posting']);
                             }
-                        }
-
-                        return ['outreach_draft' => $record->outreach_draft];
-                    })
-                    ->schema([
-                        Textarea::make('outreach_draft')->label('Salin lalu kirim lewat DM / WA')->rows(12)
-                            ->helperText('Boleh diedit. Kosongkan lalu Simpan untuk membuat draft baru dari AI.'),
-                    ])
-                    ->action(fn (Kol $record, array $data) => $record->update(['outreach_draft' => $data['outreach_draft'] ?: null])),
-                Action::make('analyze')->label('Analisa metrik')->icon(Heroicon::OutlinedChartBar)->color('info')
-                    ->disabled(! KolScout::enabled())
-                    ->tooltip(KolScout::enabled() ? 'AI cek akun di internet: pengikut, views, aktivitas, cocok atau tidak' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
-                    ->requiresConfirmation()->modalIcon(Heroicon::OutlinedChartBar)
-                    ->modalHeading(fn (Kol $r) => 'Analisa metrik – '.$r->name)
-                    ->modalDescription('AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Butuh ±20–60 detik. % penonton lokal & wanita tetap dari screenshot Insights (tombol "Isi dari balasan KOL").')
-                    ->modalSubmitActionLabel('Analisa sekarang')
-                    ->action(function (Kol $record) {
-                        try {
-                            $r = KolScout::analyze($record);
-                        } catch (Throwable $e) {
-                            Notification::make()->danger()->title('Analisa gagal')->body($e->getMessage())->persistent()->send();
-
-                            return;
-                        }
-                        $lines = collect($r['filled'])->map(fn ($v, $k) => '• '.(ReadInsightsAction::LABELS[$k] ?? $k).': <b>'.($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.')).'</b>')->implode('<br>');
-                        Notification::make()->title('Hasil: '.$r['verdict'])
-                            ->{in_array($r['verdict'], ['kurang cocok', 'akun usaha/pesaing'], true) ? 'warning' : 'success'}()
-                            ->body(new HtmlString(($lines ? $lines.'<br><br>' : 'Angka tidak ditemukan di internet.<br><br>').nl2br(e($r['summary'])).'<br><br><i>Angka dari internet = perkiraan. Pastikan dengan screenshot Insights dari KOL.</i>'))
-                            ->persistent()->send();
-                    }),
-                Action::make('fromReply')->label('Isi dari balasan KOL')->icon(Heroicon::OutlinedInboxArrowDown)->color('success')
-                    ->disabled(! KolScout::enabled())
-                    ->tooltip(KolScout::enabled() ? 'Tempel chat balasan KOL dan/atau upload screenshot Insights: metrik, ratecard & izin terisi sendiri' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
-                    ->modalHeading(fn (Kol $r) => 'Isi dari balasan – '.$r->name)
-                    ->modalDescription('Satu langkah: tempel teks balasan chat (ratecard, transport, izin video) dan/atau upload screenshot Insights (pengikut, kota, gender). AI mengisi semua metrik wajib. Screenshot tidak disimpan.')
-                    ->modalSubmitActionLabel('Baca & isi semua')
-                    ->schema([
-                        Textarea::make('reply')->label('Teks balasan chat KOL')->rows(5)->maxLength(4000)
-                            ->placeholder('mis. Halo kak, rate 1 reels + 3 story 750rb, transport 100rb. Video boleh dipakai iklan ya. Followers 15rb, penonton Bekasi 62%, wanita 81%'),
-                        FileUpload::make('shots')->label('Screenshot Insights (opsional)')->image()->multiple()->maxFiles(6)->maxSize(8192)
-                            ->disk('local')->directory('kol-insights')->visibility('private')->panelLayout('grid')
-                            ->helperText('Profil + audiens (kota teratas, gender). Boleh beberapa gambar.'),
-                    ])
-                    ->action(function (Kol $record, array $data, Action $action) {
-                        $reply = trim((string) ($data['reply'] ?? ''));
-                        $files = array_values((array) ($data['shots'] ?? []));
-                        if ($reply === '' && ! $files) {
-                            Notification::make()->warning()->title('Tempel teks balasan atau upload screenshot dulu')->send();
-                            $action->halt();
-                        }
-                        $got = [];
-                        $notes = [];
-                        try {
-                            if ($files) {
-                                $v = KolVision::read($files, 'profile', $record->branch ?? 'Bekasi');
-                                if (! empty($v['_note'])) {
-                                    $notes[] = $v['_note'];
+                            Notification::make()->success()->title('Posting dicatat')->body('Jangan lupa isi views H+3 dan H+7 di menu Posting KOL.')->send();
+                        }),
+                    Action::make('draft')->label('Draft ajakan')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('gray')
+                        ->disabled(! AiAnalyst::enabled())
+                        ->modalHeading(fn (Kol $r) => 'Pesan ajakan – '.$r->name)
+                        ->modalSubmitActionLabel('Simpan')
+                        ->fillForm(function (Kol $record) {
+                            if (blank($record->outreach_draft)) {
+                                try {
+                                    $record->update(['outreach_draft' => KolScout::outreach($record)]);
+                                } catch (Throwable $e) {
+                                    Notification::make()->danger()->title('AI gagal membuat draft')->body($e->getMessage())->send();
                                 }
-                                unset($v['_note']);
-                                $got = $v;
                             }
-                            if ($reply !== '') {
-                                $got = array_merge(KolScout::readReply($record, $reply), $got); // angka dari screenshot lebih dipercaya
+
+                            return ['outreach_draft' => $record->outreach_draft];
+                        })
+                        ->schema([
+                            Textarea::make('outreach_draft')->label('Salin lalu kirim lewat DM / WA')->rows(12)
+                                ->helperText('Boleh diedit. Kosongkan lalu Simpan untuk membuat draft baru dari AI.'),
+                        ])
+                        ->action(fn (Kol $record, array $data) => $record->update(['outreach_draft' => $data['outreach_draft'] ?: null])),
+                    Action::make('analyze')->label('Analisa metrik')->icon(Heroicon::OutlinedChartBar)->color('info')
+                        ->disabled(! KolScout::enabled())
+                        ->tooltip(KolScout::enabled() ? 'AI cek akun di internet: pengikut, views, aktivitas, cocok atau tidak' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
+                        ->requiresConfirmation()->modalIcon(Heroicon::OutlinedChartBar)
+                        ->modalHeading(fn (Kol $r) => 'Analisa metrik – '.$r->name)
+                        ->modalDescription('AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Butuh ±20–60 detik. % penonton lokal & wanita tetap dari screenshot Insights (tombol "Isi dari balasan KOL").')
+                        ->modalSubmitActionLabel('Analisa sekarang')
+                        ->action(function (Kol $record) {
+                            try {
+                                $r = KolScout::analyze($record);
+                            } catch (Throwable $e) {
+                                Notification::make()->danger()->title('Analisa gagal')->body($e->getMessage())->persistent()->send();
+
+                                return;
                             }
-                        } catch (Throwable $e) {
-                            Notification::make()->danger()->title('Gagal membaca')->body($e->getMessage())->persistent()->send();
+                            $lines = collect($r['filled'])->map(fn ($v, $k) => '• '.(ReadInsightsAction::LABELS[$k] ?? $k).': <b>'.($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.')).'</b>')->implode('<br>');
+                            Notification::make()->title('Hasil: '.$r['verdict'])
+                                ->{in_array($r['verdict'], ['kurang cocok', 'akun usaha/pesaing'], true) ? 'warning' : 'success'}()
+                                ->body(new HtmlString(($lines ? $lines.'<br><br>' : 'Angka tidak ditemukan di internet.<br><br>').nl2br(e($r['summary'])).'<br><br><i>Angka dari internet = perkiraan. Pastikan dengan screenshot Insights dari KOL.</i>'))
+                                ->persistent()->send();
+                        }),
+                    Action::make('fromReply')->label('Isi dari balasan KOL')->icon(Heroicon::OutlinedInboxArrowDown)->color('success')
+                        ->disabled(! KolScout::enabled())
+                        ->tooltip(KolScout::enabled() ? 'Tempel chat balasan KOL dan/atau upload screenshot Insights: metrik, ratecard & izin terisi sendiri' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
+                        ->modalHeading(fn (Kol $r) => 'Isi dari balasan – '.$r->name)
+                        ->modalDescription('Satu langkah: tempel teks balasan chat (ratecard, transport, izin video) dan/atau upload screenshot Insights (pengikut, kota, gender). AI mengisi semua metrik wajib. Screenshot tidak disimpan.')
+                        ->modalSubmitActionLabel('Baca & isi semua')
+                        ->schema([
+                            Textarea::make('reply')->label('Teks balasan chat KOL')->rows(5)->maxLength(4000)
+                                ->placeholder('mis. Halo kak, rate 1 reels + 3 story 750rb, transport 100rb. Video boleh dipakai iklan ya. Followers 15rb, penonton Bekasi 62%, wanita 81%'),
+                            FileUpload::make('shots')->label('Screenshot Insights (opsional)')->image()->multiple()->maxFiles(6)->maxSize(8192)
+                                ->disk('local')->directory('kol-insights')->visibility('private')->panelLayout('grid')
+                                ->helperText('Profil + audiens (kota teratas, gender). Boleh beberapa gambar.'),
+                        ])
+                        ->action(function (Kol $record, array $data, Action $action) {
+                            $reply = trim((string) ($data['reply'] ?? ''));
+                            $files = array_values((array) ($data['shots'] ?? []));
+                            if ($reply === '' && ! $files) {
+                                Notification::make()->warning()->title('Tempel teks balasan atau upload screenshot dulu')->send();
+                                $action->halt();
+                            }
+                            $got = [];
+                            $notes = [];
+                            try {
+                                if ($files) {
+                                    $v = KolVision::read($files, 'profile', $record->branch ?? 'Bekasi');
+                                    if (! empty($v['_note'])) {
+                                        $notes[] = $v['_note'];
+                                    }
+                                    unset($v['_note']);
+                                    $got = $v;
+                                }
+                                if ($reply !== '') {
+                                    $got = array_merge(KolScout::readReply($record, $reply), $got); // angka dari screenshot lebih dipercaya
+                                }
+                            } catch (Throwable $e) {
+                                Notification::make()->danger()->title('Gagal membaca')->body($e->getMessage())->persistent()->send();
 
-                            return;
-                        }
-                        if (! $got) {
-                            Notification::make()->warning()->title('Tidak ada data yang terbaca')->body('Coba tempel teks yang berisi rate / angka, atau screenshot Insights yang lebih jelas.')->persistent()->send();
+                                return;
+                            }
+                            if (! $got) {
+                                Notification::make()->warning()->title('Tidak ada data yang terbaca')->body('Coba tempel teks yang berisi rate / angka, atau screenshot Insights yang lebih jelas.')->persistent()->send();
 
-                            return;
-                        }
-                        if ($record->status === 'kandidat') {
-                            $got['status'] = 'dihubungi';
-                        }
-                        $record->update($got);
-                        $record->refresh();
-                        $show = fn ($k, $v) => match (true) {
-                            in_array($k, ['rate', 'transport'], true) => self::rp($v),
-                            $k === 'content_rights' => $v ? 'Boleh' : 'Tidak boleh',
-                            $k === 'engagement_rate' => str_replace('.', ',', (string) $v).'%',
-                            str_ends_with($k, '_pct') => $v.'%',
-                            $k === 'rate_note' => e($v),
-                            default => number_format((int) $v, 0, ',', '.'),
-                        };
-                        $labels = ReadInsightsAction::LABELS + ['rate' => 'Rate', 'transport' => 'Transport', 'rate_note' => 'Isi paket', 'content_rights' => 'Izin video iklan'];
-                        $lines = collect($got)->except('status')->map(fn ($v, $k) => '• '.($labels[$k] ?? $k).': <b>'.$show($k, $v).'</b>')->implode('<br>');
-                        $miss = array_merge($record->missingScreening(), $record->rate === null ? ['rate'] : [], $record->content_rights ? [] : ['izin video']);
-                        $next = $miss ? 'Masih kurang: <b>'.implode(', ', $miss).'</b>. Minta ke KOL, lalu tempel balasannya lagi.'
-                            : ($record->passesScreening() ? '✅ Data lengkap & <b>lolos seleksi</b>. Siap ubah status ke "Deal".' : '⚠️ Data lengkap tapi <b>tidak lolos</b> batas seleksi. Pertimbangkan KOL lain.');
-                        Notification::make()->success()->title(count($got) - (isset($got['status']) ? 1 : 0).' data terisi otomatis')
-                            ->body(new HtmlString($lines.'<br><br>'.$next.($notes ? '<br><i>Catatan AI: '.e(implode(' ', $notes)).'</i>' : '')))
-                            ->persistent()->send();
-                    }),
-                Action::make('source')->label('Sumber')->icon(Heroicon::OutlinedLink)->color('gray')
-                    ->visible(fn (Kol $r) => filled($r->source_url))->url(fn (Kol $r) => $r->source_url, true),
-                EditAction::make()->label('Ubah'),
-                DeleteAction::make(),
+                                return;
+                            }
+                            if ($record->status === 'kandidat') {
+                                $got['status'] = 'dihubungi';
+                            }
+                            $record->update($got);
+                            $record->refresh();
+                            $show = fn ($k, $v) => match (true) {
+                                in_array($k, ['rate', 'transport'], true) => self::rp($v),
+                                $k === 'content_rights' => $v ? 'Boleh' : 'Tidak boleh',
+                                $k === 'engagement_rate' => str_replace('.', ',', (string) $v).'%',
+                                str_ends_with($k, '_pct') => $v.'%',
+                                $k === 'rate_note' => e($v),
+                                default => number_format((int) $v, 0, ',', '.'),
+                            };
+                            $labels = ReadInsightsAction::LABELS + ['rate' => 'Rate', 'transport' => 'Transport', 'rate_note' => 'Isi paket', 'content_rights' => 'Izin video iklan'];
+                            $lines = collect($got)->except('status')->map(fn ($v, $k) => '• '.($labels[$k] ?? $k).': <b>'.$show($k, $v).'</b>')->implode('<br>');
+                            $miss = array_merge($record->missingScreening(), $record->rate === null ? ['rate'] : [], $record->content_rights ? [] : ['izin video']);
+                            $next = $miss ? 'Masih kurang: <b>'.implode(', ', $miss).'</b>. Minta ke KOL, lalu tempel balasannya lagi.'
+                                : ($record->passesScreening() ? '✅ Data lengkap & <b>lolos seleksi</b>. Siap ubah status ke "Deal".' : '⚠️ Data lengkap tapi <b>tidak lolos</b> batas seleksi. Pertimbangkan KOL lain.');
+                            Notification::make()->success()->title(count($got) - (isset($got['status']) ? 1 : 0).' data terisi otomatis')
+                                ->body(new HtmlString($lines.'<br><br>'.$next.($notes ? '<br><i>Catatan AI: '.e(implode(' ', $notes)).'</i>' : '')))
+                                ->persistent()->send();
+                        }),
+                    Action::make('source')->label('Sumber')->icon(Heroicon::OutlinedLink)->color('gray')
+                        ->visible(fn (Kol $r) => filled($r->source_url))->url(fn (Kol $r) => $r->source_url, true),
+                    DeleteAction::make(),
+                ])->label('Aksi')->icon(Heroicon::OutlinedEllipsisVertical)->button()->color('primary')->size('sm'),
             ])
             ->toolbarActions([DeleteBulkAction::make()])
             ->emptyStateHeading(static::$media ? 'Belum ada media lokal' : 'Belum ada KOL lokal')
-            ->emptyStateDescription('Klik "Cari KOL AI" untuk mencari otomatis, atau "Tambah" untuk memasukkan manual.');
+            ->emptyStateDescription('Klik "Cari dengan AI" atau "Tambah manual".');
     }
 
     public static function getPages(): array
