@@ -27,9 +27,9 @@ class AttendanceBoard extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
 
-    protected static ?string $navigationLabel = 'Absensi & jadwal';
+    protected static ?string $navigationLabel = 'Absensi';
 
-    protected static ?string $title = 'Absensi & jadwal karyawan';
+    protected static ?string $title = 'Absensi karyawan';
 
     protected static string|\UnitEnum|null $navigationGroup = Erp::G_STAFF;
 

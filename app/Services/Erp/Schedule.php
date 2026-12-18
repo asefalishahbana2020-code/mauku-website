@@ -13,15 +13,15 @@ class Schedule
 {
     public static function open(): string
     {
-        return (string) (Setting::get('erp_open') ?: '09:00');
+        return substr((string) (Setting::get('erp_open') ?: '09:00'), 0, 5); // bisa tersimpan "09:00:00"
     }
 
     public static function close(): string
     {
-        return (string) (Setting::get('erp_close') ?: '21:00');
+        return substr((string) (Setting::get('erp_close') ?: '21:00'), 0, 5);
     }
 
-    /** Pilihan shift jadwal bulanan: [['name' => 'Pagi', 'start' => '09:00', 'end' => '17:00'], …]. */
+    /** Pilihan shift di Buat jadwal kerja: [['name' => 'Pagi', 'start' => '09:00', 'end' => '17:00'], …]. */
     public static function shifts(): array
     {
         return collect((array) Setting::get('erp_shifts', []))

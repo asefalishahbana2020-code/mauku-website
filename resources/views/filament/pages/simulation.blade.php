@@ -15,7 +15,7 @@
                 @if (! empty($d['by'][$k]))<tr><td>{{ $l }}</td><td class="r"><b>{{ $d['by'][$k] }}</b></td></tr>@endif
             @endforeach
         </table>
-        <p class="km-muted" style="margin-top:10px">Coba lihat: Booking, Riwayat nota, Siklus pelanggan, Analisa pelanggan, Kinerja terapis, Komisi, Absensi & jadwal, Keuangan, Rekonsiliasi, Anti-fraud, Chat WhatsApp, Laporan harian.
+        <p class="km-muted" style="margin-top:10px">Coba lihat: Booking, Riwayat nota, Siklus pelanggan, Analisa pelanggan, Kinerja terapis, Komisi, Absensi, Buat jadwal kerja, Keuangan, Rekonsiliasi, Anti-fraud, Chat WhatsApp, Laporan harian.
             Nomor WA pelanggan simulasi (0811-0000-00xx) diblok: tidak ada pesan yang terkirim.</p>
     @else
         <p class="km-muted" style="text-align:center;padding:14px">Belum ada data simulasi.</p>
