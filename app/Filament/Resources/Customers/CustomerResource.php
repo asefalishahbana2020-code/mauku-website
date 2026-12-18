@@ -55,7 +55,7 @@ class CustomerResource extends Resource
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->label('Nama')->required()->maxLength(120),
-            TextInput::make('phone')->label('No. WhatsApp')->tel()->maxLength(20)->placeholder('08xx')
+            TextInput::make('phone')->label('No. WhatsApp')->tel()->required()->maxLength(20)->placeholder('08xx')
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'))
                 ->dehydrateStateUsing(fn ($state) => Erp::phone($state))
                 ->validationMessages(['unique' => 'Nomor ini sudah terdaftar sebagai pelanggan lain.']),
