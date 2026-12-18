@@ -20,7 +20,8 @@ class ManageBookings extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('add')->label('Tambah booking')->icon(Heroicon::OutlinedPlus)
+            BookingResource::walkInAction(),
+            Action::make('add')->label('Tambah booking')->icon(Heroicon::OutlinedPlus)->color('gray')
                 ->modalHeading('Booking baru')->modalWidth('4xl')->modalSubmitActionLabel('Simpan booking')
                 ->schema(BookingResource::formSchema())
                 ->action(fn (array $data, Action $action) => BookingResource::persist(null, $data, $action)),

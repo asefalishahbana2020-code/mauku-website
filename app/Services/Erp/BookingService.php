@@ -122,9 +122,12 @@ class BookingService
         if ($customer && ! $customer->phone) {
             $customer->update(['phone' => $phone]);
         }
+        if ($customer && ! $customer->source && ! empty($data['source']) && isset(Erp::SOURCES[$data['source']])) {
+            $customer->update(['source' => $data['source']]);
+        }
 
         return DB::transaction(function () use ($booking, $data, $date, $items, $customer, $name, $phone, $travel) {
-            $booking ??= new Booking(['status' => 'dipesan', 'created_by' => auth()->id()]);
+            $booking ??= new Booking(['status' => ($data['status'] ?? null) === 'datang' ? 'datang' : 'dipesan', 'created_by' => auth()->id()]);
             $code = strtoupper(trim((string) ($data['lead_code'] ?? '')));
             $booking->fill([
                 'customer_id' => $customer?->id, 'customer_name' => $customer?->name ?? $name, 'customer_phone' => $customer?->phone ?? $phone,

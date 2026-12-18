@@ -20,6 +20,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -116,6 +117,55 @@ class BookingResource extends Resource
             Textarea::make('notes')->label('Catatan')->rows(2)->maxLength(500),
             Toggle::make('force')->label('Terapis setuju di luar jam kerja (lembur)')->dehydrated()->visible(fn () => Access::full()),
         ];
+    }
+
+    /**
+     * Registrasi saat pelanggan tiba di Outlet (tanpa booking): nama + No. WhatsApp wajib, langsung berstatus "Datang".
+     * Pelanggan lama dikenali dari nomornya. Nomor dipakai untuk nota, survei kepuasan & pengingat kembali.
+     */
+    public static function walkInAction(): Action
+    {
+        $now = now()->copy()->setMinute((int) (floor(now()->minute / 15) * 15))->format('H:i');
+
+        return Action::make('walkin')->label('Pelanggan datang')->icon(Heroicon::OutlinedUserPlus)
+            ->modalHeading('Registrasi pelanggan datang')->modalDescription('Wajib sebelum dilayani: nama dan nomor WhatsApp. Pelanggan lama otomatis dikenali dari nomornya.')
+            ->modalWidth('3xl')->modalSubmitActionLabel('Simpan & mulai layanan')
+            ->schema([
+                Grid::make(2)->schema([
+                    TextInput::make('customer_phone')->label('No. WhatsApp')->tel()->required()->maxLength(20)->placeholder('08xx')->autofocus()
+                        ->live(onBlur: true)
+                        ->rule(fn () => fn (string $attribute, $value, \Closure $fail) => strlen((string) Erp::phone($value)) >= 10 ? null : $fail('Nomor WhatsApp belum lengkap.'))
+                        ->afterStateUpdated(function ($state, Set $set) {
+                            $c = ($p = Erp::phone($state)) ? Customer::where('phone', $p)->first() : null;
+                            $set('known', $c ? $c->name : null);
+                            if ($c) {
+                                $set('customer_name', $c->name);
+                            }
+                        })
+                        ->helperText(fn (Get $get) => $get('known') ? '✓ Pelanggan lama: '.$get('known') : 'Untuk nota, survei kepuasan & pengingat kembali.'),
+                    TextInput::make('customer_name')->label('Nama pelanggan')->required()->maxLength(120),
+                    Select::make('source')->label('Tahu Mauku dari mana?')->options(Erp::SOURCES)->native(false)
+                        ->hidden(fn (Get $get) => filled($get('known'))),
+                ]),
+                Repeater::make('items')->label('Layanan')->minItems(1)->defaultItems(1)->addActionLabel('Tambah layanan')->reorderable(false)
+                    ->columns(4)->default([['time' => $now]])->schema([
+                        Select::make('treatment_id')->label('Layanan')->required()->searchable()->columnSpan(2)
+                            ->options(fn () => Treatment::where('active', true)->orderBy('name')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name.' · '.$t->duration_min.' mnt'])),
+                        Select::make('therapist_id')->label('Terapis')->options(fn () => Employee::therapists()->pluck('name', 'id'))->placeholder('Siapa saja'),
+                        TextInput::make('time')->label('Jam mulai')->type('time')->required()->step(900)->default($now),
+                    ]),
+                Hidden::make('known'),
+            ])
+            ->action(function (array $data, Action $action) {
+                unset($data['known']);
+                try {
+                    $b = BookingService::save(null, $data + ['date' => today()->toDateString(), 'location' => 'store', 'status' => 'datang']);
+                    Notification::make()->success()->title('Terdaftar: '.$b->customer_name)->body('Status "Datang". Setelah selesai, bayar dari kasir › "Dari booking hari ini".')->send();
+                } catch (RuntimeException $e) {
+                    Notification::make()->danger()->title('Belum bisa disimpan')->body($e->getMessage())->persistent()->send();
+                    $action->halt();
+                }
+            });
     }
 
     /** Data form dari booking yang ada. */

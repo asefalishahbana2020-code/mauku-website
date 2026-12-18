@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Bookings\BookingResource;
 use App\Filament\Resources\Transactions\TransactionResource;
 use App\Models\Booking;
 use App\Models\CashEntry;
@@ -119,7 +120,7 @@ class Cashier extends Page
         return $schema->statePath('data')->components([
             Section::make('Pelanggan')->compact()->schema([
                 Grid::make(2)->schema([
-                    Select::make('booking_id')->label('Dari booking hari ini')->placeholder('Tanpa booking (pelanggan datang langsung)')->live()
+                    Select::make('booking_id')->label('Dari booking hari ini')->placeholder('Tanpa booking (beli produk / voucher)')->live()
                         ->options(fn () => Booking::whereDate('date', today())->whereIn('status', Booking::ACTIVE)->whereNull('transaction_id')->with('items')->get()
                             ->mapWithKeys(fn ($b) => [$b->id => $b->timeLabel().' · '.$b->customer_name]))
                         ->afterStateUpdated(function ($state, Set $set) {
@@ -128,7 +129,8 @@ class Cashier extends Page
                                     $set($k, $v);
                                 }
                             }
-                        }),
+                        })
+                        ->helperText('Pelanggan datang tanpa booking: daftarkan dulu lewat tombol "Pelanggan datang" di atas saat tiba.'),
                     Select::make('customer_id')->label('Pelanggan terdaftar')->searchable()->placeholder('Cari nama / nomor')->live()
                         ->getSearchResultsUsing(fn (string $search) => Customer::where('name', 'like', "%{$search}%")->orWhere('phone', 'like', '%'.preg_replace('/\D/', '', $search).'%')
                             ->limit(20)->get()->mapWithKeys(fn ($c) => [$c->id => $c->name.($c->phone ? ' · '.$c->phone : '')]))
@@ -292,6 +294,7 @@ class Cashier extends Page
     protected function getHeaderActions(): array
     {
         return [
+            BookingResource::walkInAction()->visible(fn () => (bool) Shift::current()),
             Action::make('drawerOut')->label('Uang keluar laci')->icon(Heroicon::OutlinedArrowUpTray)->color('gray')->visible(fn () => (bool) Shift::current())
                 ->modalHeading('Uang keluar dari laci kasir')->modalDescription('Mis. beli galon, parkir, ongkos kurir. Tercatat di Keuangan dan mengurangi uang yang seharusnya ada di laci.')
                 ->modalWidth('md')->modalSubmitActionLabel('Simpan')
