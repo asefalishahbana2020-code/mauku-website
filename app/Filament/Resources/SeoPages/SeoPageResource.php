@@ -2,13 +2,16 @@
 
 namespace App\Filament\Resources\SeoPages;
 
+use App\Filament\Resources\SeoKeywords\SeoKeywordResource;
 use App\Filament\Resources\SeoPages\Pages\EditSeoPage;
 use App\Filament\Resources\SeoPages\Pages\ListSeoPages;
+use App\Models\SeoKeyword;
 use App\Models\SeoPage;
 use App\Models\Visit;
 use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -25,6 +28,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class SeoPageResource extends Resource
@@ -33,7 +37,7 @@ class SeoPageResource extends Resource
 
     protected static ?string $model = SeoPage::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
 
     protected static ?string $navigationLabel = 'Artikel';
 
@@ -41,11 +45,13 @@ class SeoPageResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Artikel';
 
-    protected static ?string $slug = 'halaman-seo';
+    protected static ?string $slug = 'artikel';
 
-    protected static ?int $navigationSort = 1;
+    protected static string|\UnitEnum|null $navigationGroup = 'SEO & Pengunjung';
 
-    protected static bool $shouldRegisterNavigation = false;
+    protected static ?int $navigationSort = 2;
+
+    protected static bool $shouldRegisterNavigation = true;
 
     public static function form(Schema $schema): Schema
     {
@@ -98,36 +104,43 @@ class SeoPageResource extends Resource
     {
         return $table->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('h1')->label('Halaman')->weight('bold')->searchable(['h1', 'keyword', 'area'])->wrap()
+                TextColumn::make('h1')->label('Artikel')->weight('bold')->searchable(['h1', 'keyword', 'area'])->wrap()
                     ->description(fn (SeoPage $r) => preg_replace('#^https?://#', '', $r->url()))
                     ->url(fn (SeoPage $r) => $r->url(), true),
-                TextColumn::make('keyword')->label('Kata kunci')->badge()->color('gray'),
-                TextColumn::make('area')->label('Area')->description(fn (SeoPage $r) => $r->branch),
+                TextColumn::make('keyword')->label('Kata kunci')->badge()->color('gray')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('area')->label('Jenis')->state(fn (SeoPage $r) => SeoKeyword::query()->where('keyword', $r->keyword)->value('intent') === 'info' ? 'Edukasi' : 'Lokal')->badge()->color(fn ($state) => $state === 'Edukasi' ? 'info' : 'success'),
                 TextColumn::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn ($state) => $state === 'published' ? 'Terbit' : 'Draft')
                     ->color(fn ($state) => $state === 'published' ? 'success' : 'warning')
                     ->description(fn (SeoPage $r) => $r->published_at?->translatedFormat('d M Y')),
-                TextColumn::make('words')->label('Isi')->state(fn (SeoPage $r) => $r->wordCount().' kata'),
-                TextColumn::make('visits')->label('Kunjungan 30 hari')
-                    ->state(fn (SeoPage $r) => Visit::query()->where('landing', $r->path())->where('created_at', '>=', now()->subDays(29)->startOfDay())->count())
-                    ->description(fn (SeoPage $r) => Visit::query()->where('landing', $r->path())->where('created_at', '>=', now()->subDays(29)->startOfDay())->where('wa_click', true)->count().' chat WA'),
+                TextColumn::make('words')->label('Isi')->state(fn (SeoPage $r) => $r->wordCount().' kata')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('visits')->label('Kunjungan 30 hr')
+                    ->state(fn (SeoPage $r) => Visit::query()->whereIn('landing', [$r->path(), '/'.$r->slug])->where('created_at', '>=', now()->subDays(29)->startOfDay())->count())
+                    ->description(fn (SeoPage $r) => Visit::query()->whereIn('landing', [$r->path(), '/'.$r->slug])->where('created_at', '>=', now()->subDays(29)->startOfDay())->where('wa_click', true)->count().' chat WA'),
             ])
             ->recordActions([
-                Action::make('toggle')->label(fn (SeoPage $r) => $r->status === 'published' ? 'Jadikan draft' : 'Terbitkan')
+                Action::make('toggle')->label(fn (SeoPage $r) => $r->status === 'published' ? 'Jadikan draft' : 'Review')->button()->size('sm')
                     ->icon(fn (SeoPage $r) => $r->status === 'published' ? Heroicon::OutlinedEyeSlash : Heroicon::OutlinedRocketLaunch)
-                    ->color(fn (SeoPage $r) => $r->status === 'published' ? 'gray' : 'success')
+                    ->color(fn (SeoPage $r) => $r->status === 'published' ? 'gray' : 'warning')
                     ->requiresConfirmation()
-                    ->modalDescription(fn (SeoPage $r) => $r->status === 'published' ? 'Halaman disembunyikan dari umum dan dikeluarkan dari sitemap.' : 'Pastikan isinya sudah Bapak baca: tidak ada harga, klaim, atau info yang salah. Setelah terbit, klik "Minta Google index" di menu Website → Halaman & SEO.')
+                    ->modalIcon(fn (SeoPage $r) => $r->status === 'published' ? Heroicon::OutlinedEyeSlash : Heroicon::OutlinedRocketLaunch)
+                    ->modalIconColor(fn (SeoPage $r) => $r->status === 'published' ? 'gray' : 'success')
+                    ->modalHeading(fn (SeoPage $r) => $r->status === 'published' ? 'Jadikan draft?' : 'Review: '.$r->h1)
+                    ->modalSubmitActionLabel(fn (SeoPage $r) => $r->status === 'published' ? 'Jadikan draft' : 'Terbitkan')
+                    ->modalWidth('lg')
+                    ->modalDescription(fn (SeoPage $r) => $r->status === 'published' ? 'Artikel disembunyikan dari umum dan dikeluarkan dari sitemap.' : new HtmlString(SeoKeywordResource::reviewHtml($r)))
                     ->action(function (SeoPage $r) {
                         $r->update(['status' => $r->status === 'published' ? 'draft' : 'published']);
-                        Notification::make()->success()->title($r->status === 'published' ? 'Halaman terbit' : 'Halaman jadi draft')->send();
+                        Notification::make()->success()->title($r->status === 'published' ? 'Artikel terbit, tampil di menu Artikel website' : 'Artikel jadi draft')->send();
                     }),
-                Action::make('view')->label('Lihat')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')->url(fn (SeoPage $r) => $r->url(), true),
-                EditAction::make()->label('Ubah'),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    Action::make('view')->label('Lihat')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->url(fn (SeoPage $r) => $r->url(), true),
+                    EditAction::make()->label('Ubah teks'),
+                    DeleteAction::make(),
+                ])->iconButton(),
             ])
             ->emptyStateHeading('Belum ada artikel')
-            ->emptyStateDescription('Klik "Buat dengan AI": pilih area, AI memberi rekomendasi kata kunci lokal, lalu menulis halamannya.');
+            ->emptyStateDescription('Klik "Buat artikel": Gemini memilih kata kunci, menulis, dan membuat foto. Atau nyalakan "Jadwal posting".');
     }
 
     public static function getPages(): array

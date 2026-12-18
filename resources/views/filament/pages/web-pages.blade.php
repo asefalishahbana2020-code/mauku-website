@@ -63,7 +63,7 @@
 
   <h2 class="mk-serif" style="font-size:28px;font-weight:600;margin:6px 0 -6px">Halaman</h2>
   @if (! $pages->contains(fn ($p) => ! empty($p->meta['area_id'])))
-    <div class="mk-card" style="border-style:dashed"><b>Belum ada artikel.</b> <span class="d">Klik <b>Buat artikel (AI)</b> di kanan atas: pilih area, AI memberi rekomendasi kata kunci lokal lalu menulis halamannya.</span></div>
+    <div class="mk-card" style="border-style:dashed"><b>Belum ada artikel.</b> <span class="d">Buka menu <b>Artikel</b>, klik <b>Buat artikel</b> atau nyalakan <b>Jadwal posting</b>.</span></div>
   @endif
   @foreach ($pages as $p)
     @php $r = $p->r; $V = (int) ($r->visits ?? 0); $mx = max(1, $p->months->max('n')); @endphp

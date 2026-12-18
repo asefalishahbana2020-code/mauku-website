@@ -2,8 +2,8 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Actions\CreateSeoPageAction;
 use App\Filament\Resources\Kols\KolResource;
+use App\Filament\Resources\SeoPages\SeoPageResource;
 use App\Models\Kol;
 use App\Models\SeoPage;
 use App\Models\Setting;
@@ -55,7 +55,7 @@ class WebPages extends Page
 
     protected function getHeaderActions(): array
     {
-        return [CreateSeoPageAction::make()->label('Buat artikel (AI)')];
+        return [Action::make('articles')->label('Buka menu Artikel')->icon(Heroicon::OutlinedNewspaper)->url(SeoPageResource::getUrl('index'))];
     }
 
     public function optimizeAction(): Action
