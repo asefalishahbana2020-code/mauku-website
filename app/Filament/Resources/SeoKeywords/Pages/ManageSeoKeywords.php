@@ -6,14 +6,20 @@ use App\Filament\Pages\GscSettings;
 use App\Filament\Resources\SeoKeywords\SeoKeywordResource;
 use App\Models\SeoKeyword;
 use App\Models\Setting;
+use App\Services\ArticleAutopilot;
 use App\Services\GscApi;
 use App\Services\SeoWriter;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Schemas\Components\Grid;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -35,12 +41,54 @@ class ManageSeoKeywords extends ManageRecords
         return $all->count().' target · '.$live->count().' halaman terbit · '.$live->filter(fn ($s) => $s['first_google'])->count().' terindeks · '
             .$all->filter(fn ($k) => $k->position && $k->position <= 10)->count().' di 10 besar Google · '
             .$all->filter(fn ($k) => ($k->change() ?? 0) > 0)->count().' naik'
+            .' · '.self::scheduleLine()
             .(GscApi::enabled() ? ' · ranking otomatis dari Search Console'.(($t = Setting::get('gsc_synced_at')) ? ' ('.Carbon::parse($t)->translatedFormat('d M H:i').')' : '') : ' · sambungkan Search Console agar ranking otomatis');
+    }
+
+    private static function scheduleLine(): string
+    {
+        $next = ArticleAutopilot::nextRun();
+
+        return $next ? 'jadwal artikel aktif, berikutnya '.$next->translatedFormat('D d M H.i').' ('.ArticleAutopilot::nextType().')' : 'jadwal artikel mati';
     }
 
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('schedule')->label('Jadwal posting')->icon(Heroicon::OutlinedCalendarDays)
+                ->badge(fn () => ArticleAutopilot::config()['on'] ? 'Aktif' : null)->badgeColor('success')
+                ->disabled(! SeoWriter::enabled())
+                ->tooltip(SeoWriter::enabled() ? 'Artikel ditulis otomatis sesuai jadwal' : 'Isi token AI dulu di Pengaturan › WhatsApp & AI › Token AI')
+                ->modalHeading('Jadwal posting artikel otomatis')
+                ->modalDescription(fn () => 'Pada hari & jam yang dipilih, Gemini memilih kata kunci berikutnya, menulis artikel + membuat foto, lalu mengabari Owner lewat WhatsApp. Antrian kata kunci habis = Gemini riset sendiri.'
+                    .(($log = Setting::get('art_auto_log')) ? ' Terakhir: '.$log.'.' : ''))
+                ->fillForm(fn () => ArticleAutopilot::config())
+                ->schema([
+                    Toggle::make('on')->label('Aktifkan jadwal posting')->live(),
+                    CheckboxList::make('days')->label('Hari posting')->options(ArticleAutopilot::DAYS)->columns(7)->required()
+                        ->bulkToggleable()->visible(fn ($get) => $get('on')),
+                    Grid::make(2)->visible(fn ($get) => $get('on'))->schema([
+                        TimePicker::make('time')->label('Jam (WIB)')->seconds(false)->required(),
+                        Select::make('per_day')->label('Artikel per hari')->options([1 => '1 artikel (disarankan)', 2 => '2 artikel', 3 => '3 artikel'])->required()->native(false),
+                    ]),
+                    Radio::make('mix')->label('Jenis artikel')->options(ArticleAutopilot::MIXES)->required()->visible(fn ($get) => $get('on'))
+                        ->helperText('Bergantian: hari ini lokal (mis. "pijat panggilan bekasi"), besok edukasi (mis. "manfaat pijat bayi"), dst.'),
+                    Toggle::make('publish')->label('Terbit otomatis bila nilai SEO ≥ '.ArticleAutopilot::MIN_SCORE)->visible(fn ($get) => $get('on'))
+                        ->helperText('Mati = semua jadi draft, Bapak review dulu (disarankan). Nilai di bawah '.ArticleAutopilot::MIN_SCORE.' selalu jadi draft.'),
+                ])
+                ->modalSubmitActionLabel('Simpan jadwal')
+                ->action(function (array $data) {
+                    $days = array_values(array_map('intval', (array) ($data['days'] ?? [])));
+                    Setting::putMany([
+                        'art_auto_on' => (bool) $data['on'], 'art_auto_days' => $days ?: array_keys(ArticleAutopilot::DAYS),
+                        'art_auto_time' => substr((string) ($data['time'] ?? '09:00'), 0, 5) ?: '09:00', 'art_auto_per_day' => (int) ($data['per_day'] ?? 1),
+                        'art_auto_mix' => (string) ($data['mix'] ?? 'seling'), 'art_auto_publish' => (bool) ($data['publish'] ?? false),
+                    ]);
+                    $next = ArticleAutopilot::nextRun();
+                    Notification::make()->success()->title($data['on'] ? 'Jadwal posting aktif' : 'Jadwal posting dimatikan')
+                        ->body($next ? 'Artikel berikutnya: '.$next->translatedFormat('l d M, H.i').' WIB ('.ArticleAutopilot::nextType().').'
+                            .(Setting::get('erp_owner_wa') ? '' : ' Isi nomor WA Owner (Laporan harian) agar dikabari tiap artikel jadi.') : null)->send();
+                }),
             Action::make('research')->label('Riset dengan AI')->icon(Heroicon::OutlinedSparkles)
                 ->disabled(! SeoWriter::enabled())
                 ->tooltip(SeoWriter::enabled() ? 'Gemini sebagai spesialis SEO lokal mencari kata kunci yang paling berpeluang mendatangkan booking' : 'Isi token AI dulu di Pengaturan › WhatsApp & AI › Token AI')

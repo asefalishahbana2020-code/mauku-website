@@ -12,7 +12,7 @@ class SeoKeyword extends Model
 
     protected $casts = ['volume_ai' => 'boolean', 'ai_found' => 'boolean', 'checked_at' => 'datetime', 'gsc_at' => 'datetime', 'index_checked_at' => 'datetime'];
 
-    public const INTENTS = ['booking' => 'Mau booking', 'info' => 'Cari info', 'banding' => 'Membandingkan'];
+    public const INTENTS = ['booking' => 'Mau booking', 'info' => 'Edukasi', 'banding' => 'Membandingkan'];
 
     public const PRIORITIES = ['tinggi' => 'Tinggi', 'sedang' => 'Sedang', 'rendah' => 'Rendah'];
 
@@ -64,7 +64,8 @@ class SeoKeyword extends Model
             return null;
         }
         $path = $page->path();
-        $q = fn () => Visit::query()->whereIn('landing', [$path, '/'.$page->slug]) // '/slug' = alamat lama sebelum menu Artikel->where('channel', 'google');
+        // '/slug' = alamat lama sebelum menu Artikel
+        $q = fn () => Visit::query()->whereIn('landing', [$path, '/'.$page->slug])->where('channel', 'google');
         $first = $q()->min('created_at');
 
         return ['page' => $page, 'first_google' => $first ? Carbon::parse($first) : null,

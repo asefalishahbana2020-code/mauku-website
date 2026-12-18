@@ -62,6 +62,11 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
   - Owner sudah memakai Gemini, jadi jangan minta isian yang bisa diisi AI.
 - Menu "Target kata kunci": Gemini berperan sebagai spesialis SEO lokal terbaik dan merekomendasikan kata kunci.
 - Setiap kata kunci punya **volume pencarian per bulan**. AI mengisinya otomatis sebagai perkiraan (≈), angka dari Keyword Planner boleh diketik, dan tayangan nyata dari Search Console ditampilkan di sampingnya.
+- **Jadwal posting otomatis** (`App\Services\ArticleAutopilot`, tombol "Jadwal posting"):
+  - hari, jam, dan artikel per hari diatur sendiri oleh user ("tergantung user nanti buat jadwal");
+  - Owner ingin artikel tiap hari, **dicampur artikel edukasi** (kata kunci `intent = info`) secara bergantian dengan artikel lokal;
+  - antrian kata kunci habis → Gemini riset sendiri;
+  - hasilnya draft yang dikabarkan ke WA Owner; terbit otomatis hanya bila diizinkan dan nilai SEO ≥ 80.
 - Laporan progres ranking dan status index per kata kunci.
 - Ranking ditarik **otomatis** dari Google Search Console lewat akun layanan, hanya-baca. Setup Search Console wajib.
 
