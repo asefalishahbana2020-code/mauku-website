@@ -59,11 +59,12 @@ Utamakan kreator nano–mini–menengah (5 ribu–100 ribu pengikut), audiens wa
 ATURAN KERAS:
 - Hanya akun/media yang benar-benar muncul di hasil pencarian. Jangan mengarang nama, handle, atau angka.
 - JANGAN masukkan akun usaha/brand: salon, spa, pijat/massage, refleksi, klinik kecantikan, barbershop, home service pijat, toko, atau akun resmi bisnis lain (itu pesaing, bukan KOL). Hanya akun ORANG (kreator perorangan) atau media/akun info/komunitas.
-- Jika jumlah pengikut tidak ditemukan, isi null.
-- "wa" = nomor WhatsApp kerja sama yang tercantum PUBLIK di bio/profil/website akun itu. Jika tidak tercantum, isi null. Jangan mengarang nomor.
+- WAJIB: hanya akun yang mencantumkan nomor WhatsApp/HP kerja sama secara PUBLIK di bio/profil/website (mis. "WA 0812…", "endorse: 0857…", tombol WhatsApp). Akun tanpa nomor JANGAN dimasukkan. Jangan mengarang nomor.
+- "followers" WAJIB diisi: angka dari hasil pencarian; bila tidak ada angka pasti, beri perkiraan terbaik dan tulis "followers" di "estimated".
+- "rate" WAJIB diisi: perkiraan rate pasar lokal 1 paket (visit + 1 reels/video + story) dalam rupiah untuk ukuran akun itu; tulis "rate" di "estimated" kecuali ratecard resmi tertulis publik.
 - Jangan masukkan yang sudah ada di daftar ini: {$known}
 Jawab HANYA dengan blok ```json berisi array objek:
-{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "wa": "nomor WhatsApp di bio atau null", "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1-2 kalimat tajam ala marketer: kenapa audiensnya pas untuk Mauku + ide angle konten yang paling menjual (mis. me-time ibu baru melahirkan, pijat anak rewel, home care praktis)", "source_url": "link sumber temuan", "is_business": true jika akun usaha/brand/pesaing, selain itu false}
+{"name": "...", "handle": "@... atau null", "platform": "instagram|tiktok|youtube|facebook|media|komunitas", "kind": "review|ibu|karyawan|beauty|lifestyle|info|media|komunitas", "url": "link profil/website atau null", "followers": angka atau null, "wa": "nomor WhatsApp di bio", "rate": angka rupiah, "estimated": ["nama field yang perkiraan"], "area": "kecamatan/area domisili atau null", "found_via": "hashtag/kata kunci tempat ditemukan atau null", "reason": "1-2 kalimat tajam ala marketer: kenapa audiensnya pas untuk Mauku + ide angle konten yang paling menjual (mis. me-time ibu baru melahirkan, pijat anak rewel, home care praktis)", "source_url": "link sumber temuan", "is_business": true jika akun usaha/brand/pesaing, selain itu false}
 P;
 
         $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
@@ -83,7 +84,7 @@ P;
             throw new RuntimeException('AI belum menemukan hasil yang bisa dipakai. Coba ubah area atau tipe, lalu cari lagi.');
         }
 
-        $added = $skipped = $business = 0;
+        $added = $skipped = $business = $noWa = 0;
         foreach (array_slice($items, 0, 25) as $it) {
             $name = trim((string) ($it['name'] ?? ''));
             if ($name === '') {
@@ -96,6 +97,12 @@ P;
                 $business++;
 
                 continue; // akun salon / spa / pijat = pesaing, bukan KOL
+            }
+            $wa = Kol::normalizeWa($it['wa'] ?? null);
+            if (! $wa) {
+                $noWa++;
+
+                continue; // tanpa nomor WA aktif yang valid = tidak dimasukkan
             }
             $dupe = Kol::query()->where('branch', $branch)->where(function ($q) use ($name, $handle, $url) {
                 $q->whereRaw('LOWER(name) = ?', [mb_strtolower($name)]);
@@ -120,7 +127,9 @@ P;
                 'kind' => $kind,
                 'url' => $url,
                 'followers' => is_numeric($it['followers'] ?? null) ? (int) $it['followers'] : null,
-                'contact' => Kol::normalizeWa($it['wa'] ?? null),
+                'contact' => $wa,
+                'rate' => is_numeric($it['rate'] ?? null) && $it['rate'] > 0 && $it['rate'] < 100_000_000 ? (int) $it['rate'] : null,
+                'ai_estimated' => self::estList($it, ['followers', 'rate']),
                 'area' => ($a = trim((string) ($it['area'] ?? ''))) !== '' && strtolower($a) !== 'null' ? Str::limit($a, 78, '') : null,
                 'found_via' => ($f = trim((string) ($it['found_via'] ?? ''))) !== '' && strtolower($f) !== 'null' ? Str::limit($f, 78, '') : null,
                 'status' => 'kandidat',
@@ -131,7 +140,7 @@ P;
             $added++;
         }
 
-        return ['added' => $added, 'skipped' => $skipped, 'business' => $business, 'sources' => $sources->count()];
+        return ['added' => $added, 'skipped' => $skipped, 'business' => $business, 'no_wa' => $noWa, 'sources' => $sources->count()];
     }
 
     /** Nama / akun berbau usaha sejenis (salon, spa, pijat, …) untuk KOL perorangan = pesaing, jangan dimasukkan. */
@@ -160,9 +169,10 @@ Kamu ahli strategi influencer marketing senior (10+ tahun menangani brand kecant
 Patokan: engagement sehat ≥ 3% (nano/mikro), views reels ≥ 20% pengikut bagus; waspadai pengikut palsu (pengikut besar tapi like/komen sangat kecil), akun giveaway/endorse berlebihan, konten tidak relevan dengan wanita/ibu.
 Cari dengan Google Search info PUBLIK terbaru akun ini: {$who}
 Nilai: jumlah pengikut, rata-rata views video/reels terbaru, perkiraan engagement rate (%), seberapa aktif posting, topik konten, apakah audiensnya kemungkinan wanita & warga {$k->branch}, dan apakah ini akun usaha/brand (salon/spa/pijat = pesaing).
-ATURAN: jangan mengarang angka; bila tidak ditemukan isi null. Engagement hanya bila ada dasar angka like/komen.
+ATURAN: SEMUA angka berikut WAJIB diisi (tidak boleh null): followers, avg_views, engagement_rate, audience_local_pct, audience_female_pct, rate.
+Pakai angka nyata dari hasil pencarian bila ada. Bila tidak ada, beri PERKIRAAN terbaik seorang marketer berpengalaman (dari ukuran akun, like/komen yang terlihat, bahasa & lokasi konten, topik yang disukai wanita/ibu), lalu tulis nama field-nya di "estimated". Jangan menyamarkan perkiraan sebagai angka pasti.
 Jawab HANYA blok ```json berisi satu objek:
-{"followers": angka|null, "avg_views": angka|null, "engagement_rate": angka persen|null, "posts_per_week": angka|null, "wa": "nomor WhatsApp kerja sama yang tercantum publik di bio/profil, atau null (jangan mengarang)", "is_business": true|false, "verdict": "layak dihubungi" | "perlu dicek" | "kurang cocok" | "akun usaha/pesaing", "fit_score": 0-100 seberapa cocok untuk Mauku, "best_format": "format kerja sama terbaik (mis. visit store + 1 reels + 3 story, atau home care review)", "content_ideas": ["2-3 ide konten spesifik yang menjual untuk akun ini"], "fair_rate": "kisaran rate wajar di pasar lokal untuk ukuran akun ini (Rp) + dasar perkiraannya", "negotiation": "1 kalimat taktik nego (mis. barter treatment + fee kecil, bonus story)", "red_flags": "risiko / tanda bahaya, atau null", "summary": "2-3 kalimat kesimpulan marketer: angka yang ditemukan, kekuatan, langkah berikut"}
+{"followers": angka, "avg_views": angka, "engagement_rate": angka persen, "audience_local_pct": persen penonton dari {$k->branch}, "audience_female_pct": persen penonton wanita, "rate": rupiah 1 paket (visit + 1 reels + story), "estimated": ["field yang perkiraan"], "posts_per_week": angka|null, "wa": "nomor WhatsApp kerja sama yang tercantum publik di bio/profil, atau null (jangan mengarang)", "is_business": true|false, "verdict": "layak dihubungi" | "perlu dicek" | "kurang cocok" | "akun usaha/pesaing", "fit_score": 0-100 seberapa cocok untuk Mauku, "best_format": "format kerja sama terbaik (mis. visit store + 1 reels + 3 story, atau home care review)", "content_ideas": ["2-3 ide konten spesifik yang menjual untuk akun ini"], "fair_rate": "kisaran rate wajar di pasar lokal untuk ukuran akun ini (Rp) + dasar perkiraannya", "negotiation": "1 kalimat taktik nego (mis. barter treatment + fee kecil, bonus story)", "red_flags": "risiko / tanda bahaya, atau null", "summary": "2-3 kalimat kesimpulan marketer: angka yang ditemukan, kekuatan, langkah berikut"}
 P;
         $res = AiAnalyst::http(150)->withHeaders(['x-goog-api-key' => $key])
             ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(self::model()).':generateContent', [
@@ -179,12 +189,24 @@ P;
             throw new RuntimeException('AI belum bisa menganalisa akun ini. Pastikan nama / @akun benar, lalu coba lagi.');
         }
         $filled = [];
-        foreach (['followers' => 'int', 'avg_views' => 'int', 'engagement_rate' => 'float'] as $f => $type) {
+        $est = $k->estimated();
+        foreach (['followers' => 'int', 'avg_views' => 'int', 'engagement_rate' => 'float', 'audience_local_pct' => 'pct', 'audience_female_pct' => 'pct', 'rate' => 'int'] as $f => $type) {
             $v = $data[$f] ?? null;
-            if (is_numeric($v) && $v > 0 && ($f !== 'engagement_rate' || $v <= 100)) {
-                $filled[$f] = $type === 'int' ? (int) $v : round((float) $v, 2);
+            if (! is_numeric($v) || $v <= 0 || (in_array($type, ['pct', 'float'], true) && $v > 100) || ($f === 'rate' && $v >= 100_000_000)) {
+                continue;
+            }
+            if ($k->{$f} !== null && ! $k->isEstimated($f)) {
+                continue; // angka asli (dari KOL / screenshot / diisi manual) tidak ditimpa
+            }
+            $filled[$f] = match ($type) {
+                'int' => (int) $v, 'pct' => (int) round($v), default => round((float) $v, 2)
+            };
+            $est = array_diff($est, [$f]);
+            if (in_array($f, (array) ($data['estimated'] ?? []), true) || in_array($f, ['audience_local_pct', 'audience_female_pct', 'rate'], true)) {
+                $est[] = $f; // % penonton & rate tidak pernah publik → selalu perkiraan
             }
         }
+        $estStr = implode(',', array_values(array_unique($est))) ?: null;
         if (blank($k->contact) && ($wa = Kol::normalizeWa($data['wa'] ?? null))) {
             $filled['contact'] = $wa;
         }
@@ -201,10 +223,16 @@ P;
             ($n = $str($data['negotiation'] ?? null)) ? 'Nego: '.$n : null,
             ($x = $str($data['red_flags'] ?? null)) ? 'Waspada: '.$x : null,
         ])->filter()->implode("\n"), 1900, '');
-        $k->update($filled + [
-            'ai_metrics' => Str::limit('['.$verdict.($score !== null ? ' · '.$score.'/100' : '').'] '.$summary, 2000, ''),
-            'ai_metrics_at' => now(),
-        ]);
+        Kol::$aiWriting = true;
+        try {
+            $k->update($filled + [
+                'ai_estimated' => $estStr,
+                'ai_metrics' => Str::limit('['.$verdict.($score !== null ? ' · '.$score.'/100' : '').'] '.$summary, 2000, ''),
+                'ai_metrics_at' => now(),
+            ]);
+        } finally {
+            Kol::$aiWriting = false;
+        }
 
         return ['filled' => $filled, 'summary' => $summary, 'verdict' => $verdict];
     }
@@ -247,6 +275,17 @@ Balasan:
         }
 
         return $out;
+    }
+
+    /** Daftar field perkiraan dari jawaban AI → "followers,rate" (hanya field yang dikenal). */
+    private static function estList(array $it, array $allowed): ?string
+    {
+        $e = array_values(array_intersect($allowed, array_map('strval', (array) ($it['estimated'] ?? []))));
+        if (in_array('rate', $allowed, true) && ! in_array('rate', $e, true) && is_numeric($it['rate'] ?? null)) {
+            $e[] = 'rate'; // ratecard hampir tidak pernah publik
+        }
+
+        return $e ? implode(',', $e) : null;
     }
 
     public static function parse(string $text): array

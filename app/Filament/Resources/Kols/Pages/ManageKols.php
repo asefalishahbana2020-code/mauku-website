@@ -49,7 +49,7 @@ class ManageKols extends ManageRecords
                     try {
                         $r = KolScout::search($data['branch'], $data['kinds'], (string) ($data['area'] ?? ''), (int) $data['count'], (string) ($data['extra'] ?? ''));
                         Notification::make()->success()->title($r['added'].' kandidat baru ditambahkan')
-                            ->body(($r['skipped'] ? $r['skipped'].' dilewati karena sudah ada. ' : '').(($r['business'] ?? 0) ? $r['business'].' akun usaha/pesaing dibuang. ' : '').'Cek profilnya, minta screenshot Insights, lalu isi metrik wajib.')->send();
+                            ->body(($r['skipped'] ? $r['skipped'].' dilewati karena sudah ada. ' : '').(($r['business'] ?? 0) ? $r['business'].' akun usaha/pesaing dibuang. ' : '').(($r['no_wa'] ?? 0) ? $r['no_wa'].' tanpa nomor WA dibuang. ' : '').'Angka bertanda ≈ = perkiraan AI, konfirmasi ke KOL.')->send();
                     } catch (Throwable $e) {
                         Notification::make()->danger()->title('Pencarian gagal')->body($e->getMessage())->persistent()->send();
                     }

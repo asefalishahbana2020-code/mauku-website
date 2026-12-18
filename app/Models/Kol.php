@@ -40,12 +40,39 @@ class Kol extends Model
             $d = '62'.$d;
         }
 
-        return preg_match('/^628\d{7,12}$/', $d) ? $d : null;
+        // Awalan operator seluler Indonesia (Telkomsel, Indosat, XL, Axis, Tri, Smartfren, by.U) & panjang 10–13 digit (format 08…).
+        if (! preg_match('/^62(81[1-9]|82[1-38]|83[1-8]|85[1-9]|87[78]|88[1-9]|89[5-9])\d{5,9}$/', $d)) {
+            return null;
+        }
+
+        return $d;
     }
 
+    /** Link chat WA; bila ada draft ajakan, pesannya langsung terisi. */
     public function waUrl(): ?string
     {
-        return ($n = self::normalizeWa($this->contact)) ? 'https://wa.me/'.$n : null;
+        $n = self::normalizeWa($this->contact);
+        if (! $n) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$n.(filled($this->outreach_draft) ? '?text='.rawurlencode(Str::limit($this->outreach_draft, 1500, '')) : '');
+    }
+
+    /** true saat AI sendiri yang menulis angka perkiraan (jangan dibersihkan). */
+    public static bool $aiWriting = false;
+
+    public const ESTIMABLE = ['followers', 'engagement_rate', 'audience_local_pct', 'audience_female_pct', 'avg_views', 'rate'];
+
+    /** Kolom yang masih perkiraan AI. */
+    public function estimated(): array
+    {
+        return array_values(array_filter(explode(',', (string) $this->ai_estimated)));
+    }
+
+    public function isEstimated(string $field): bool
+    {
+        return in_array($field, $this->estimated(), true);
     }
 
     public function profileUrl(): ?string
@@ -90,6 +117,10 @@ class Kol extends Model
             $k->keyword = filled($k->keyword) ? self::cleanKeyword($k->keyword) : null;
             if (blank($k->keyword)) {
                 $k->keyword = self::uniqueKeyword($k->name ?: $k->slug, $k->id);
+            }
+            if (! self::$aiWriting && filled($k->getOriginal('ai_estimated')) && filled($k->ai_estimated)) {
+                $left = array_filter($k->estimated(), fn ($f) => ! $k->isDirty($f));
+                $k->ai_estimated = $left ? implode(',', $left) : null; // angka diisi manusia / screenshot = bukan perkiraan lagi
             }
             if ($k->isDirty('rate') || $k->isDirty('transport')) {
                 $k->rate_checked_at = $k->rate === null ? null : now();

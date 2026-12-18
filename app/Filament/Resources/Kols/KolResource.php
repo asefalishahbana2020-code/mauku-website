@@ -142,7 +142,7 @@ class KolResource extends Resource
             Section::make('Ratecard')->columnSpanFull()->columns(4)
                 ->description('Tanyakan lewat DM (tombol "Draft ajakan"). Wajib diisi sebelum status "Deal".')
                 ->schema([
-                    TextInput::make('rate')->label('Rate (Rp)')->numeric()->minValue(0)->prefix('Rp')->required(fn (Get $get) => self::needsDeal($get)),
+                    TextInput::make('rate')->hint(fn (?Kol $record) => $record?->isEstimated('rate') ? '≈ perkiraan AI' : null)->hintColor('warning')->label('Rate (Rp)')->numeric()->minValue(0)->prefix('Rp')->required(fn (Get $get) => self::needsDeal($get)),
                     TextInput::make('transport')->label('Transport (Rp)')->numeric()->minValue(0)->prefix('Rp'),
                     TextInput::make('rate_note')->label('Isi paket')->placeholder('mis. visit + 1 reels + 3 story')->maxLength(158)->columnSpan(2),
                     Toggle::make('content_rights')->label('Video boleh dipakai iklan & upload ulang')->columnSpan(4)
@@ -151,12 +151,12 @@ class KolResource extends Resource
             Section::make('Metrik wajib seleksi')->columnSpanFull()->columns(5)
                 ->description('Minta screenshot Insights dari KOL, lalu pakai tombol "Isi dari balasan KOL" (tempel chat + screenshot) agar terisi otomatis. Wajib lengkap sebelum status "Deal". Batas lolos: engagement ≥ '.Kol::MIN_ER.'%, penonton lokal ≥ '.Kol::MIN_LOCAL.'%, wanita ≥ '.Kol::MIN_FEMALE.'%.')
                 ->schema([
-                    TextInput::make('followers')->label('Followers')->numeric()->minValue(0)->required(fn (Get $get) => self::needsScreening($get)),
-                    TextInput::make('engagement_rate')->label('Engagement (%)')->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%')
+                    TextInput::make('followers')->hint(fn (?Kol $record) => $record?->isEstimated('followers') ? '≈ perkiraan AI' : null)->hintColor('warning')->label('Followers')->numeric()->minValue(0)->required(fn (Get $get) => self::needsScreening($get)),
+                    TextInput::make('engagement_rate')->hint(fn (?Kol $record) => $record?->isEstimated('engagement_rate') ? '≈ perkiraan AI' : null)->hintColor('warning')->label('Engagement (%)')->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%')
                         ->required(fn (Get $get) => self::needsScreening($get))->helperText('(like+komen+share+simpan) ÷ followers × 100'),
-                    TextInput::make('audience_local_pct')->label('Penonton cabang ini (%)')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(fn (Get $get) => self::needsScreening($get)),
-                    TextInput::make('audience_female_pct')->label('Penonton wanita (%)')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(fn (Get $get) => self::needsScreening($get)),
-                    TextInput::make('avg_views')->label('Rata-rata views reels')->numeric()->minValue(0)->helperText('5 reels terakhir'),
+                    TextInput::make('audience_local_pct')->hint(fn (?Kol $record) => $record?->isEstimated('audience_local_pct') ? '≈ perkiraan AI' : null)->hintColor('warning')->label('Penonton cabang ini (%)')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(fn (Get $get) => self::needsScreening($get)),
+                    TextInput::make('audience_female_pct')->hint(fn (?Kol $record) => $record?->isEstimated('audience_female_pct') ? '≈ perkiraan AI' : null)->hintColor('warning')->label('Penonton wanita (%)')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(fn (Get $get) => self::needsScreening($get)),
+                    TextInput::make('avg_views')->hint(fn (?Kol $record) => $record?->isEstimated('avg_views') ? '≈ perkiraan AI' : null)->hintColor('warning')->label('Rata-rata views reels')->numeric()->minValue(0)->helperText('5 reels terakhir'),
                 ]),
             Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
             Textarea::make('ai_metrics')->label(fn (?Kol $record) => 'Analisa metrik AI'.($record?->ai_metrics_at ? ' ('.$record->ai_metrics_at->translatedFormat('d M Y H:i').')' : ''))
@@ -164,6 +164,8 @@ class KolResource extends Resource
             Textarea::make('ai_reason')->label('Alasan dari AI')->rows(2)->columnSpanFull()->visible(fn (?Kol $record) => (bool) $record?->ai_found),
         ]);
     }
+
+    public const FIELD_LABELS = ['followers' => 'followers', 'engagement_rate' => 'engagement', 'audience_local_pct' => '% lokal', 'audience_female_pct' => '% wanita', 'avg_views' => 'views', 'rate' => 'rate'];
 
     public static function table(Table $table): Table
     {
@@ -191,15 +193,20 @@ class KolResource extends Resource
                                 Notification::make()->warning()->title('Lengkapi data wajib dulu')->body('Belum diisi: '.implode(', ', $miss).'. Klik Ubah.')->send();
                             } elseif (! $record->content_rights) {
                                 Notification::make()->warning()->title('Izin pakai video belum ada')->body('Tanyakan dulu apakah video boleh dipakai iklan & diupload ulang, lalu centang di Ubah.')->send();
+                            } elseif ($record->estimated()) {
+                                Notification::make()->warning()->title('Masih ada angka perkiraan AI')->body('Konfirmasi ke KOL dulu: '.implode(', ', array_map(fn ($f) => self::FIELD_LABELS[$f] ?? $f, $record->estimated())).'. Pakai tombol "Isi dari balasan KOL".')->send();
                             }
                         }
                     }),
-                TextColumn::make('followers')->label('Followers')->numeric(thousandsSeparator: '.')->placeholder('–')->sortable()
+                TextColumn::make('followers')->label('Followers')->sortable()
+                    ->state(fn (Kol $r) => $r->followers === null ? '–' : ($r->isEstimated('followers') ? '≈ ' : '').number_format($r->followers, 0, ',', '.'))
+                    ->tooltip(fn (Kol $r) => $r->isEstimated('followers') ? 'Perkiraan AI' : null)
                     ->description(fn (Kol $r) => $r->tier()),
                 TextColumn::make('rate')->label('Rate')->sortable()
-                    ->state(fn (Kol $r) => $r->totalRate() === null ? '–' : self::rp($r->totalRate()))
+                    ->state(fn (Kol $r) => $r->totalRate() === null ? '–' : ($r->isEstimated('rate') ? '≈ ' : '').self::rp($r->totalRate()))
                     ->color(fn (Kol $r) => $r->totalRate() === null ? 'gray' : null)
                     ->tooltip(fn (Kol $r) => collect([
+                        $r->isEstimated('rate') ? 'Perkiraan AI, tanyakan ke KOL' : null,
                         $r->transport ? 'incl. transport '.self::rp($r->transport) : null,
                         $r->estCpm() ? '≈ '.self::rp($r->estCpm()).'/1.000 views' : null,
                         $r->rate_note,
@@ -211,11 +218,11 @@ class KolResource extends Resource
                 TextColumn::make('engagement_rate')->label('Seleksi')->badge()
                     ->state(fn (Kol $r) => match ($r->passesScreening()) {
                         true => 'Lolos', false => 'Tidak lolos', null => 'Lengkapi data'
-                    })
+                    }.(array_intersect($r->estimated(), ['followers', 'engagement_rate', 'audience_local_pct', 'audience_female_pct']) ? ' ≈' : ''))
                     ->color(fn (Kol $r) => match ($r->passesScreening()) {
                         true => 'success', false => 'danger', null => 'warning'
                     })
-                    ->tooltip(fn (Kol $r) => trim(($r->ai_metrics ? 'AI: '.Str::before(Str::after($r->ai_metrics, '['), ']').' · ' : '').($r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
+                    ->tooltip(fn (Kol $r) => trim(($r->estimated() ? '≈ perkiraan AI: '.implode(', ', array_map(fn ($f) => self::FIELD_LABELS[$f] ?? $f, $r->estimated())).' · ' : '').($r->ai_metrics ? 'AI: '.Str::before(Str::after($r->ai_metrics, '['), ']').' · ' : '').($r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
                         : (in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')), ' ·') ?: null),
                 TextColumn::make('slug')->label('Link khusus')
                     ->formatStateUsing(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig')
@@ -283,7 +290,7 @@ class KolResource extends Resource
                         ->tooltip(KolScout::enabled() ? 'AI cek akun di internet: pengikut, views, aktivitas, cocok atau tidak' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
                         ->requiresConfirmation()->modalIcon(Heroicon::OutlinedChartBar)
                         ->modalHeading(fn (Kol $r) => 'Analisa metrik – '.$r->name)
-                        ->modalDescription('AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Butuh ±20–60 detik. % penonton lokal & wanita tetap dari screenshot Insights (tombol "Isi dari balasan KOL").')
+                        ->modalDescription('AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Semua metrik wajib terisi; angka yang hanya perkiraan diberi tanda ≈ dan perlu dikonfirmasi ke KOL. Butuh ±20–60 detik.')
                         ->modalSubmitActionLabel('Analisa sekarang')
                         ->action(function (Kol $record) {
                             try {
