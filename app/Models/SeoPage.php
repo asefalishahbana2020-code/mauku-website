@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class SeoPage extends Model
 {
@@ -48,7 +50,7 @@ class SeoPage extends Model
             return false;
         }
         try {
-            $route = app('router')->getRoutes()->match(\Illuminate\Http\Request::create('/'.$slug));
+            $route = app('router')->getRoutes()->match(Request::create('/'.$slug));
             if (! $route->isFallback) {
                 return false;
             }
@@ -61,11 +63,59 @@ class SeoPage extends Model
         return ! static::query()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists();
     }
 
+    /** Foto galeri yang paling cocok dengan kata kunci (dipakai bila belum ada foto utama). */
+    public static function pickGalleryImage(string $keyword): ?string
+    {
+        $words = array_filter(self::words($keyword), fn ($w) => mb_strlen($w) > 3);
+        $imgs = GalleryImage::query()->where('is_active', true)->orderBy('sort')->get(['image', 'caption']);
+
+        return $imgs->sortByDesc(fn ($g) => collect($words)->filter(fn ($w) => str_contains(mb_strtolower((string) $g->caption), $w))->count())->first()?->image;
+    }
+
+    /** Nama file foto ramah SEO: kata-kunci-xxxx.jpg */
+    public static function imageFileName(?string $keyword, string $ext): string
+    {
+        return (Str::slug((string) $keyword) ?: 'mauku').'-'.Str::lower(Str::random(4)).'.'.strtolower($ext ?: 'jpg');
+    }
+
+    /** Semua teks isi halaman (H1, pembuka, H2/H3 + isi, FAQ). */
+    public function plainText(): string
+    {
+        return $this->h1.' '.$this->intro.' '.collect($this->sections ?? [])->map(fn ($s) => ($s['h2'] ?? '').' '.($s['body'] ?? '').' '
+            .collect($s['subs'] ?? [])->map(fn ($h) => ($h['h3'] ?? '').' '.($h['body'] ?? ''))->implode(' '))->implode(' ')
+            .' '.collect($this->faqs ?? [])->map(fn ($f) => ($f['q'] ?? '').' '.($f['a'] ?? ''))->implode(' ');
+    }
+
     public function wordCount(): int
     {
-        $t = $this->intro.' '.collect($this->sections ?? [])->map(fn ($s) => ($s['h2'] ?? '').' '.($s['body'] ?? ''))->implode(' ')
-            .' '.collect($this->faqs ?? [])->map(fn ($f) => ($f['q'] ?? '').' '.($f['a'] ?? ''))->implode(' ');
+        return count(self::words($this->plainText()));
+    }
 
-        return str_word_count(preg_replace('/[^\p{L}\s]/u', ' ', $t));
+    /** @return list<string> */
+    public static function words(string $t): array
+    {
+        $t = trim(preg_replace('/[^\p{L}\p{N}\s]/u', ' ', mb_strtolower($t)));
+
+        return $t === '' ? [] : preg_split('/\s+/u', $t);
+    }
+
+    /** Statistik SEO isi: jumlah kata, kata kunci muncul berapa kali, densitas (%), jumlah H2 & H3. */
+    public function keywordStats(): array
+    {
+        $words = self::words($this->plainText());
+        $kw = self::words((string) $this->keyword);
+        $n = 0;
+        if ($kw) {
+            $k = count($kw);
+            for ($i = 0; $i + $k <= count($words); $i++) {
+                if (array_slice($words, $i, $k) === $kw) {
+                    $n++;
+                }
+            }
+        }
+        $wc = count($words);
+
+        return ['words' => $wc, 'count' => $n, 'density' => $wc ? round($n * max(1, count($kw)) / $wc * 100, 1) : 0.0,
+            'h2' => count($this->sections ?? []), 'h3' => collect($this->sections ?? [])->sum(fn ($s) => count($s['subs'] ?? []))];
     }
 }

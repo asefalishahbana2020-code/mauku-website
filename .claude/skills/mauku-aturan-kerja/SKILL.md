@@ -1,0 +1,62 @@
+---
+name: mauku-aturan-kerja
+description: Aturan kerja tetap dari Owner Mauku Salon & Spa untuk admin (ERP) dan website ini. Pakai setiap kali mengubah, menambah fitur, atau membuat halaman di repo ini, termasuk KOL, SEO, Search Console, dan halaman admin.
+---
+
+# Aturan kerja Mauku (dari perintah Owner)
+
+Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah tetap yang baru di bagian yang cocok.
+
+## 1. Aturan umum: otomatis dulu, manual terakhir
+- "Saya tidak suka pekerjaan manual, orientasi dikerjakan oleh AI automation."
+- Untuk setiap fitur, cari dulu cara agar AI atau sistem yang mengerjakan: isi otomatis, tarik data otomatis, sinkron harian, cek otomatis.
+- Tombol manual hanya jadi cadangan, ketika sambungan otomatis belum disetel.
+- Langkah setup yang membuat fitur jadi otomatis dijadikan **wajib** di daftar "Persiapan website" di Dasbor (`app/Filament/Widgets/StartHere.php`), bukan opsional.
+- Tidak ada cron di hosting. Tugas berkala dijalankan dari middleware `AiWeeklyReport::terminate`, dengan kunci cache dan jeda waktu.
+
+## 2. Tampilan: ringkas dan simpel
+- "Halaman terlalu padat… buat ringkas dan simple." Orang yang tidak paham teknis harus tetap mengerti.
+- Subjudul halaman cukup satu kalimat pendek.
+- Detail tambahan disembunyikan: kolom tersembunyi secara bawaan, tooltip, atau `<details>`.
+- Aksi per baris dikumpulkan dalam satu tombol ⋮ (ActionGroup `iconButton`), dan tabel tidak boleh terpotong di kanan.
+- Bahasa Indonesia sehari-hari. Sapa pengguna dengan "Bapak".
+
+## 3. Alur Git
+- Kerja lewat branch + PR. Jangan push ke main, karena main langsung auto-deploy ke live.
+- Merge hanya setelah Owner bilang "merge" ("Merge PR N" juga berarti setuju).
+- CSS hasil build harus ikut terkirim ke hosting.
+
+## 4. KOL & Media Lokal
+- Akun resmi pesaing tidak boleh masuk. Yang dicari adalah KOL dan media lokal sungguhan.
+- Link ke akun IG/TikTok dibuat otomatis, dan ada tombol analisa metrik.
+- Gemini **wajib** mengisi metrik wajib (followers, rate, % lokal, % wanita). Angka hasil perkiraan AI ditandai "≈".
+- KOL atau media tanpa nomor telepon/WA **tidak disimpan**. Link WA (wa.me) dibuat otomatis, dan nomornya dicek sebagai nomor HP Indonesia yang valid. Email tidak perlu.
+- Alur cepat: tempel balasan KOL, lalu AI mengisi kolom-kolomnya.
+
+## 5. SEO
+- Satu halaman = **satu** kata kunci lokal.
+- Struktur halaman: 1 H1, 4–5 H2, dan H3 di bawah H2.
+- Densitas kata kunci sekitar 1–2%.
+- Satu foto utama per halaman, dengan alt dan og:image sesuai kata kunci.
+- Menu "Target kata kunci": Gemini berperan sebagai spesialis SEO lokal terbaik dan merekomendasikan kata kunci.
+- Setiap kata kunci punya **volume pencarian per bulan**. AI mengisinya otomatis sebagai perkiraan (≈), angka dari Keyword Planner boleh diketik, dan tayangan nyata dari Search Console ditampilkan di sampingnya.
+- Laporan progres ranking dan status index per kata kunci.
+- Ranking ditarik **otomatis** dari Google Search Console lewat akun layanan, hanya-baca. Setup Search Console wajib.
+
+## 6. Website publik
+- UI tombol WA bawah dan animasinya sudah final. Jangan diubah.
+- Tidak ada harga dan tidak ada formulir.
+- Salon hanya di Outlet. Spa ada di Outlet dan Home Care (wanita & anak, gratis transport di Bekasi).
+- Jangan menulis bahwa semua terapis wanita.
+- Konten: model Asia saja; terapis dan seragam tidak tampil di frame. Tidak ada testimoni palsu, dan jangan memakai video orang lain.
+
+## 7. Keamanan & privasi
+- Sandi, token, dan API key tidak pernah dikirim lewat chat. Isinya hanya ke kolom sandi di admin.
+- Jangan pernah meminta, menulis, atau mencetak isi `.env` atau kunci rahasia.
+- Tes hanya dengan data palsu (`Http::fake`), tanpa memanggil Google atau AI sungguhan.
+- UU PDP:
+  - IP disimpan paling lama 90 hari;
+  - nomor HP di data kunjungan disimpan sebagai hash;
+  - ke AI hanya dikirim statistik agregat.
+- Ulasan Google: tanpa imbalan dan tanpa review gating.
+- Mengirim pesan WA ke pelanggan sungguhan hanya bila Owner memintanya dengan jelas.

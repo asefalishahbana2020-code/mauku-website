@@ -7,6 +7,7 @@ use App\Services\Backup;
 use App\Services\CsWa\CsAi;
 use App\Services\Erp\Receipt;
 use App\Services\Erp\Survey;
+use App\Services\GscApi;
 use Closure;
 use Illuminate\Http\Request;
 use Throwable;
@@ -39,6 +40,10 @@ class AiWeeklyReport
         }
         try {
             CsAi::prune();
+        } catch (Throwable) {
+        }
+        try {
+            GscApi::maybeSync();
         } catch (Throwable) {
         }
         try {

@@ -25,7 +25,7 @@ class GscSettings extends SiteSettings
 
     public function getSubheading(): ?string
     {
-        return 'Verifikasi website di Google agar halaman cepat terindeks. Diisi sekali saja.';
+        return 'Wajib diisi sekali: verifikasi website + sambungan ranking otomatis untuk menu Target kata kunci.';
     }
 
     protected function plain(): ?array
