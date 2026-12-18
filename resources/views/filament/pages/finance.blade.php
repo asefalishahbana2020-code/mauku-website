@@ -73,6 +73,29 @@
     </div>
 </div>
 
+@php($rec = \App\Models\RecurringExpense::month())
+<div class="km-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <p class="km-h" style="margin:0">Pengeluaran rutin {{ now()->translatedFormat('F Y') }}</p>
+        {{ $this->recurringAction }}
+    </div>
+    @if (! $rec)
+        <p class="km-muted" style="margin-top:6px">Belum ada. Tambahkan sewa, listrik, internet, dll. — tiap bulan cukup klik "Catat".</p>
+    @else
+    <table class="km-t" style="min-width:0;margin-top:6px">
+        @foreach ($rec as $x)
+            <tr>
+                <td><b>{{ $x['r']->name }}</b><br><small class="km-muted">{{ $x['r']->category?->name }} · tiap tgl {{ $x['r']->day }} · {{ \App\Services\Erp\Finance::ACCOUNTS[$x['r']->account] ?? '' }}</small></td>
+                <td class="r">{{ $rp($x['entry']?->amount ?? $x['r']->amount) }}</td>
+                <td class="r">@if ($x['entry'])<span class="km-badge ok">✓ Dicatat {{ $x['entry']->entry_date->translatedFormat('d M') }}</span>@elseif ($x['late'])<span class="km-badge warn">Jatuh tempo {{ $x['due']->translatedFormat('d M') }}</span>@else<span class="km-badge">{{ $x['due']->translatedFormat('d M') }}</span>@endif</td>
+                <td class="r" style="white-space:nowrap">@unless ($x['entry']) {{ ($this->postRecurringAction)(['id' => $x['r']->id]) }} @endunless
+                    {{ ($this->editRecurringAction)(['id' => $x['r']->id]) }} {{ ($this->stopRecurringAction)(['id' => $x['r']->id]) }}</td>
+            </tr>
+        @endforeach
+    </table>
+    @endif
+</div>
+
 @php($entries = $this->entries())
 <div class="km-card">
     <p class="km-h">Catatan keuangan bulan ini</p>

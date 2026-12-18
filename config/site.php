@@ -184,6 +184,11 @@ return [
         'erp_fin_open_date' => null, // saldo awal kas & bank dihitung sejak tanggal ini
         'erp_fin_open_kas' => 0,
         'erp_fin_open_bank' => 0,
+        // Absen dari HP hanya di lokasi salon (Pengaturan › Toko & kasir › Jam buka, home care & absen)
+        'erp_att_geo' => false,
+        'erp_att_lat' => null,
+        'erp_att_lng' => null,
+        'erp_att_radius' => 100,
         'erp_crm_inactive_days' => 60,
         'erp_crm_cooldown_days' => 30,
         'erp_crm_return_days' => 30,

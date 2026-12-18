@@ -9,7 +9,7 @@ class Employee extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['is_therapist' => 'boolean', 'active' => 'boolean'];
+    protected $casts = ['is_therapist' => 'boolean', 'active' => 'boolean', 'att_anywhere' => 'boolean'];
 
     protected static function booted(): void
     {

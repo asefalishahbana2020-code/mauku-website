@@ -9,8 +9,8 @@
             <tr>
                 <td><b>{{ $r['e']->name }}</b><br><small style="opacity:.6">{{ \App\Support\Erp::DIVISIONS[$r['e']->division] ?? '' }}</small></td>
                 <td>{{ $r['schedule']['off'] ? '–' : $r['schedule']['start'].'–'.$r['schedule']['end'] }}</td>
-                <td>{{ $r['in'] ?? '–' }}@if ($r['att']?->in_method === 'koreksi') <small class="km-muted">(koreksi)</small>@endif</td>
-                <td>{{ $r['out'] ?? '–' }}</td>
+                <td>{{ $r['in'] ?? '–' }}@if ($r['att']?->in_method === 'koreksi') <small class="km-muted">(koreksi)</small>@elseif ($r['att']?->in_distance !== null) <small class="km-muted">(± {{ $r['att']->in_distance }} m)</small>@endif</td>
+                <td>{{ $r['out'] ?? '–' }}@if ($r['att']?->out_distance !== null && $r['att']?->out_method !== 'koreksi') <small class="km-muted">(± {{ $r['att']->out_distance }} m)</small>@endif</td>
                 <td><span class="km-badge {{ $badge($r['status']) }}">{{ $r['label'] }}</span></td>
                 <td class="r">{{ ($this->correctAction)(['employee' => $r['e']->id]) }}</td>
             </tr>
