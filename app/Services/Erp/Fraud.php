@@ -12,14 +12,11 @@ use App\Services\CsWa\Sendwia;
 use App\Support\Access;
 use App\Support\Erp;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
-use RuntimeException;
 use Throwable;
 
 /**
- * Anti-fraud: persetujuan PIN Owner, catatan kejadian berisiko, skor risiko per akun,
+ * Anti-fraud: tindakan berisiko hanya oleh akun Owner, catatan kejadian berisiko, skor risiko per akun,
  * pelanggan datang tanpa nota, ringkasan harian ke WhatsApp Owner.
  */
 class Fraud
@@ -28,46 +25,14 @@ class Fraud
     public const TYPES = [
         'rekening' => ['Rekening / e-wallet bukan milik perusahaan di chat', 8],
         'tanpa_nota' => ['Datang tanpa nota', 5],
-        'batal' => ['Nota dibatalkan', 3],
         'selisih' => ['Selisih uang laci', 4],
         'kurang_layanan' => ['Layanan booking tidak dinotakan', 3],
-        'harga' => ['Harga diubah manual', 2],
-        'diskon' => ['Diskon manual besar', 1],
-        'pin_salah' => ['PIN Owner salah', 2],
     ];
 
-    public static function pinSet(): bool
-    {
-        return filled(Setting::get('erp_fraud_pin_secret'));
-    }
-
-    /** Akun ini perlu PIN Owner untuk tindakan berisiko (Owner sendiri tidak perlu). */
-    public static function needsPin(): bool
-    {
-        return self::pinSet() && ! Access::owner();
-    }
-
-    /** Boleh mengubah harga / membatalkan nota: Owner selalu; lainnya dengan PIN (bila PIN dipasang) atau Owner/Admin (bila belum). */
+    /** Batal nota, turunkan harga, dan diskon manual di atas batas hanya dari akun Owner. */
     public static function mayApprove(): bool
     {
-        return Access::owner() || (self::pinSet() ? true : Access::full());
-    }
-
-    /** Cek PIN Owner. Salah 5x dalam 15 menit → dikunci sementara. */
-    public static function checkPin(?string $pin, string $for): void
-    {
-        $key = 'fraud-pin:'.(auth()->id() ?? request()->ip());
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw new RuntimeException('PIN salah terlalu sering. Coba lagi '.ceil(RateLimiter::availableIn($key) / 60).' menit lagi.');
-        }
-        if (! filled($pin) || ! Hash::check((string) $pin, (string) Setting::get('erp_fraud_pin_secret'))) {
-            if (filled($pin)) {
-                RateLimiter::hit($key, 900);
-                self::log('pin_salah', 0, 'Untuk: '.$for);
-            }
-            throw new RuntimeException(filled($pin) ? 'PIN Owner salah.' : 'Perlu PIN Owner untuk '.$for.'.');
-        }
-        RateLimiter::clear($key);
+        return Access::owner();
     }
 
     public static function log(string $type, int $amount = 0, ?string $note = null, array $ref = [], bool $approved = false): void
@@ -206,11 +171,8 @@ class Fraud
 
             return [
                 'name' => $uid ? (User::find($uid)?->name ?? 'Akun #'.$uid) : 'Tanpa akun (chat dari HP)',
-                'batal' => $n('batal'), 'batal_rp' => (int) $g->where('type', 'batal')->sum('amount'),
-                'diskon' => $n('diskon'), 'diskon_rp' => (int) $g->where('type', 'diskon')->sum('amount'),
-                'harga' => $n('harga'), 'harga_rp' => (int) $g->where('type', 'harga')->sum('amount'),
                 'selisih' => $n('selisih'), 'kurang_rp' => (int) -$g->where('type', 'selisih')->where('amount', '<', 0)->sum('amount'),
-                'kurang_layanan' => $n('kurang_layanan'), 'tanpa_nota' => $n('tanpa_nota'), 'pin_salah' => $n('pin_salah'), 'rekening' => $n('rekening'),
+                'kurang_layanan' => $n('kurang_layanan'), 'tanpa_nota' => $n('tanpa_nota'), 'rekening' => $n('rekening'),
                 'score' => (int) round($score), 'level' => self::level((int) round($score)),
             ];
         })->sortByDesc('score')->values();
@@ -230,20 +192,11 @@ class Fraud
         $ev = FraudEvent::with('user')->whereDate('date', $date)->get();
         $open = self::noNota($date);
         $l = [];
-        if ($c = $ev->where('type', 'harga')->count()) {
-            $l[] = '• Harga diubah: '.$c.'x (-'.Erp::rp($ev->where('type', 'harga')->sum('amount')).')';
-        }
-        if ($c = $ev->where('type', 'diskon')->count()) {
-            $l[] = '• Diskon manual besar: '.$c.'x ('.Erp::rp($ev->where('type', 'diskon')->sum('amount')).')';
-        }
         if ($c = $ev->where('type', 'rekening')->count()) {
             $l[] = '• REKENING LAIN di chat WA: '.$c.'x — cek menu Anti-fraud';
         }
         if ($c = $ev->where('type', 'kurang_layanan')->count()) {
             $l[] = '• Layanan booking tidak dinotakan: '.$c.'x';
-        }
-        if ($c = $ev->where('type', 'pin_salah')->count()) {
-            $l[] = '• PIN Owner salah: '.$c.'x ('.$ev->where('type', 'pin_salah')->pluck('user.name')->filter()->unique()->implode(', ').')';
         }
         if ($open->isNotEmpty()) {
             $l[] = '• Datang tanpa nota: '.$open->count().' ('.$open->pluck('customer_name')->take(5)->implode(', ').')';
@@ -259,7 +212,7 @@ class Fraud
         $ev = FraudEvent::whereDate('date', $r['date']->toDateString())->get();
 
         return 'Omzet '.Erp::rp($r['sales']).', '.$r['count'].' nota, batal '.count($r['void']).', selisih laci '.($diff ? Erp::rp($diff) : 'pas')
-            .', datang tanpa nota '.self::noNota($r['date']->toDateString())->count().', harga/diskon manual '.$ev->whereIn('type', ['harga', 'diskon'])->count().', rekening lain di chat '.$ev->where('type', 'rekening')->count();
+            .', datang tanpa nota '.self::noNota($r['date']->toDateString())->count().', layanan booking tak dinotakan '.$ev->where('type', 'kurang_layanan')->count().', rekening lain di chat '.$ev->where('type', 'rekening')->count();
     }
 
     /**

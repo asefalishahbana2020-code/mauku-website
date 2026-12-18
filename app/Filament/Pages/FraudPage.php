@@ -45,7 +45,7 @@ class FraudPage extends Page
     public static function getNavigationBadge(): ?string
     {
         try {
-            $n = FraudEvent::whereDate('date', '>=', today()->subDays(6))->whereIn('type', ['rekening', 'tanpa_nota', 'selisih', 'pin_salah'])->count();
+            $n = FraudEvent::whereDate('date', '>=', today()->subDays(6))->whereIn('type', ['rekening', 'tanpa_nota', 'selisih', 'kurang_layanan'])->count();
 
             return $n ? (string) $n : null;
         } catch (Throwable) {
@@ -60,7 +60,7 @@ class FraudPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Kejadian berisiko dicatat otomatis: nota batal, harga/diskon manual, selisih laci, pelanggan datang tanpa nota, PIN salah, dan rekening lain di chat WhatsApp.';
+        return 'Kejadian berisiko dicatat otomatis: selisih laci, pelanggan datang tanpa nota, layanan booking yang tidak dinotakan, dan rekening lain di chat WhatsApp. Batal nota, turunkan harga, dan diskon besar hanya bisa dari akun Owner.';
     }
 
     public function mount(): void
@@ -87,6 +87,6 @@ class FraudPage extends Page
             $r['events'] = $r['events']->where('type', $this->type)->values();
         }
 
-        return $r + ['open' => Fraud::noNota(today()->toDateString()), 'pin' => Fraud::pinSet()];
+        return $r + ['open' => Fraud::noNota(today()->toDateString())];
     }
 }

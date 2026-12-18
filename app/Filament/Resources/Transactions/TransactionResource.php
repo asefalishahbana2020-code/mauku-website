@@ -16,7 +16,6 @@ use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
@@ -97,16 +96,10 @@ class TransactionResource extends Resource
                     ->modalDescription('Nota tetap tersimpan dengan status Batal. Booking terkait kembali ke status "Datang".')
                     ->schema([
                         Textarea::make('reason')->label('Alasan pembatalan')->required()->maxLength(300)->rows(2),
-                        TextInput::make('pin')->label('PIN Owner')->password()->autocomplete('new-password')->maxLength(12)->required()
-                            ->visible(fn () => Fraud::needsPin())->helperText('Pembatalan nota perlu persetujuan Owner.'),
                     ])
                     ->action(function (Transaction $record, array $data, Action $action) {
                         try {
-                            if (Fraud::needsPin()) {
-                                Fraud::checkPin($data['pin'] ?? null, 'membatalkan nota');
-                            }
                             Pos::void($record, $data['reason']);
-                            Fraud::log('batal', (int) $record->total, $record->number.' · '.$data['reason'], ['transaction_id' => $record->id], Fraud::needsPin());
                             Notification::make()->success()->title('Nota dibatalkan')->send();
                         } catch (RuntimeException $e) {
                             Notification::make()->danger()->title($e->getMessage())->send();

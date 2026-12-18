@@ -190,7 +190,6 @@ return [
         'erp_att_lng' => null,
         'erp_att_radius' => 100,
         // Anti-fraud (Pengaturan › Toko & kasir › Anti-fraud)
-        'erp_fraud_pin_secret' => null,
         'erp_fraud_disc_pct' => 20,
         'erp_fraud_cash_tol' => 10000,
         'erp_fraud_blind' => true,

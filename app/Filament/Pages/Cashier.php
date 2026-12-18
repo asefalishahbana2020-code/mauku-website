@@ -34,6 +34,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -78,7 +79,7 @@ class Cashier extends Page
 
     private function blank(): array
     {
-        return ['booking_id' => null, 'location' => 'store', 'customer_id' => null, 'customer_name' => null, 'customer_phone' => null, 'discount' => null, 'notes' => null, 'promo_code' => null, 'approval_pin' => null,
+        return ['booking_id' => null, 'location' => 'store', 'customer_id' => null, 'customer_name' => null, 'customer_phone' => null, 'discount' => null, 'notes' => null, 'promo_code' => null,
             'items' => [['type' => 'service', 'treatment_id' => null, 'therapist_id' => null, 'qty' => 1, 'price' => null, 'discount' => null]],
             'payments' => [['method' => 'tunai', 'amount' => null, 'reference' => null]]];
     }
@@ -191,9 +192,9 @@ class Cashier extends Page
                         ->validationMessages(['required' => 'Tulis alasan layanan booking yang tidak ada di nota.'])
                         ->helperText(fn () => ($d = $this->approval()['dropped']) ? '⚠️ Ada di booking tapi tidak di nota: '.implode(', ', $d).'. Tulis alasannya (tercatat di Anti-fraud).' : null),
                 ]),
-                TextInput::make('approval_pin')->label('PIN Owner')->password()->autocomplete('new-password')->maxLength(12)
-                    ->visible(fn () => Fraud::needsPin() && $this->approval()['reasons'])
-                    ->helperText(fn () => 'Perlu persetujuan Owner: '.implode(' & ', $this->approval()['reasons']).'. Minta Owner mengetik PIN-nya.'),
+                Text::make(fn () => ($r = $this->approval()['reasons']) && ! Fraud::mayApprove()
+                    ? new HtmlString('<span style="color:#b91c1c;font-weight:600">⚠️ '.e(ucfirst(implode(' & ', $r))).' hanya bisa dari akun Owner. Pakai promo resmi, atau minta Owner yang menyimpan nota ini.</span>') : '')
+                    ->visible(fn () => $this->approval()['reasons'] && ! Fraud::mayApprove()),
             ]),
             Section::make('Pembayaran')->compact()->schema([
                 Repeater::make('payments')->hiddenLabel()->minItems(1)->maxItems(3)->addActionLabel('Bayar campuran (tambah metode)')->reorderable(false)->columns(3)->schema([
@@ -324,10 +325,9 @@ class Cashier extends Page
         $data = $this->data;
         $data['payments'] = $this->payments($this->totals()['total'])->all();
         $ap = $this->approval();
-        $withPin = $ap['reasons'] && Fraud::needsPin();
         try {
-            if ($withPin) {
-                Fraud::checkPin($data['approval_pin'] ?? null, implode(' & ', $ap['reasons']));
+            if ($ap['reasons'] && ! Fraud::mayApprove()) {
+                throw new RuntimeException(ucfirst(implode(' & ', $ap['reasons'])).' hanya bisa dari akun Owner.');
             }
             $trx = Pos::checkout($data, Fraud::mayApprove());
         } catch (RuntimeException $e) {
@@ -335,14 +335,8 @@ class Cashier extends Page
 
             return;
         }
-        if ($ap['over']) {
-            Fraud::log('harga', $ap['over'], $trx->number.' · harga diturunkan', ['transaction_id' => $trx->id], $withPin);
-        }
         if ($ap['dropped']) {
             Fraud::log('kurang_layanan', 0, $trx->number.' · tidak dinotakan: '.implode(', ', $ap['dropped']).' · '.($data['notes'] ?? ''), ['transaction_id' => $trx->id, 'booking_id' => $trx->booking_id]);
-        }
-        if ($ap['big']) {
-            Fraud::log('diskon', $ap['disc'], $trx->number.' · diskon manual', ['transaction_id' => $trx->id], $withPin);
         }
         Receipt::queue($trx);
         $this->lastId = $trx->id;

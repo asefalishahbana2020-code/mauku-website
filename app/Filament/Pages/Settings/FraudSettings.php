@@ -2,17 +2,13 @@
 
 namespace App\Filament\Pages\Settings;
 
-use App\Models\Setting;
-use App\Support\Access;
 use BackedEnum;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Hash;
 
 class FraudSettings extends ErpSettingsPage
 {
@@ -20,7 +16,7 @@ class FraudSettings extends ErpSettingsPage
 
     protected static ?string $navigationLabel = 'Anti-fraud';
 
-    protected static ?string $title = 'Anti-fraud & persetujuan Owner';
+    protected static ?string $title = 'Anti-fraud';
 
     protected static ?int $navigationSort = 5;
 
@@ -28,24 +24,17 @@ class FraudSettings extends ErpSettingsPage
 
     public function getSubheading(): ?string
     {
-        return 'PIN persetujuan Owner, batas diskon, tutup kasir tanpa angka, struk otomatis ke WhatsApp pelanggan, dan cek rekening di chat.';
+        return 'Hanya akun Owner untuk batal nota & ubah harga, batas diskon, tutup kasir tanpa angka, struk otomatis ke WhatsApp pelanggan, dan cek rekening di chat.';
     }
 
     protected function plain(): ?array
     {
-        $isOwner = Access::owner();
-
         return [
-            Section::make('PIN persetujuan Owner')
-                ->description('Bila PIN dipasang, kasir/admin bisa membatalkan nota, menurunkan harga, atau memberi diskon besar HANYA setelah Owner mengetik PIN. Semua kejadian tercatat di menu Anti-fraud.')
+            Section::make('Hanya akun Owner')
+                ->description('Batal nota dan menurunkan harga layanan hanya bisa dari akun Owner. Kasir/Admin juga tidak bisa memberi diskon manual di atas batas ini (promo otomatis tetap berlaku).')
                 ->schema([
-                    TextInput::make('fraud_pin_new')->label(Setting::get('erp_fraud_pin_secret') ? 'Ganti PIN (kosongkan bila tidak diganti)' : 'Buat PIN (4–8 angka)')
-                        ->password()->autocomplete('new-password')->regex('/^\d{4,8}$/')->validationMessages(['regex' => 'PIN harus 4–8 angka.'])
-                        ->disabled(! $isOwner)->helperText($isOwner ? 'Jangan beri tahu PIN ini ke karyawan. PIN disimpan teracak (tidak bisa dilihat siapa pun).' : 'Hanya Owner yang bisa membuat / mengganti PIN.'),
-                    Toggle::make('fraud_pin_remove')->label('Hapus PIN (kembali seperti semula: hanya Owner/Admin yang boleh batal nota & ubah harga)')
-                        ->visible($isOwner && filled(Setting::get('erp_fraud_pin_secret'))),
                     Grid::make(2)->schema([
-                        TextInput::make('erp_fraud_disc_pct')->label('Diskon manual maksimal tanpa PIN')->numeric()->minValue(0)->maxValue(100)->suffix('%')
+                        TextInput::make('erp_fraud_disc_pct')->label('Diskon manual maksimal untuk Kasir/Admin')->numeric()->minValue(0)->maxValue(100)->suffix('%')
                             ->helperText('Dihitung dari total harga layanan di nota. Promo otomatis tidak dihitung.'),
                         TextInput::make('erp_fraud_cash_tol')->label('Selisih laci yang dianggap wajar')->numeric()->minValue(0)->prefix('Rp')
                             ->helperText('Selisih di atas ini masuk catatan anti-fraud.'),
@@ -80,23 +69,5 @@ class FraudSettings extends ErpSettingsPage
                         ->helperText('Satu per baris. Nomor lain yang muncul di chat pembayaran akan ditandai.'),
                 ]),
         ];
-    }
-
-    public function save(): void
-    {
-        $data = $this->form->getState();
-        $pin = $data['fraud_pin_new'] ?? null;
-        $remove = (bool) ($data['fraud_pin_remove'] ?? false);
-        unset($data['fraud_pin_new'], $data['fraud_pin_remove']);
-        if (Access::owner()) {
-            if ($remove) {
-                $data['erp_fraud_pin_secret'] = null;
-            } elseif (filled($pin)) {
-                $data['erp_fraud_pin_secret'] = Hash::make((string) $pin);
-            }
-        }
-        Setting::putMany($data);
-        $this->mount();
-        Notification::make()->success()->title('Pengaturan disimpan')->send();
     }
 }
