@@ -42,19 +42,37 @@ class AgentGroup extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Agen AI melapor otomatis di sini (bukan WhatsApp). Tanya agen dengan menulis @konten, @kol, @iklan, @operasional, @keuangan, atau @manajer.';
+        return 'Agen AI melapor & saling membantu di sini (bukan WhatsApp). Sapa mereka dengan @nadia, @raka, @dimas, @sinta, @budi, atau @laras. Bila butuh Bapak, agen menulis @owner.';
+    }
+
+    private static function waitingCount(): int
+    {
+        return (int) rescue(fn () => AgentMessage::query()->waitingOwner()->count(), 0, false);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = rescue(fn () => AgentTeam::unread(auth()->id()), 0, false);
+        $n = self::waitingCount() ?: rescue(fn () => AgentTeam::unread(auth()->id()), 0, false);
 
         return $n ? (string) min($n, 99) : null;
     }
 
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return self::waitingCount() ? 'danger' : 'primary';
+    }
+
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Pesan agen yang belum dibaca';
+        return self::waitingCount() ? 'Agen menunggu keputusan / bantuan Bapak' : 'Pesan agen yang belum dibaca';
+    }
+
+    /** Tandai permintaan @owner sudah ditangani. */
+    public function resolve(int $id): void
+    {
+        AgentMessage::query()->whereKey($id)->where('needs_owner', true)->whereNull('resolved_at')
+            ->update(['resolved_at' => now(), 'resolved_by' => auth()->id()]);
+        Notification::make()->success()->title('Ditandai selesai')->send();
     }
 
     public function mount(): void
@@ -70,7 +88,7 @@ class AgentGroup extends Page
         }
         $msg = AgentMessage::create(['agent' => null, 'user_id' => auth()->id(), 'kind' => 'chat', 'body' => Str::limit($text, 2000, '')]);
         $this->body = '';
-        @set_time_limit(180);
+        @set_time_limit(300); // agen yang disapa bisa meminta bantuan agen lain (maks 2 lompatan)
         foreach (AgentTeam::mentioned($text) as $agent) {
             AgentTeam::reply($agent, $msg);
         }
@@ -79,7 +97,7 @@ class AgentGroup extends Page
 
     public function mention(string $agent): void
     {
-        $this->body = '@'.$agent.' '.ltrim($this->body);
+        $this->body = '@'.mb_strtolower(AgentTeam::AGENTS[$agent]['person'] ?? $agent).' '.ltrim($this->body);
     }
 
     public function more(): void
@@ -124,7 +142,11 @@ class AgentGroup extends Page
     {
         $q = AgentMessage::query()->with('user')->latest('id');
         if ($this->filter !== 'all') {
-            $this->filter === 'team' ? $q->whereNull('agent') : $q->where('agent', $this->filter);
+            match ($this->filter) {
+                'team' => $q->whereNull('agent'),
+                'owner' => $q->where('needs_owner', true),
+                default => $q->where('agent', $this->filter),
+            };
         }
         $rows = $q->limit($this->limit + 1)->get();
 
@@ -136,8 +158,13 @@ class AgentGroup extends Page
                 'kind' => $m->kind, 'kindLabel' => AgentMessage::KINDS[$m->kind] ?? $m->kind,
                 'html' => Str::markdown($m->body, ['html_input' => 'escape', 'allow_unsafe_links' => false]),
                 'url' => $m->meta['url'] ?? null, 'at' => $m->created_at?->timezone('Asia/Jakarta'),
+                'owner' => $m->needs_owner, 'resolved' => $m->resolved_at?->timezone('Asia/Jakarta'),
             ]),
             'hasMore' => $rows->count() > $this->limit,
+            'waiting' => AgentMessage::query()->waitingOwner()->latest('id')->limit(5)->get()
+                ->map(fn (AgentMessage $m) => ['id' => $m->id, 'agent' => $m->agent, 'cfg' => AgentTeam::AGENTS[$m->agent] ?? null,
+                    'text' => Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags(Str::markdown($m->body)))), 160), 'at' => $m->created_at?->timezone('Asia/Jakarta')]),
+            'waitingN' => AgentMessage::query()->waitingOwner()->count(),
             'aiOn' => AiAnalyst::enabled(),
             'lastReport' => AgentTeam::lastReportAt(),
         ];

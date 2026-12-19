@@ -10,9 +10,15 @@ class AgentMessage extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['meta' => 'array'];
+    protected $casts = ['meta' => 'array', 'needs_owner' => 'boolean', 'resolved_at' => 'datetime'];
 
     public const KINDS = ['chat' => 'Pesan', 'report' => 'Laporan', 'work' => 'Kerja otomatis', 'alert' => 'Notifikasi'];
+
+    /** Permintaan agen ke Owner yang belum ditandai selesai. */
+    public function scopeWaitingOwner($q)
+    {
+        return $q->where('needs_owner', true)->whereNull('resolved_at');
+    }
 
     public function user(): BelongsTo
     {

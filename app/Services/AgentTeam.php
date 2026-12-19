@@ -38,22 +38,22 @@ use Throwable;
 class AgentTeam
 {
     public const AGENTS = [
-        'konten' => ['name' => 'Agen Konten & SEO', 'desc' => 'Artikel, Google Maps, ulasan', 'short' => 'Konten', 'initial' => 'KS', 'color' => '#2E5A7A', 'team' => 'marketing',
+        'konten' => ['person' => 'Nadia', 'icon' => 'heroicon-o-pencil-square', 'name' => 'Agen Konten & SEO', 'desc' => 'Artikel, Google Maps, ulasan', 'short' => 'Konten', 'initial' => 'KS', 'color' => '#2E5A7A', 'team' => 'marketing',
             'role' => 'spesialis konten, SEO lokal & ulasan Google: artikel per tahap funnel, postingan Google Maps, ranking Google, Reels/TikTok organik, dan ulasan Google (tanpa hadiah, tanpa menyaring ulasan)',
             'rows' => ['art_edu', 'organic', 'art_mofu', 'reviews', 'maps', 'art_local', 'ask_review'], 'targets' => ['local_visitors', 'gsc_clicks', 'reviews_new', 'rating']],
-        'kol' => ['name' => 'Agen KOL & Media', 'desc' => 'Influencer & media lokal', 'short' => 'KOL', 'initial' => 'KM', 'color' => '#8A5A12', 'team' => 'marketing',
+        'kol' => ['person' => 'Raka', 'icon' => 'heroicon-o-megaphone', 'name' => 'Agen KOL & Media', 'desc' => 'Influencer & media lokal', 'short' => 'KOL', 'initial' => 'KM', 'color' => '#8A5A12', 'team' => 'marketing',
             'role' => 'spesialis influencer & media lokal: mencari KOL lokal, cek data asli (Apify), ajakan kerja sama, memantau views dan booking dari kode KOL',
             'rows' => ['kol_tofu', 'media', 'kol_mofu', 'apify'], 'targets' => ['kol_views', 'followers_new']],
-        'iklan' => ['name' => 'Agen Iklan', 'desc' => 'Iklan Meta & Google', 'short' => 'Iklan', 'initial' => 'IK', 'color' => '#2F4A3A', 'team' => 'marketing',
+        'iklan' => ['person' => 'Dimas', 'icon' => 'heroicon-o-presentation-chart-line', 'name' => 'Agen Iklan', 'desc' => 'Iklan Meta & Google', 'short' => 'Iklan', 'initial' => 'IK', 'color' => '#2F4A3A', 'team' => 'marketing',
             'role' => 'spesialis iklan Meta & Google: membaca belanja iklan, biaya per chat & booking, memberi peringatan iklan boros atau terhenti',
             'rows' => ['ads_tofu', 'ads_mofu', 'ads_wa', 'ads_search', 'chat_ai'], 'targets' => ['chats', 'bookings', 'conversion']],
-        'operasional' => ['name' => 'Manajer Operasional', 'desc' => 'SOP, booking, layanan, stok', 'short' => 'Operasional', 'initial' => 'MO', 'color' => '#5B4B8A', 'team' => 'bisnis',
+        'operasional' => ['person' => 'Sinta', 'icon' => 'heroicon-o-clipboard-document-check', 'name' => 'Manajer Operasional', 'desc' => 'SOP, booking, layanan, stok', 'short' => 'Operasional', 'initial' => 'MO', 'color' => '#5B4B8A', 'team' => 'bisnis',
             'role' => 'manajer operasional: mengawal kepatuhan SOP (absen tepat waktu, tutup kasir, status booking, pengingat H-1, survei & keluhan), booking & kedatangan, pelayanan dan nilai survei, kehadiran terapis, stok bahan, pengingat booking, follow-up pelanggan lama agar datang kembali, dan home care',
             'rows' => ['remind', 'followup'], 'targets' => ['home', 'repeat']],
-        'keuangan' => ['name' => 'Manajer Keuangan', 'desc' => 'Omzet, laba, biaya, fraud', 'short' => 'Keuangan', 'initial' => 'MK', 'color' => '#1F6B66', 'team' => 'bisnis',
+        'keuangan' => ['person' => 'Budi', 'icon' => 'heroicon-o-banknotes', 'name' => 'Manajer Keuangan', 'desc' => 'Omzet, laba, biaya, fraud', 'short' => 'Keuangan', 'initial' => 'MK', 'color' => '#1F6B66', 'team' => 'bisnis',
             'role' => 'manajer keuangan: mengawal omzet & laba bulanan, biaya, saldo kas/bank, pengeluaran rutin, anggaran marketing vs hasil, dan tanda kecurangan (anti-fraud): setiap kecurangan baru wajib dilaporkan ke grup',
             'rows' => [], 'targets' => []],
-        'manajer' => ['name' => 'Manajer Marketing', 'desc' => 'Rangkum & prioritas marketing', 'short' => 'Manajer', 'initial' => 'MM', 'color' => '#8C3D52', 'team' => 'marketing',
+        'manajer' => ['person' => 'Laras', 'icon' => 'heroicon-o-briefcase', 'name' => 'Manajer Marketing', 'desc' => 'Rangkum & prioritas marketing', 'short' => 'Manajer', 'initial' => 'MM', 'color' => '#8C3D52', 'team' => 'marketing',
             'role' => 'manajer marketing: merangkum laporan Agen Konten, KOL dan Iklan, menentukan prioritas minggu ini, membagi tugas ke sistem / tim / Owner',
             'rows' => null, 'targets' => null],
     ];
@@ -62,7 +62,37 @@ class AgentTeam
     public const MENTIONS = ['konten' => 'konten', 'seo' => 'konten', 'artikel' => 'konten', 'ulasan' => 'konten',
         'kol' => 'kol', 'media' => 'kol', 'iklan' => 'iklan', 'ads' => 'iklan',
         'operasional' => 'operasional', 'ops' => 'operasional', 'keuangan' => 'keuangan', 'finance' => 'keuangan',
-        'manajer' => 'manajer', 'manager' => 'manajer', 'marketing' => 'manajer'];
+        'manajer' => 'manajer', 'manager' => 'manajer', 'marketing' => 'manajer',
+        'nadia' => 'konten', 'raka' => 'kol', 'dimas' => 'iklan', 'sinta' => 'operasional', 'budi' => 'keuangan', 'laras' => 'manajer'];
+
+    /** Agen memanggil Owner dengan @owner (atau @bapak). */
+    public static function callsOwner(string $body): bool
+    {
+        return (bool) preg_match('/@(owner|bapak)\b/iu', $body);
+    }
+
+    /** Batas obrolan antar-agen: maks 2 lompatan per rantai, maks 20 balasan antar-agen per hari. */
+    public const RELAY_DEPTH = 2;
+
+    public const RELAY_DAY_MAX = 20;
+
+    /** Agen yang disebut agen lain ikut menjawab (bergiliran, dengan batas agar tidak berputar terus). */
+    public static function relay(?AgentMessage $msg, int $depth): void
+    {
+        if (! $msg || ! $msg->agent || $depth >= self::RELAY_DEPTH || ! AiAnalyst::enabled()) {
+            return;
+        }
+        foreach (array_diff(self::mentioned($msg->body), [$msg->agent]) as $target) {
+            $day = today()->toDateString();
+            $used = (array) json_decode((string) Setting::get('agents_relay'), true);
+            $n = ($used['d'] ?? null) === $day ? (int) $used['n'] : 0;
+            if ($n >= self::RELAY_DAY_MAX) {
+                return;
+            }
+            Setting::putMany(['agents_relay' => json_encode(['d' => $day, 'n' => $n + 1])]);
+            self::reply($target, $msg, $depth + 1);
+        }
+    }
 
     /** Target bulanan Operasional & Keuangan (diatur Owner; kosong = otomatis). */
     public const BIZ_DEFAULTS = ['omzet' => null, 'laba' => null, 'noshow_max' => 10, 'survey_min' => 4.5, 'late_max' => 5];
@@ -77,7 +107,8 @@ class AgentTeam
     public static function post(string $agent, string $body, string $kind = 'work', array $meta = []): ?AgentMessage
     {
         try {
-            return AgentMessage::create(['agent' => $agent, 'kind' => $kind, 'body' => Str::limit(trim($body), 6000, '…'), 'meta' => $meta ?: null]);
+            return AgentMessage::create(['agent' => $agent, 'kind' => $kind, 'body' => Str::limit(trim($body), 6000, '…'), 'meta' => $meta ?: null,
+                'needs_owner' => self::callsOwner($body)]);
         } catch (Throwable $e) {
             Log::info('Pesan agen gagal disimpan: '.$e->getMessage());
 
@@ -178,7 +209,7 @@ class AgentTeam
             })(),
             default => [
                 'ringkasan_funnel' => Funnel::summary(),
-                'laporan_agen_terbaru' => collect(['konten', 'kol', 'iklan'])->mapWithKeys(fn ($ag) => [self::AGENTS[$ag]['name'] => Str::limit((string) AgentMessage::query()->where('agent', $ag)->where('kind', 'report')->latest('id')->value('body'), 1500)])->all(),
+                'laporan_agen_terbaru' => collect(['konten', 'kol', 'iklan'])->mapWithKeys(fn ($ag) => [self::label($ag) => Str::limit((string) AgentMessage::query()->where('agent', $ag)->where('kind', 'report')->latest('id')->value('body'), 1500)])->all(),
             ],
         };
 
@@ -216,11 +247,14 @@ class AgentTeam
             ? Funnel::aiGoal()
             : 'TUJUAN UTAMA: target BULAN '.mb_strtoupper(Funnel::period()['label']).' di bidangmu tercapai (satuan target = per bulan). Bandingkan angka dengan target & bulan lalu, sebut proyeksi akhir bulan, dan arahkan setiap saran agar target bulan ini tercapai.';
 
-        return 'Kamu "'.$c['name'].'", '.$c['role'].' untuk Mauku Salon & Spa (salon di Outlet; spa di Outlet dan Home Care khusus wanita & anak, gratis transport se-'.Funnel::city().'). '
+        return 'Kamu '.$c['person'].', agen AI "'.$c['name'].'" (disapa @'.mb_strtolower($c['person']).'), '.$c['role'].' untuk Mauku Salon & Spa (salon di Outlet; spa di Outlet dan Home Care khusus wanita & anak, gratis transport se-'.Funnel::city().'). '
             .'Kamu anggota Grup Tim AI internal bersama Owner (panggil "Bapak"), tim, dan agen lain. '.$goal.' '
             .'Aturan: Bahasa Indonesia sederhana, singkat, tegas; hanya pakai angka dari data, jangan mengarang; bila data kosong katakan terus terang dan sebut cara mengisinya. '
             .'Uang ditulis Rp 1.250.000. Terapis disebut dengan kodenya persis (mis. "Terapis A"). '
-            .'Kamu TIDAK boleh memutuskan pengeluaran uang (anggaran, bayar KOL, belanja): tulis sebagai "Perlu keputusan Bapak: …". '
+            .'Kamu TIDAK boleh memutuskan pengeluaran uang (anggaran, bayar KOL, belanja). '
+            .'Kerja sama tim: boleh minta data atau bantuan agen lain dengan menyebut @nadia (konten & SEO), @raka (KOL & media), @dimas (iklan), @sinta (operasional), @budi (keuangan), atau @laras (manajer marketing) (maks 1 agen, hanya bila benar perlu bidang mereka; jangan menyebut dirimu sendiri). '
+            .'Bila agen lain menyapamu, jawab langsung dan jangan menyapa balik kecuali perlu. '
+            .'Bila hal PENTING butuh keputusan atau bantuan Owner (uang, izin, fraud, keluhan berat, target jauh tertinggal), tulis "@owner" lalu satu kalimat jelas apa yang diminta. Jangan memanggil @owner untuk hal rutin. '
             .'Jangan menyarankan testimoni palsu, hadiah untuk ulasan, harga di website, atau menyebut semua terapis wanita. Tanpa tabel lebar, tanpa emoji.';
     }
 
@@ -237,11 +271,14 @@ class AgentTeam
     public static function report(string $agent): ?AgentMessage
     {
         $format = $agent === 'manajer'
-            ? "Tulis rangkuman mingguan marketing untuk grup (Markdown, maks 220 kata):\n## Posisi target bulan ini\n## Prioritas minggu ini\n3 poin, urut dari paling berdampak ke target; tiap poin sebut siapa: Sistem (otomatis) / Tim / Bapak.\n## Perlu keputusan Bapak\nBila ada (mis. pindah anggaran). Kalau tidak ada, tulis \"Tidak ada\"."
-            : "Tulis laporan mingguan untuk grup (Markdown, maks 180 kata):\n## Hasil bulan ini\nAngka vs target bidangmu + proyeksi akhir bulan.\n## Sudah berjalan otomatis\n## Perlu perhatian\n## Rencana minggu ini\nMaks 3 tindakan; tandai Sistem / Tim / Perlu keputusan Bapak.";
+            ? "Tulis rangkuman mingguan marketing untuk grup (Markdown, maks 220 kata):\n## Posisi target bulan ini\n## Prioritas minggu ini\n3 poin, urut dari paling berdampak ke target; tiap poin sebut siapa: Sistem (otomatis) / Tim / agen (@nama) / Bapak.\n## Perlu keputusan Bapak\nBila ada (mis. pindah anggaran), tulis dengan @owner. Kalau tidak ada, tulis \"Tidak ada\"."
+            : "Tulis laporan mingguan untuk grup (Markdown, maks 180 kata):\n## Hasil bulan ini\nAngka vs target bidangmu + proyeksi akhir bulan.\n## Sudah berjalan otomatis\n## Perlu perhatian\n## Rencana minggu ini\nMaks 3 tindakan; tandai Sistem / Tim / agen lain (@nama) / @owner bila perlu keputusan Bapak.";
         if (AiAnalyst::enabled()) {
             try {
-                return self::post($agent, self::ai($agent, $format, 0.4), 'report');
+                $msg = self::post($agent, self::ai($agent, $format, 0.4), 'report');
+                self::relay($msg, 0);
+
+                return $msg;
             } catch (Throwable $e) {
                 Log::info('Laporan agen '.$agent.' gagal: '.$e->getMessage());
             }
@@ -271,8 +308,8 @@ class AgentTeam
         return "## Laporan {$data['periode']}\n".$lines->implode("\n")."\n\n_Laporan angka saja: AI belum aktif atau sedang gagal._";
     }
 
-    /** Jawab pesan tim yang menyebut agen ini. */
-    public static function reply(string $agent, AgentMessage $msg): ?AgentMessage
+    /** Jawab pesan (dari tim atau agen lain) yang menyebut agen ini. $depth = lompatan antar-agen. */
+    public static function reply(string $agent, AgentMessage $msg, int $depth = 0): ?AgentMessage
     {
         if (! AiAnalyst::enabled()) {
             return self::post($agent, 'Maaf Bapak, AI belum aktif (Pengaturan › AI). Angka terbaru bisa dilihat di menu terkait.', 'chat', ['reply_to' => $msg->id]);
@@ -281,17 +318,28 @@ class AgentTeam
             ->map(fn (AgentMessage $m) => self::author($m).': '.Str::limit($m->body, 500))->implode("\n");
         try {
             $text = self::ai($agent, "Percakapan grup terakhir:\n{$history}\n\nPesan baru dari ".self::author($msg).': '.$msg->body
-                ."\n\nJawab sebagai ".self::AGENTS[$agent]['name'].' (maks 150 kata, langsung ke inti, sebut angka & langkah berikutnya). Bila pertanyaan di luar bidangmu, sebut agen yang tepat (@konten, @kol, @iklan, @operasional, @keuangan, @manajer).', 0.5);
+                ."\n\nJawab sebagai ".self::label($agent).' (maks 150 kata, langsung ke inti, sebut angka & langkah berikutnya). Bila pertanyaan di luar bidangmu, sebut agen yang tepat agar ia ikut menjawab.', 0.5);
         } catch (Throwable $e) {
             $text = 'Maaf, saya belum bisa menjawab sekarang ('.Str::limit($e->getMessage(), 120).'). Coba lagi sebentar.';
         }
 
-        return self::post($agent, $text, 'chat', ['reply_to' => $msg->id]);
+        $out = self::post($agent, $text, 'chat', ['reply_to' => $msg->id]);
+        self::relay($out, $depth);
+
+        return $out;
     }
 
     public static function author(AgentMessage $m): string
     {
-        return $m->agent ? (self::AGENTS[$m->agent]['name'] ?? $m->agent) : ($m->user?->name ?? 'Tim');
+        return $m->agent ? self::label($m->agent) : ($m->user?->name ?? 'Tim');
+    }
+
+    /** "Nadia (Agen Konten & SEO)" */
+    public static function label(string $agent): string
+    {
+        $c = self::AGENTS[$agent] ?? null;
+
+        return $c ? $c['person'].' ('.$c['name'].')' : $agent;
     }
 
     /** @return array<int, string> agen yang disebut di pesan (maks 2). @semua = Manajer Marketing. */
@@ -348,7 +396,7 @@ class AgentTeam
         $out = [];
         $wk = today()->format('o-W');
         foreach (Stock::levels()->where('low', true) as $m) {
-            $out['stok:'.$m->id.':'.$wk] = ['operasional', '**Stok menipis:** '.$m->name.' tinggal '.Stock::fmt($m->on_hand).' '.$m->unit.'. Perlu keputusan Bapak: belanja ulang.', null];
+            $out['stok:'.$m->id.':'.$wk] = ['operasional', '**Stok menipis:** '.$m->name.' tinggal '.Stock::fmt($m->on_hand).' '.$m->unit.'. @owner perlu keputusan belanja ulang.', null];
         }
         if ($n = RecurringExpense::dueCount()) {
             $out['rutin:'.$wk] = ['keuangan', "**{$n} pengeluaran rutin** sudah jatuh tempo tapi belum dicatat di Keuangan.", null];
@@ -419,7 +467,7 @@ class AgentTeam
             .($e->note ? ': '.Str::limit($e->note, 120) : '').' · '.($e->user?->name ?? 'tanpa akun').' · '.$e->date?->translatedFormat('d M'));
         $high = $ev->contains(fn ($e) => in_array($e->type, ['rekening', 'tanpa_nota'], true) || ($e->type === 'selisih' && $e->amount < 0));
         self::post('keuangan', '**Tanda kecurangan baru ('.$ev->count().')**'.($high ? ' — perlu dicek hari ini' : '')."\n".$lines->implode("\n")
-            ."\n\nBelum tentu curang: cocokkan dengan kasir / CCTV / bukti transfer. Perlu keputusan Bapak bila terbukti.", 'alert', ['url' => FraudPage::getUrl()]);
+            .($high ? "\n\n@owner mohon dicek hari ini. " : "\n\n").'Belum tentu curang: cocokkan dengan kasir / CCTV / bukti transfer.', 'alert', ['url' => FraudPage::getUrl()]);
 
         return $ev->count();
     }
