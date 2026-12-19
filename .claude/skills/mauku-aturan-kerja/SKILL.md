@@ -147,3 +147,10 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
   - ke AI hanya dikirim statistik agregat.
 - Ulasan Google: tanpa imbalan dan tanpa review gating.
 - Mengirim pesan WA ke pelanggan sungguhan hanya bila Owner memintanya dengan jelas.
+
+## 5g. Menu Tutorial
+- Satu menu "Tutorial" (App\Support\Tutorial + Filament page Tutorial), halaman per peran: Mulai di sini, Kasir & CS (Owner: "Cs dan kasir jadi 1 ya"), Terapis & karyawan, Admin, Marketing, Setup, Owner. Tiap orang hanya melihat halaman perannya.
+- Langkah pendek + gambar layar asli dari server uji (data simulasi, public/img/tutorial/*.jpg) + tombol "Buka menu".
+- Tutorial Setup (Owner: "tutorial setup… setup iklan, token dll, dengan info grafis dan link nya"): tiap setup punya info grafis alur langkah, status ✓/✗ langsung dari sistem, waktu & biaya, SATU link awal ke situs luar, dan tombol ke menu tempat menempel.
+- Bila menu atau alur berubah, perbarui Tutorial dan gambar layarnya.
+
