@@ -2,10 +2,8 @@
 
 namespace App\Services;
 
-use App\Filament\Resources\GbpPosts\GbpPostResource;
 use App\Models\GbpPost;
 use App\Models\Setting;
-use App\Services\CsWa\Sendwia;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +13,7 @@ use Throwable;
 /**
  * Jadwal postingan Google Maps otomatis (pengganti cron, dari middleware AiWeeklyReport).
  * Pada hari & jam yang diatur: AI tulis + buat foto, lalu langsung tayang di Google (bila tersambung & diizinkan)
- * atau jadi draft untuk direview. Owner dikabari lewat WhatsApp.
+ * atau jadi draft untuk direview. Tanpa laporan WA: status (Siap direview / Sudah tayang + oleh siapa) tercatat di menu.
  */
 class GbpAutopilot
 {
@@ -65,7 +63,7 @@ class GbpAutopilot
         }
         Setting::putMany(['gbp_auto_last' => $now->toDateString()]); // sekali per hari, walau gagal
         @set_time_limit(300);
-        self::notify(self::runOne($c['publish']));
+        self::runOne($c['publish']); // tanpa WA: jejaknya ada di menu Postingan Google Maps & kolom Google Maps di Artikel
     }
 
     /** Buat 1 postingan; tayangkan langsung bila diizinkan & Google tersambung. */
@@ -101,40 +99,6 @@ class GbpAutopilot
             Log::info('Jadwal postingan Google Maps gagal: '.$e->getMessage());
 
             return ['fail' => $e->getMessage()];
-        }
-    }
-
-    private static function notify(array $d): void
-    {
-        $owner = Setting::get('erp_owner_wa');
-        if (! $owner) {
-            return;
-        }
-        $post = isset($d['id']) ? GbpPost::find($d['id']) : null;
-        if (isset($d['fail'])) {
-            $msg = 'Postingan Google Maps otomatis gagal dibuat: '.$d['fail'];
-        } elseif ($d['live']) {
-            $msg = "Postingan Google Maps hari ini sudah TAYANG:\n\"".$d['text'].'"';
-        } elseif ($post && ! GbpApi::connected()) {
-            // Selama API Google belum tersambung: kirim lengkap agar bisa langsung diposting dari HP
-            $msg = 'Postingan Google Maps hari ini siap diposting dari HP. Teksnya di pesan berikut (tekan lama › Salin).'
-                ."\n\nFoto: ".($post->imageUrl() ?: 'tidak ada')
-                ."\nLink tombol \"Pelajari lebih lanjut\": ".$post->link()
-                ."\n\nCara: Google Maps › Bisnis Anda › Tambahkan pembaruan › tempel teks, tambah foto, tombol Pelajari lebih lanjut + link › Posting."
-                ."\nLalu tandai \"Sudah saya posting\" di admin: ".GbpPostResource::getUrl('index');
-            $extra = $post->body;
-        } else {
-            $msg = "Postingan Google Maps hari ini siap direview:\n\"".$d['text'].'"'
-                .($d['error'] ? "\nBelum terkirim ke Google: ".$d['error'] : '')
-                ."\n\nBuka admin › Postingan Google Maps › Review.\n".GbpPostResource::getUrl('index');
-        }
-        try {
-            Sendwia::sendText((string) $owner, $msg);
-            if (isset($extra)) {
-                Sendwia::sendText((string) $owner, $extra);
-            }
-        } catch (Throwable $e) {
-            Log::info('Notifikasi postingan Google Maps ke Owner gagal: '.$e->getMessage());
         }
     }
 }

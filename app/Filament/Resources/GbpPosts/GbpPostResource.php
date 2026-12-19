@@ -183,7 +183,7 @@ class GbpPostResource extends Resource
             .($img ? '<a href="'.e($img).'" download style="'.$btn.'border:1px solid rgba(127,127,127,.35)">② Unduh foto</a>' : '')
             .'<span x-data role="button" x-on:click="'.$link.'" style="'.$btn.'border:1px solid rgba(127,127,127,.35)">③ Salin link tombol</span>'
             .'</div>'
-            .'<span style="font-size:12.5px;opacity:.8">Di Google (login akun pemilik): klik <b>Tambahkan pembaruan</b> › tempel teks (Ctrl+V) › tambah foto dari folder Unduhan › tombol <b>Pelajari lebih lanjut</b> › tempel link › <b>Posting</b>. Lalu klik <b>Sudah saya posting</b> di bawah. Di HP: dikirim juga ke WA Owner.</span>'
+            .'<span style="font-size:12.5px;opacity:.8">Di Google (login akun pemilik): klik <b>Tambahkan pembaruan</b> › tempel teks (Ctrl+V) › tambah foto dari folder Unduhan › tombol <b>Pelajari lebih lanjut</b> › tempel link › <b>Posting</b>. Lalu klik <b>Sudah saya posting</b> di bawah.</span>'
             .'</div>';
     }
 

@@ -78,11 +78,11 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 
 ## 5c. Postingan Google Maps
 - Dibuat seperti menu Artikel (Owner: "saya seperti buat artikel itu sudah bagus"; "pakai kaidah full automation jangan ada manual kerjaan"): tombol "Buat postingan" tanpa isian (AI pilih jenis/layanan/persona/area sendiri, tulis teks + buat foto 4:3 dengan Gemini), lalu Review → "Tayangkan di Google".
-- Jadwal posting (hari & jam dipilih user, saran 2×/minggu) → tayang langsung di Google lewat API Google Business Profile (OAuth sekali dari akun pemilik; hanya refresh token disimpan, bukan sandi). Owner dikabari lewat WA.
+- Jadwal posting (hari & jam dipilih user, saran 2×/minggu) → tayang langsung di Google lewat API Google Business Profile (OAuth sekali dari akun pemilik; hanya refresh token disimpan, bukan sandi). Tanpa laporan WA ke Owner (user, 2026-12-19: "laporan ke wa owner tidak perlu, hanya saja ada jejak sudah dikerjakan dan belum"): cukup jejak status di menu.
 - Akses API Google Business Profile harus diajukan ke Google dulu. Sebelum disetujui/tersambung, postingan jadi draft dan bisa diposting manual (cadangan).
 - Hemat token (Owner setuju): setiap artikel terbit otomatis jadi postingan Google Maps TANPA panggilan AI (judul + ringkasan + poin H2, foto artikel dipakai ulang, tombol ke artikel). Jadwal mendahulukan postingan artikel yang belum tayang; AI menulis postingan baru hanya bila stok artikel habis.
 - **WAJIB (standar Owner): setiap artikel terbit juga diposting ke Google Maps**, dengan jejak yang bisa dipantau: kolom "Google Maps" di menu Artikel (Tayang + tanggal + oleh siapa: API otomatis / nama admin; Belum diposting; Belum dibuat), angka peringatan di menu Artikel, dan artikel terbit tanpa postingan dibuatkan otomatis.
-- Selama API belum tersambung: "Posting cepat" di Review (① salin teks + buka Google, ② unduh foto, ③ salin link) dan WA ke Owner berisi petunjuk + foto + link, lalu teks postingan sebagai pesan terpisah agar mudah disalin di HP.
+- Selama API belum tersambung: "Posting cepat" di Review (① salin teks + buka Google, ② unduh foto, ③ salin link) (tanpa WA ke Owner).
 - Teks tanpa harga/diskon/telepon/link (aturan Google); tombol "Pelajari lebih lanjut" memakai link UTM per postingan.
 
 ## 6. Website publik
