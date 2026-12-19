@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AiReport;
 use App\Models\Setting;
 use App\Models\Visit;
+use App\Support\Funnel;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
@@ -229,6 +230,7 @@ TXT;
 
                 return $s['platforms'] ? ['per_platform' => $s['platforms'], 'per_kampanye' => array_slice($s['campaigns'], 0, 10)] : 'belum disambungkan';
             }, 'belum disambungkan', false),
+            'funnel_akuisisi_lokal' => rescue(fn () => Funnel::summary(), [], false),
             'bukti_sosial_trust_building' => rescue(fn () => TrustBuild::summary(), [], false),
             'posting_kol_periode_ini' => rescue(fn () => KolStats::summary($from, $to), [], false),
         ];

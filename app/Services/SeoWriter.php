@@ -6,6 +6,7 @@ use App\Models\SeoKeyword;
 use App\Models\SeoPage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Support\Funnel;
 use App\Support\MarketTarget;
 use App\Support\Site;
 use Illuminate\Support\Str;
@@ -123,8 +124,9 @@ class SeoWriter
     /** Pesan bila foto AI gagal dibuat pada write() terakhir. */
     public static ?string $imageError = null;
 
-    public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false, ?string $image = null, bool $edu = false): SeoPage
+    public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false, ?string $image = null, bool $edu = false, ?string $stage = null): SeoPage
     {
+        $stage ??= $edu ? 'tofu' : 'bofu';
         // Target densitas ±1–2% dari ±850 kata, dihitung per jumlah kata di kata kunci.
         $kwLen = max(1, count(SeoPage::words($keyword)));
         $minN = max(4, (int) round(850 * 0.01 / $kwLen));
@@ -137,6 +139,7 @@ class SeoWriter
             .($alt ? ' Kata kunci pendukung: '.implode(', ', $alt).'.' : '')
             .($notes ? ' Catatan pemilik: '.$notes.'.' : '')."\n"
             ."ATURAN WAJIB:\n"
+            .'- '.Funnel::aiRule($stage)."\n"
             ."- Hanya pakai fakta di atas. Jangan mengarang alamat, nomor, jumlah pelanggan, tahun berdiri, sertifikat, penghargaan, testimoni, atau nama terapis.\n"
             ."- JANGAN menyebut harga, tarif, diskon, atau promo. Untuk harga: 'Info PL hubungi admin di WhatsApp'.\n"
             ."- Jangan menjanjikan hasil medis/penyembuhan. Bahasa sopan, hangat, mudah dibaca, kalimat pendek (maks 20 kata).\n"

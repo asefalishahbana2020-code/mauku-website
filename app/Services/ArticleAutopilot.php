@@ -7,6 +7,7 @@ use App\Models\SeoKeyword;
 use App\Models\SeoPage;
 use App\Models\Setting;
 use App\Services\CsWa\Sendwia;
+use App\Support\Funnel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +22,10 @@ class ArticleAutopilot
 {
     public const DAYS = [1 => 'Sen', 2 => 'Sel', 3 => 'Rab', 4 => 'Kam', 5 => 'Jum', 6 => 'Sab', 7 => 'Min'];
 
-    public const MIXES = ['seling' => 'Bergantian lokal & edukasi', 'lokal' => 'Lokal saja (niat booking)', 'edukasi' => 'Edukasi saja'];
+    public const MIXES = ['funnel' => 'Ikuti funnel lokal: TOFU 50% · MOFU 30% · BOFU 20%', 'lokal' => 'BOFU saja (niat booking)', 'edukasi' => 'TOFU saja (edukasi)'];
+
+    /** Tahap funnel → jenis kata kunci. */
+    public const STAGE_TYPE = ['tofu' => 'edukasi', 'mofu' => 'banding', 'bofu' => 'lokal'];
 
     public const MIN_SCORE = 80;
 
@@ -32,7 +36,7 @@ class ArticleAutopilot
             'days' => array_map('intval', (array) (Setting::get('art_auto_days') ?: array_keys(self::DAYS))),
             'time' => (string) (Setting::get('art_auto_time') ?: '09:00'),
             'per_day' => max(1, min(3, (int) (Setting::get('art_auto_per_day') ?: 1))),
-            'mix' => (string) (Setting::get('art_auto_mix') ?: 'seling'),
+            'mix' => in_array($m = (string) Setting::get('art_auto_mix'), ['lokal', 'edukasi'], true) ? $m : 'funnel', // 'seling' lama = funnel
             'publish' => (bool) Setting::get('art_auto_publish', false),
         ];
     }
@@ -60,11 +64,20 @@ class ArticleAutopilot
     public static function nextType(): string
     {
         $mix = self::config()['mix'];
-        if ($mix !== 'seling') {
+        if ($mix !== 'funnel') {
             return $mix;
         }
 
-        return Setting::get('art_auto_last_type') === 'lokal' ? 'edukasi' : 'lokal';
+        // Tahap yang paling kurang dibanding porsi ideal (artikel 30 hari terakhir).
+        return self::STAGE_TYPE[Funnel::neediest(Funnel::mix()['detail']['artikel'])];
+    }
+
+    /** Label giliran berikutnya, mis. "TOFU · edukasi". */
+    public static function nextLabel(): string
+    {
+        $t = self::nextType();
+
+        return strtoupper((string) array_search($t, self::STAGE_TYPE, true)).' · '.$t;
     }
 
     public static function maybeRun(): void
@@ -96,13 +109,15 @@ class ArticleAutopilot
     {
         $type = self::nextType();
         try {
-            $kw = self::pick($type) ?? self::refill($type) ?? self::pick($type === 'lokal' ? 'edukasi' : 'lokal');
+            $kw = self::pick($type) ?? self::refill($type)
+                ?? collect(self::STAGE_TYPE)->reject(fn ($t) => $t === $type)->map(fn ($t) => self::pick($t))->filter()->first();
             if (! $kw) {
                 throw new \RuntimeException('Tidak ada kata kunci tersisa.');
             }
             $edu = $kw->intent === 'info';
+            $stage = Funnel::ofIntent($kw->intent);
             $page = SeoWriter::write($kw->branch, (string) ($kw->area ?: $kw->branch), $kw->keyword, [],
-                $kw->h1_idea ? 'Ide judul H1: '.$kw->h1_idea.'.' : '', false, null, $edu);
+                $kw->h1_idea ? 'Ide judul H1: '.$kw->h1_idea.'.' : '', false, null, $edu, $stage);
             $score = null;
             try {
                 $score = SeoOptimizer::analyzeArea($page)['score'];
@@ -112,10 +127,10 @@ class ArticleAutopilot
             if ($live) {
                 $page->update(['status' => 'published']);
             }
-            Setting::putMany(['art_auto_last_type' => $edu ? 'edukasi' : 'lokal',
-                'art_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · '.($live ? 'terbit' : 'draft').': '.$page->h1]);
+            Setting::putMany(['art_auto_last_type' => self::STAGE_TYPE[$stage],
+                'art_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · '.strtoupper($stage).' · '.($live ? 'terbit' : 'draft').': '.$page->h1]);
 
-            return ['h1' => $page->h1, 'url' => $page->url(), 'live' => $live, 'score' => $score, 'edu' => $edu, 'photo' => SeoWriter::$imageError === null];
+            return ['h1' => $page->h1, 'url' => $page->url(), 'live' => $live, 'score' => $score, 'edu' => $edu, 'stage' => $stage, 'photo' => SeoWriter::$imageError === null];
         } catch (Throwable $e) {
             Setting::putMany(['art_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · gagal: '.mb_substr($e->getMessage(), 0, 150)]);
             Log::info('Jadwal artikel gagal: '.$e->getMessage());
@@ -130,7 +145,9 @@ class ArticleAutopilot
         $taken = SeoPage::query()->pluck('keyword')->map(fn ($k) => mb_strtolower($k))->all();
 
         return SeoKeyword::query()->whereNotIn('keyword', $taken)
-            ->when($type === 'edukasi', fn ($q) => $q->where('intent', 'info'), fn ($q) => $q->where(fn ($w) => $w->whereNull('intent')->orWhere('intent', '!=', 'info')))
+            ->when($type === 'edukasi', fn ($q) => $q->where('intent', 'info'))
+            ->when($type === 'banding', fn ($q) => $q->where('intent', 'banding'))
+            ->when($type === 'lokal', fn ($q) => $q->where(fn ($w) => $w->whereNull('intent')->orWhereNotIn('intent', ['info', 'banding'])))
             ->orderByRaw("CASE priority WHEN 'tinggi' THEN 0 WHEN 'sedang' THEN 1 ELSE 2 END")->orderByDesc('volume')->first();
     }
 
@@ -138,13 +155,14 @@ class ArticleAutopilot
     public static function refill(string $type): ?SeoKeyword
     {
         $branch = (string) (SeoKeyword::query()->latest('id')->value('branch') ?: Setting::get('city') ?: 'Bekasi');
-        foreach (SeoWriter::keywords($branch, $branch, '', 10, $type) as $r) {
+        $focus = $type === 'banding' ? 'kata kunci MEMBANDINGKAN/MEMILIH (intent "banding"), mis. "salon terbaik di '.$branch.'", "rekomendasi spa '.$branch.'", "creambath atau hair spa"' : '';
+        foreach (SeoWriter::keywords($branch, $branch, $focus, 10, $type === 'edukasi' ? 'edukasi' : 'lokal') as $r) {
             if (SeoKeyword::query()->where('keyword', $r['keyword'])->exists()) {
                 continue;
             }
             SeoKeyword::create([
                 'keyword' => $r['keyword'], 'branch' => $branch, 'area' => $type === 'edukasi' ? null : $branch,
-                'intent' => $type === 'edukasi' ? 'info' : (array_key_exists($r['intent'], SeoKeyword::INTENTS) && $r['intent'] !== 'info' ? $r['intent'] : 'booking'),
+                'intent' => $type === 'edukasi' ? 'info' : ($type === 'banding' ? 'banding' : (array_key_exists($r['intent'], SeoKeyword::INTENTS) && $r['intent'] !== 'info' ? $r['intent'] : 'booking')),
                 'priority' => $r['priority'], 'difficulty' => $r['difficulty'] ?? null, 'reason' => $r['reason'] ?: null,
                 'h1_idea' => ($r['h1'] ?? '') ?: null, 'ai_found' => true, 'volume' => $r['volume'] ?? null, 'volume_ai' => true,
             ]);
@@ -160,7 +178,7 @@ class ArticleAutopilot
             return;
         }
         $lines = collect($done)->map(fn ($d) => isset($d['error']) ? '• Gagal: '.$d['error']
-            : '• '.($d['edu'] ? '[Edukasi] ' : '[Lokal] ').$d['h1'].' – '.($d['live'] ? 'sudah TERBIT' : 'draft, nilai SEO '.($d['score'] ?? '-')).($d['live'] ? "\n  ".$d['url'] : ''))->implode("\n");
+            : '• ['.strtoupper($d['stage'] ?? ($d['edu'] ? 'tofu' : 'bofu')).'] '.$d['h1'].' – '.($d['live'] ? 'sudah TERBIT' : 'draft, nilai SEO '.($d['score'] ?? '-')).($d['live'] ? "\n  ".$d['url'] : ''))->implode("\n");
         $review = collect($done)->contains(fn ($d) => empty($d['error']) && ! $d['live']);
         try {
             Sendwia::sendText((string) $owner, "Artikel otomatis Mauku hari ini:\n".$lines
