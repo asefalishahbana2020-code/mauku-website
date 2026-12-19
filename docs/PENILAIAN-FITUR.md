@@ -10,7 +10,7 @@ Penilaian mandiri oleh Claude, 19 Desember 2026. Dibuat sebelum tutorial dan uji
 - **Tampilan** = rapi di laptop dan HP.
 - **Otomatis** = seberapa banyak kerja manual yang sudah diganti sistem/AI.
 - **Aman** = keamanan data, hak akses, privasi (UU PDP), anti-fraud.
-- **Siapa yang kerja**: *Tim* = dikerjakan manusia (contoh: kasir). *Sistem* = jalan sendiri. *Agen* = agen AI memantau dan melapor. Agen AI tidak mengerjakan pekerjaan harian tim.
+- **Dikerjakan / dipantau**: *Tim* = **dikerjakan** manusia (contoh: kasir). *Sistem* = jalan sendiri otomatis. *Agen* = agen AI hanya **memantau**, mengingatkan dan melapor. Semua menu dipantau satu agen; agen tidak mengerjakan pekerjaan harian tim.
 
 ## Data uji (sweep otomatis)
 
@@ -46,7 +46,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Dasbor & Grup Tim AI
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Dasbor | Sistem | 4 | 4 | 4 | 5 | 4 | Setup wajib dan ringkasan ada di satu tempat. Di HP cukup panjang (3.749 px). |
 | Grup Tim AI | Agen + Owner | 4 | 4 | 4 | 5 | 4 | 5 agen (Nadia, Raka, Dimas, Sinta, Budi). Laporan mingguan, fraud dan keluhan langsung masuk, tanda "Butuh Bapak". Semua menu sudah ada agen pemantaunya. Kekurangan: belum diuji dengan data asli. |
@@ -54,7 +54,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Operasional Harian
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Kasir | **Tim (kasir)** | 4 | 5 | 4 | 3 | 5 | Tambah layanan, voucher, cashback, PIN owner untuk hapus. Halaman kosong (35 kata) sampai shift dibuka. Perlu pesan yang lebih jelas: "Buka shift dulu". |
 | Booking | Tim + Sistem | 4 | 5 | 4 | 4 | 4 | Pengingat H-1 otomatis. Agen Sinta cek booking yang belum diproses. |
@@ -65,7 +65,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Karyawan
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Karyawan & terapis | Tim | 4 | 5 | 4 | 3 | 4 | NIK dan tanggal masuk sudah ada. |
 | Buat jadwal kerja | Tim | 4 | 5 | 4 | 3 | 4 | Isi masuk/off/cuti per kolom, warna merah/hijau. 124 isian, wajar karena berbentuk tabel. |
@@ -77,7 +77,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Pelanggan
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Data Pelanggan | Tim + Sistem | 4 | 4 | 4 | 4 | 5 | Tabel banyak tombol (103), tapi standar Filament. |
 | Member | Sistem | 4 | 4 | 4 | 4 | 4 | |
@@ -87,7 +87,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Keuangan & Stok
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Keuangan | Tim + Sistem | 4 | 5 | 4 | 4 | 5 | Proyeksi bulan, saldo, pengeluaran rutin. Budi memantau. |
 | Anti-fraud | Sistem + Agen | 4 | 5 | 4 | 5 | 5 | Deteksi rekening beda di chat, tanpa nota, selisih kas. Kasus berat langsung ke grup dengan @owner. |
@@ -95,7 +95,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Layanan & Promo
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Layanan & harga | Tim | 5 | 4 | 4 | 3 | 4 | Harga tidak tampil di website (sesuai aturan). |
 | Paket | Tim | 5 | 4 | 4 | 3 | 4 | |
@@ -104,13 +104,13 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Funnel Marketing
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Funnel Lokal | Agen + Tim | 3 | 5 | 4 | 4 | 4 | TOFU/MOFU/BOFU, target bulanan, anggaran, rencana-aksi-hasil per aktivitas. Panjang di HP (5.013 px) dan teks banyak (1.171 kata). Saran: bagian tahap bisa dilipat. |
 
 ### Iklan
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Setup Iklan | Tim (sekali) | 4 | 4 | 4 | 3 | 5 | Kunci API hanya di kolom sandi. |
 | Analitik iklan | Sistem | 4 | 4 | 4 | 3 | 4 | Paling lambat dari semua menu (1.058 ms). Data belanja iklan menunggu token Meta dan Script Google Ads. |
@@ -118,7 +118,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Leads & Chat WhatsApp
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Chat WhatsApp | **Tim (CS)** + Chat AI | 4 | 4 | 4 | 4 | 4 | Chat AI membantu; balasan manual tetap oleh tim. Tidak ada fitur mengelabui deteksi WhatsApp. |
 | Asal Pelanggan | Sistem | 4 | 4 | 4 | 5 | 5 | Nomor HP disimpan sebagai hash. |
@@ -126,7 +126,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### SEO & Pengunjung
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Artikel | Sistem + Owner review | 5 | 5 | 4 | 5 | 4 | Dibuat AI, foto sesuai konteks, jadwal posting, wajib ikut posting Google Maps. |
 | Target kata kunci | Sistem | 4 | 5 | 4 | 5 | 4 | Ranking ditarik otomatis dari Search Console. |
@@ -136,7 +136,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Social Proof & Branding
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Trust Building | Sistem + Agen | 4 | 5 | 4 | 4 | 4 | Target vs aktual. |
 | Target Market | Tim | 3 | 4 | 4 | 3 | 4 | 29 isian. Saran: isian bisa diisi AI dulu, tim tinggal cek. |
@@ -151,7 +151,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Isi Website
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Isi website | Tim | 2 | 4 | 3 | 3 | 4 | 111 isian dan 215 tombol dalam satu halaman. Paling berat untuk orang awam. Saran: pecah jadi tab per bagian halaman. |
 | Layanan utama, Keunggulan, Angka pencapaian, FAQ, Galeri | Tim | 4 | 4 | 4 | 3 | 4 | Sederhana. Foto hanya model Asia. |
@@ -159,7 +159,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 ### Pengaturan & Teknis
 
-| Menu | Siapa kerja | M | F | T | O | A | Catatan |
+| Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
 | Kasir, nota & pajak; Saldo awal; Saldo, cashback & voucher | Tim (sekali) | 4 | 4 | 4 | 3 | 5 | |
 | Anti-fraud (pengaturan) | Tim (sekali) | 4 | 5 | 4 | 4 | 5 | |
