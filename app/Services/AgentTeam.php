@@ -31,6 +31,7 @@ use App\Filament\Pages\MarketTargetPage;
 use App\Filament\Pages\MyAttendance;
 use App\Filament\Pages\PayrollPage;
 use App\Filament\Pages\ReconcilePage;
+use App\Filament\Pages\ReferralPage;
 use App\Filament\Pages\ScheduleMonth;
 use App\Filament\Pages\Settings\CashierSettings;
 use App\Filament\Pages\Settings\FinanceSettings;
@@ -97,6 +98,7 @@ use App\Services\CsWa\Sendwia;
 use App\Services\Erp\Attendance;
 use App\Services\Erp\Fraud;
 use App\Services\Erp\ManagerAssistant;
+use App\Services\Erp\Referral;
 use App\Services\Erp\Simulation;
 use App\Services\Erp\Stock;
 use App\Support\Funnel;
@@ -139,7 +141,7 @@ class AgentTeam
     public const JOBDESK = [
         'konten' => "**Dipantau agen (Nadia, AI)**\n- Menjaga jadwal artikel otomatis per tahap funnel (TOFU/MOFU/BOFU) dan mengingatkan draft yang menunggu review.\n- Memastikan setiap artikel terbit juga diposting ke Google Maps; memantau posisi Google Maps.\n- Memantau ranking kata kunci, halaman terindeks & klik dari Google (Search Console, Google Analytics).\n- Memantau Reels/TikTok organik, pengikut baru, dan ulasan Google (Trust Building).\n- Menjaga isi website tetap segar: layanan utama, keunggulan, angka pencapaian, FAQ, galeri, ulasan di website.\n\n**Dikerjakan tim (manusia)**\n- Bapak/admin: review & menerbitkan draft artikel dan postingan Google Maps.\n- Tim konten: membuat & mengunggah video Reels/TikTok.\n- Bapak/admin: membalas ulasan Google, mengisi isi website.\n\n**Tanggung jawab (target per bulan)**\n- Pengunjung web lokal, klik dari Google, ulasan Google baru, rating Google, pengikut baru IG + TikTok.\n\n**Batas wewenang**\n- Tidak membuat testimoni palsu, tidak memberi hadiah untuk ulasan, tidak menyaring ulasan, tidak mencantumkan harga di website.",
         'kol' => "**Dipantau agen (Raka, AI)**\n- Menjaga Target Market (kota, usia, minat) sebagai dasar memilih KOL & media.\n- Mencari KOL & media lokal, mengecek data asli lewat Apify (followers, views, engagement, akun palsu).\n- Memantau alur KOL: kandidat → dihubungi → deal → posting → laporan.\n- Memantau views, chat & booking dari kode KOL; melaporkan KOL yang tidak efektif.\n\n**Dikerjakan tim (manusia)**\n- Bapak/tim: menghubungi, bernegosiasi & deal dengan KOL/media.\n- Tim: mengatur jadwal kunjungan KOL/media dan membayar biaya yang sudah disetujui Bapak.\n\n**Tanggung jawab (target per bulan)**\n- Tayangan KOL & media lokal, jumlah posting KOL/media sesuai rencana funnel.\n\n**Batas wewenang**\n- Biaya KOL & media diputuskan Bapak (@owner). Link & voucher KOL hanya dibuat setelah deal.",
-        'iklan' => "**Dipantau agen (Dimas, AI)**\n- Pemegang Funnel Lokal: tiap minggu menyusun 3 prioritas marketing dari semua tahap (pengganti Manajer Marketing).\n- Membaca belanja iklan Meta & Google, menghitung biaya per chat & per booking, memeriksa label kampanye TOFU/MOFU/BOFU.\n- Memperingatkan iklan boros, terhenti, atau data gagal ditarik (Setup Iklan, Analitik iklan).\n- Memantau Asal Pelanggan (leads) & Chat WhatsApp: chat per sumber, dibalas Chat AI, jadi booking.\n- Menilai promo, paket & voucher sebagai penawaran: mana yang mendatangkan booking.\n\n**Dikerjakan tim (manusia)**\n- Bapak/tim: mengatur, menyalakan & membayar iklan di Meta/Google.\n- CS: membalas chat yang tidak bisa dijawab Chat AI.\n- Bapak/admin: membuat promo, paket & voucher.\n\n**Tanggung jawab (target per bulan)**\n- Chat WhatsApp, booking, konversi chat → booking, dan ketercapaian funnel secara keseluruhan.\n\n**Batas wewenang**\n- Tidak mengubah iklan, anggaran, atau promo sendiri; usulan ke @owner. Biaya diskon diawasi Budi.",
+        'iklan' => "**Dipantau agen (Dimas, AI)**\n- Pemegang Funnel Lokal: tiap minggu menyusun 3 prioritas marketing dari semua tahap (pengganti Manajer Marketing).\n- Membaca belanja iklan Meta & Google, menghitung biaya per chat & per booking, memeriksa label kampanye TOFU/MOFU/BOFU.\n- Memperingatkan iklan boros, terhenti, atau data gagal ditarik (Setup Iklan, Analitik iklan).\n- Memantau Asal Pelanggan (leads) & Chat WhatsApp: chat per sumber, dibalas Chat AI, jadi booking.\n- Menilai promo, paket & voucher sebagai penawaran: mana yang mendatangkan booking.\n- Program Ajak Teman: memantau teman baru, omzet & biaya (diskon + saldo), mengusulkan besar hadiah yang paling menguntungkan.\n\n**Dikerjakan tim (manusia)**\n- Bapak/tim: mengatur, menyalakan & membayar iklan di Meta/Google.\n- CS: membalas chat yang tidak bisa dijawab Chat AI.\n- Bapak/admin: membuat promo, paket & voucher.\n\n**Tanggung jawab (target per bulan)**\n- Chat WhatsApp, booking, konversi chat → booking, dan ketercapaian funnel secara keseluruhan.\n\n**Batas wewenang**\n- Tidak mengubah iklan, anggaran, atau promo sendiri; usulan ke @owner. Biaya diskon diawasi Budi.",
         'operasional' => "**Dipantau agen (Sinta, AI)**\n- Cek SOP setiap pagi: absen tepat waktu, kasir ditutup, status booking diperbarui, pengingat H-1, survei terkirim.\n- Memantau kasir & booking: booking, jadwal terapis, riwayat nota, laporan harian, home care.\n- Karyawan: jadwal kerja, absensi, kinerja (KPI) terapis.\n- Pelanggan: siklus & survei kepuasan, eskalasi keluhan saat itu juga, follow-up pelanggan lama, member.\n- Layanan & stok bahan: stok menipis, bahan habis pakai per layanan.\n- Kesehatan sistem: mesin 24 jam berjalan, backup harian & salinan awan (R2) aman, data simulasi sudah dihapus, WhatsApp otomatis & Token AI tersambung, pengaturan jam buka & pesan otomatis.\n- Kesiapan uji coba real: cek daftar persiapan tiap hari (data simulasi, data dasar, akun, jadwal, saldo awal, Token AI, WhatsApp, backup) dan mengingatkan di grup sampai semua beres.\n\n**Dikerjakan tim (manusia)**\n- Kasir: buka/tutup shift, input nota, terima pembayaran.\n- Terapis: treatment, home care, absen.\n- CS/admin: input & konfirmasi booking, menelepon/chat pelanggan untuk follow-up.\n- Admin: belanja stok, isi jadwal kerja.\n- Bapak: memberi sanksi, memulihkan backup.\n\n**Tanggung jawab (target per bulan)**\n- Booking tidak datang maks, nilai survei minimal, keterlambatan maks, booking home care, pelanggan kembali, backup selalu aman.\n\n**Batas wewenang**\n- Tidak memberi sanksi karyawan, tidak belanja stok, tidak memulihkan backup sendiri; usul ke @owner.",
         'keuangan' => "**Dipantau agen (Budi, AI)**\n- Memantau omzet & laba bersih vs target, membuat proyeksi akhir bulan (Keuangan, saldo awal).\n- Memantau biaya, pengeluaran rutin jatuh tempo, saldo kas & bank.\n- Memantau komisi, penggajian, kasbon & rekonsiliasi karyawan.\n- Memantau biaya diskon, promo, cashback & saldo member.\n- Membandingkan anggaran marketing (iklan + KOL) dengan hasilnya.\n- Melaporkan tanda kecurangan (Anti-fraud) ke grup saat itu juga; mengawasi akun login & riwayat perubahan.\n\n**Dikerjakan tim (manusia)**\n- Admin: mencatat pengeluaran, transfer & setor uang.\n- Admin/Bapak: membayar gaji, komisi & kasbon.\n- Bapak: menindaklanjuti tanda fraud.\n\n**Tanggung jawab (target per bulan)**\n- Omzet dan laba bersih; nol kecurangan yang tidak ditindaklanjuti.\n\n**Batas wewenang**\n- Tidak memindahkan uang dan tidak mengubah gaji/komisi. Fraud = tanda, belum tentu curang; keputusan di Bapak (@owner).",
     ];
@@ -154,7 +156,7 @@ class AgentTeam
             GalleryImageResource::class, WebThemeSettings::class],
         'kol' => [KolMedia::class, KolResource::class, MediaResource::class,
             KolPostResource::class, KolReport::class, MarketTargetPage::class],
-        'iklan' => [FunnelPage::class, AdSettings::class, AdAnalytics::class, AdGuide::class,
+        'iklan' => [FunnelPage::class, ReferralPage::class, AdSettings::class, AdAnalytics::class, AdGuide::class,
             AiReports::class, LeadResource::class, WaInbox::class, CsSettings::class,
             PromoResource::class, PackageResource::class, GiftVoucherResource::class],
         'operasional' => [BookingResource::class, TherapistCalendar::class, Cashier::class,
@@ -322,6 +324,7 @@ class AgentTeam
                     ->selectRaw("COALESCE(NULLIF(utm_source, ''), channel, 'langsung') AS sumber, COUNT(*) AS chat, SUM(CASE WHEN booked_at IS NOT NULL THEN 1 ELSE 0 END) AS booking")
                     ->groupBy('sumber')->orderByDesc('chat')->limit(10)->get()->map(fn ($r) => ['sumber' => $r->sumber, 'chat' => (int) $r->chat, 'booking' => (int) $r->booking])->all(),
                 'promo_aktif' => Promo::query()->where('active', true)->count(),
+                'ajak_teman_bulan_ini' => Referral::enabled() ? Referral::stats() : 'program Ajak Teman belum aktif',
                 'ringkasan_funnel_semua_tahap' => Funnel::summary(),
             ],
             'operasional' => (function () use (&$codes, $p) {
@@ -361,6 +364,7 @@ class AgentTeam
                     'omzet_14_hari_terakhir' => $snap['omzet_14_hari_terakhir'],
                     'saldo' => $snap['saldo'],
                     'pengeluaran_rutin_lewat_jatuh_tempo' => RecurringExpense::dueCount(),
+                    'biaya_ajak_teman_bulan_ini' => Referral::stats(),
                     'diskon_promo_cashback_bulan_ini' => (array) DB::table('transactions')->where('status', 'lunas')->whereDate('trx_date', '>=', $from)
                         ->selectRaw('COALESCE(SUM(discount),0) AS diskon_manual, COALESCE(SUM(promo_discount),0) AS diskon_promo, COALESCE(SUM(cashback),0) AS cashback')->first(),
                     'kasbon_karyawan_belum_lunas' => max(0, (int) DB::table('employee_loans')->sum('amount') - (int) DB::table('loan_repayments')->sum('amount')),
@@ -540,7 +544,7 @@ class AgentTeam
         'kol' => ['kol', 'influencer', 'selebgram', 'endorse', 'media lokal', 'media', 'apify', 'target market', 'target pasar', 'kolaborasi'],
         'iklan' => ['iklan', 'ads', 'meta', 'facebook', 'google ads', 'kampanye', 'campaign', 'funnel', 'tofu', 'mofu', 'bofu', 'marketing',
             'leads', 'lead', 'asal pelanggan', 'chat wa', 'chat whatsapp', 'whatsapp masuk', 'chat ai', 'cs ai', 'promo', 'paket', 'voucher',
-            'konversi', 'roas', 'biaya per chat', 'biaya iklan', 'anggaran iklan', 'budget iklan', 'per booking'],
+            'konversi', 'roas', 'ajak teman', 'referral', 'referal', 'kode teman', 'biaya per chat', 'biaya iklan', 'anggaran iklan', 'budget iklan', 'per booking'],
         'operasional' => ['kasir', 'shift', 'nota', 'booking', 'reservasi', 'jadwal', 'terapis', 'treatment', 'home care', 'absen', 'telat',
             'terlambat', 'karyawan', 'cuti', 'sop', 'pelanggan', 'customer', 'survei', 'keluhan', 'komplain', 'follow-up', 'follow up',
             'member', 'stok', 'bahan', 'layanan', 'backup', 'cadangan', 'simulasi', 'jam buka', 'operasional', 'kpi', 'kinerja'],

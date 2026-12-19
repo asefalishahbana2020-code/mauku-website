@@ -9,7 +9,7 @@ class WaMessage extends Model
 {
     public const UPDATED_AT = null;
 
-    public const SENDERS = ['pelanggan' => 'Pelanggan', 'ai' => 'Asisten AI', 'staf' => 'CS', 'hp' => 'CS (dari HP)', 'survei' => 'Survei otomatis', 'struk' => 'Struk otomatis'];
+    public const SENDERS = ['pelanggan' => 'Pelanggan', 'ai' => 'Asisten AI', 'staf' => 'CS', 'hp' => 'CS (dari HP)', 'survei' => 'Survei otomatis', 'struk' => 'Struk otomatis', 'saldo' => 'Cek saldo otomatis', 'referral' => 'Ajak Teman otomatis'];
 
     protected $guarded = ['id'];
 

@@ -159,3 +159,13 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Pekerjaan otomatis baru WAJIB didaftarkan di AiWeeklyReport::terminate dan punya kunci/jadwal sendiri (aman diketuk berulang).
 - Sinta melapor bila mesin tidak diketuk >3 jam (systemHealth 'mesin'); mesin juga masuk daftar kesiapan uji real.
 
+## 5i. Ajak Teman (referral)
+- Owner: "Gas kode referal, buatkan komisi khusus buat yg ngajak". Komisi pengajak = SALDO (cashback), bukan uang tunai; saldo dipakai untuk layanan berikutnya.
+- Kode per pelanggan (Referral::codeFor, mis. RINA-7K3) tercetak di struk WA. Teman BARU (belum pernah ada nota lunas, cek id & nomor WA) mengisi kode di kolom "Kode voucher" kasir → diskon kunjungan pertama; kode sendiri & pelanggan lama ditolak.
+- Saldo pengajak masuk saat nota teman lunas (ledger type 'referral' dengan transaction_id nota teman); nota teman batal → saldo ditarik (boleh minus). Batas komisi per pengajak per bulan.
+- Pengaturan di Saldo, cashback & voucher; laporan di menu Pelanggan › Ajak Teman (dipantau Dimas, biayanya dipantau Budi).
+- Cek saldo: Owner setuju pakai nomor WA. Halaman website /referal (alias /ajak-teman) berisi info program, form nomor WA (throttle 6/menit) yang menampilkan nama disingkat, saldo, kode, dan jumlah teman bulan ini. Pelanggan juga bisa ketik CEK SALDO di WA: sistem membalas langsung dari data (bukan AI), hanya untuk nomor pengirim, dan tetap jalan walau CS AI mati.
+- Periode kampanye (nama, mulai, selesai, angka diskon/komisi). Lewat tanggal selesai, aturan otomatis kembali ke biasa.
+- Retargeting (Owner: "jadi bahan retargeting buat repeat booking dengan wa blast"): tab "Punya saldo" di Follow-up pelanggan, untuk pelanggan bersaldo ≥ Rp 10.000 yang tidak datang ≥ 14 hari. Pesan WA berisi saldo + ajakan booking + kode Ajak Teman, dan hasilnya dicatat.
+- Poin reward terpisah tidak dibuat: cashback ke saldo (Rupiah) sudah menjadi reward.
+

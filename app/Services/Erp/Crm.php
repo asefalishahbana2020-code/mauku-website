@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\CustomerFollowup;
 use App\Models\Setting;
+use App\Support\Erp;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -123,6 +124,48 @@ class Crm
             'terapis' => $therapists ?: 'terapis kami',
             'tempat' => $b->location === 'home' ? 'Home Care: '.($b->address ?: 'alamat Kakak') : 'Tempat: Mauku Salon & Spa',
         ]);
+    }
+
+    /**
+     * Retargeting saldo (Owner: "jadi bahan retargeting buat repeat booking dengan wa blast"):
+     * pelanggan yang masih punya saldo ≥ Rp 10.000 dan tidak datang ≥ 14 hari, belum dihubungi dalam masa jeda. Saldo terbesar dulu.
+     */
+    public static function withBalance(int $min = 10000, int $idleDays = 14): array
+    {
+        $c = self::cfg();
+        $today = today();
+        $bal = DB::table('balance_ledger')->groupBy('customer_id')->havingRaw('SUM(amount) >= ?', [$min])
+            ->selectRaw('customer_id, SUM(amount) AS saldo')->pluck('saldo', 'customer_id');
+        if ($bal->isEmpty()) {
+            return [];
+        }
+        $visits = self::visits();
+        $last = CustomerFollowup::whereIn('customer_id', $bal->keys())->orderBy('date')->orderBy('id')->get()->keyBy('customer_id');
+        $rows = [];
+        foreach (Customer::whereIn('id', $bal->keys())->where('wa_opt_out', false)->whereNotNull('phone')->get() as $cu) {
+            $v = $visits[$cu->id] ?? null;
+            $days = $v ? (int) Carbon::parse($v->last)->diffInDays($today) : null;
+            $f = $last[$cu->id] ?? null;
+            if (($days !== null && $days < $idleDays) || ($f && $f->date->diffInDays($today) < $c['cooldown'])) {
+                continue;
+            }
+            $rows[] = ['customer' => $cu, 'saldo' => (int) $bal[$cu->id], 'days' => $days, 'last' => $v ? Carbon::parse($v->last) : null, 'followup' => $f];
+        }
+        usort($rows, fn ($a, $b) => $b['saldo'] <=> $a['saldo']);
+
+        return $rows;
+    }
+
+    public static function balanceMessage(array $row): string
+    {
+        $cu = $row['customer'];
+        $msg = 'Halo Kak '.$cu->name.' 🌿 Saldo Kakak di Mauku masih '.Erp::rp($row['saldo']).' dan bisa langsung dipakai untuk perawatan berikutnya. '
+            .'Mau kami bantu atur jadwalnya? Cukup balas BOOKING ya Kak.';
+        if (Referral::enabled()) {
+            $msg .= ' Ajak teman juga bisa: teman baru dapat diskon '.Referral::label('friend').' dengan kode '.Referral::codeFor($cu).', Kakak dapat saldo lagi.';
+        }
+
+        return $msg;
     }
 
     /** Pelanggan berulang tahun dalam 7 hari ke depan. */

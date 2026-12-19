@@ -183,12 +183,26 @@ class Pos
         $newTier = collect($items)->firstWhere('type', 'membership')['tier'] ?? null; // member yang dibeli di nota ini langsung berlaku
         $tier = $newTier ?? ($customer ? Loyalty::membership($customer->id)?->tier : null);
         $info = Loyalty::info($tier?->id);
-        [$promos, $models] = Loyalty::promoCandidates($data['promo_code'] ?? null, $customer?->id, $items, $info);
+        $code = $data['promo_code'] ?? null;
+        // Kode Ajak Teman (milik pelanggan lain) diisi di kolom yang sama dengan kode voucher
+        if ($referrer = Referral::find($code)) {
+            Referral::assertUsable($referrer, $customer, $data['customer_phone'] ?? null);
+            $code = null;
+        }
+        [$promos, $models] = Loyalty::promoCandidates($code, $customer?->id, $items, $info);
+        if ($referrer) {
+            $promos[] = Referral::promo($referrer);
+        }
         $promo = Calc::bestPromo($promos, $items, $info);
         $calc = Calc::calculate($items, (int) ($data['discount'] ?? 0), self::taxes(), $promo);
         $rate = $customer ? ($tier ? (float) $tier->cashback_rate : (float) Setting::get('erp_cashback_default', 0)) : 0;
 
-        return ['items' => $items, 'calc' => $calc, 'promo' => $promo, 'promoModel' => $promo ? ($models[$promo['promo']['id']] ?? null) : null, 'tier' => $tier, 'cashbackRate' => $rate];
+        $isRef = $promo && $promo['promo']['id'] === 'ref';
+        $model = $promo && ! $isRef ? ($models[$promo['promo']['id']] ?? null) : null;
+
+        return ['items' => $items, 'calc' => $calc, 'promo' => $promo, 'promoModel' => $model,
+            'promoLabel' => $isRef ? $promo['promo']['name'].' ('.$promo['promo']['code'].')' : $model?->label(),
+            'referrer' => $referrer, 'tier' => $tier, 'cashbackRate' => $rate];
     }
 
     /**
@@ -270,7 +284,7 @@ class Pos
                 'booking_id' => $booking?->id, 'shift_id' => $shift->id, 'cashier_id' => auth()->id(),
                 'subtotal' => $calc['subtotal'], 'discount' => $calc['discount'], 'tax_total' => $calc['tax_added'], 'topup_total' => $calc['topup'],
                 'total' => $calc['total'], 'paid' => $paid, 'change_amount' => $change, 'status' => 'lunas', 'notes' => $data['notes'] ?? null,
-                'promo_id' => $calc['promo_discount'] ? $promoModel?->id : null, 'promo_name' => $calc['promo_discount'] ? $promoModel?->label() : null,
+                'promo_id' => $calc['promo_discount'] ? $promoModel?->id : null, 'promo_name' => $calc['promo_discount'] ? $q['promoLabel'] : null,
                 'promo_discount' => $calc['promo_discount'], 'cashback' => $cashback,
             ]);
             $today = today()->toDateString();
@@ -327,6 +341,9 @@ class Pos
             if ($cashback) {
                 Loyalty::ledger($customer->id, 'cashback', $cashback, $trx->id, 'cashback '.$q['cashbackRate'].'%');
             }
+            if ($q['referrer']) {
+                Referral::credit($trx, $q['referrer'], (int) $calc['sales_total']);
+            }
             foreach ($calc['taxes'] as $t) {
                 $trx->taxes()->create($t);
             }
@@ -345,6 +362,9 @@ class Pos
         });
 
         self::sendAdConversion($trx);
+        if ($trx->referral_reward) {
+            Referral::notify($trx);
+        }
         try {
             Survey::queue($trx);
         } catch (\Throwable $e) {
@@ -393,7 +413,8 @@ class Pos
             throw new RuntimeException('Voucher hadiah '.$g->code.' dari nota ini sudah ditukar pelanggan. Nota tidak bisa dibatalkan.');
         }
         $entries = DB::table('balance_ledger')->where('transaction_id', $t->id)->where('type', '<>', 'batal')->get();
-        $net = (int) $entries->sum('amount');
+        // hanya saldo milik pelanggan nota ini; komisi Ajak Teman milik pengajak ikut ditarik (saldo pengajak boleh minus)
+        $net = (int) $entries->where('customer_id', $t->customer_id)->sum('amount');
         if ($t->customer_id && $net > 0 && Loyalty::balance($t->customer_id) - $net < 0) {
             throw new RuntimeException('Saldo dari nota ini (top up / cashback) sudah terpakai pelanggan, sehingga nota tidak bisa dibatalkan.');
         }
@@ -471,6 +492,10 @@ class Pos
                 $out[] = ' '.$g->code.'  '.$n($g->amount);
                 $out[] = '  berlaku s/d '.$g->expires_on->translatedFormat('d M Y');
             }
+        }
+        if ($ref = Referral::receiptLines($t)) {
+            $out[] = str_repeat('-', $w);
+            array_push($out, ...$ref);
         }
         if ($f = Setting::get('erp_receipt_footer')) {
             $out[] = str_repeat('-', $w);

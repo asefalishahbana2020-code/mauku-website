@@ -3,7 +3,7 @@
 @php($cfg = \App\Services\Erp\Crm::cfg())
 @php($rp = fn ($v) => \App\Support\Erp::rp($v))
 <div class="km-bar">
-    @foreach (['besok' => 'Pengingat booking besok', 'perlu' => 'Perlu dihubungi', 'ultah' => 'Ulang tahun', 'riwayat' => 'Riwayat & hasil'] as $k => $l)
+    @foreach (['besok' => 'Pengingat booking besok', 'perlu' => 'Perlu dihubungi', 'saldo' => 'Punya saldo', 'ultah' => 'Ulang tahun', 'riwayat' => 'Riwayat & hasil'] as $k => $l)
         <button type="button" wire:click="$set('tab', '{{ $k }}')" class="km-badge {{ $tab === $k ? 'berjalan' : '' }}" style="font-size:.85rem;padding:6px 14px">{{ $l }}</button>
     @endforeach
 </div>
@@ -57,6 +57,35 @@
                     <td>{{ $r['service'] ?? '–' }}@if ($r['therapist'])<br><small class="km-muted">dengan {{ $r['therapist'] }}</small>@endif</td>
                     <td class="r" style="white-space:nowrap">
                         <a href="{{ \App\Support\Erp::wa($r['customer']->phone, \App\Services\Erp\Crm::message($r)) }}" target="_blank" rel="noopener" style="color:#16a34a;font-weight:600;margin-right:10px">Kirim WA</a>
+                        {{ ($this->recordAction)(['customer' => $r['customer']->id]) }}
+                        {{ ($this->optOutAction)(['customer' => $r['customer']->id]) }}
+                    </td>
+                </tr>
+            @endforeach
+        </table>
+        @endif
+    </div>
+@elseif ($tab === 'saldo')
+    @php($rows = \App\Services\Erp\Crm::withBalance())
+    <div class="km-card">
+        <p class="km-muted" style="margin-bottom:8px">Pelanggan yang masih punya saldo (cashback, top up, Ajak Teman) dan belum datang ≥ 14 hari. Saldo terbesar di atas. Klik "Kirim WA" → pesan terbuka di WhatsApp, cek lalu kirim. Setelah itu klik "Catat hasil" agar terlihat siapa yang kembali booking.</p>
+        @if (! $rows)
+            <p class="km-muted" style="text-align:center;padding:16px">Tidak ada pelanggan bersaldo yang perlu dihubungi. 🌿</p>
+        @else
+        <div class="km-sum" style="margin-bottom:10px">
+            <div><span>Pelanggan</span><b>{{ count($rows) }}</b></div>
+            <div><span>Total saldo menunggu dipakai</span><b>{{ $rp(collect($rows)->sum('saldo')) }}</b></div>
+        </div>
+        <table class="km-t" style="min-width:700px">
+            <tr><th>Pelanggan</th><th class="r">Saldo</th><th class="r">Terakhir datang</th><th></th></tr>
+            @foreach ($rows as $r)
+                <tr>
+                    <td><b>{{ $r['customer']->name }}</b><br><small class="km-muted">{{ $r['customer']->phone }}</small>
+                        @if ($r['followup'])<br><small class="km-muted">Terakhir dihubungi {{ $r['followup']->date->translatedFormat('d M') }}</small>@endif</td>
+                    <td class="r"><b>{{ $rp($r['saldo']) }}</b></td>
+                    <td class="r">{{ $r['last'] ? $r['last']->translatedFormat('d M Y') : 'belum pernah' }}@if ($r['days'] !== null)<br><small class="km-muted">{{ $r['days'] }} hari</small>@endif</td>
+                    <td class="r" style="white-space:nowrap">
+                        <a href="{{ \App\Support\Erp::wa($r['customer']->phone, \App\Services\Erp\Crm::balanceMessage($r)) }}" target="_blank" rel="noopener" style="color:#16a34a;font-weight:600;margin-right:10px">Kirim WA</a>
                         {{ ($this->recordAction)(['customer' => $r['customer']->id]) }}
                         {{ ($this->optOutAction)(['customer' => $r['customer']->id]) }}
                     </td>

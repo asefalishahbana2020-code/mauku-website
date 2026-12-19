@@ -185,7 +185,7 @@ class Cashier extends Page
                 ]),
                 Grid::make(3)->schema([
                     TextInput::make('promo_code')->label('Kode voucher')->placeholder('opsional')->maxLength(30)->live(debounce: 700)
-                        ->helperText('Promo otomatis langsung terpasang; dipilih potongan terbesar.'),
+                        ->helperText('Kode voucher promo atau Kode Ajak Teman (pelanggan baru). Promo otomatis langsung terpasang; dipilih potongan terbesar.'),
                     TextInput::make('discount')->label('Diskon nota')->numeric()->minValue(0)->prefix('Rp')->live(debounce: 500),
                     Textarea::make('notes')->label('Catatan')->rows(1)->maxLength(500)
                         ->required(fn () => (bool) $this->approval()['dropped'])
@@ -256,7 +256,7 @@ class Cashier extends Page
 
         return $calc + [
             'items_discount' => array_sum(array_column($q['items'], 'discount')), 'paid' => $paid, 'change' => max(0, $paid - $calc['total']),
-            'short' => max(0, $calc['total'] - $paid), 'promo_name' => $q['promoModel']?->label(), 'error' => $error,
+            'short' => max(0, $calc['total'] - $paid), 'promo_name' => $q['promoLabel'], 'error' => $error,
             'cashback' => $this->customer() ? Calc::cashbackAmount($calc, $saldo, $q['cashbackRate']) : 0,
         ];
     }
