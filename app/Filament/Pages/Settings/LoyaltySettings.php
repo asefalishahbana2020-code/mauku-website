@@ -5,12 +5,14 @@ namespace App\Filament\Pages\Settings;
 use App\Models\Setting;
 use App\Services\Erp\Referral;
 use BackedEnum;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 
@@ -64,6 +66,21 @@ class LoyaltySettings extends ErpSettingsPage
                             ->helperText('0 = tanpa batas. Mencegah penyalahgunaan.')),
                         self::refField(Toggle::make('erp_ref_notify')->label('Kabari pengajak lewat WA saat saldo masuk')),
                     ]),
+                    Section::make('Periode kampanye (opsional)')
+                        ->description('Mis. Hari Ibu: selama tanggal ini diskon teman & komisi pengajak memakai angka kampanye (jenis Rupiah/persen tetap seperti di atas). Lewat tanggal selesai otomatis kembali ke aturan biasa.')
+                        ->compact()->collapsible()
+                        ->schema([
+                            Grid::make(3)->schema([
+                                TextInput::make('erp_ref_camp_name')->label('Nama kampanye')->placeholder('Ajak Teman Hari Ibu')->maxLength(60),
+                                DatePicker::make('erp_ref_camp_from')->label('Mulai')->native(false)->displayFormat('d M Y'),
+                                DatePicker::make('erp_ref_camp_to')->label('Selesai')->native(false)->displayFormat('d M Y')->afterOrEqual('erp_ref_camp_from'),
+                            ]),
+                            Grid::make(2)->schema([
+                                TextInput::make('erp_ref_camp_friend')->label('Diskon teman selama kampanye')->numeric()->minValue(0)->helperText('Kosong = pakai angka biasa.'),
+                                TextInput::make('erp_ref_camp_reward')->label('Komisi pengajak selama kampanye')->numeric()->minValue(0)->helperText('Kosong = pakai angka biasa.'),
+                            ]),
+                        ]),
+                    Text::make(fn () => 'Halaman info & cek saldo untuk pelanggan: '.url('/referal').'  ·  Pelanggan juga bisa ketik CEK SALDO di WhatsApp.'),
                 ]),
             Section::make('Bonus top up saldo')->schema([
                 Repeater::make('erp_topup_bonus')->hiddenLabel()->addActionLabel('Tambah aturan bonus')->columns(2)->defaultItems(0)

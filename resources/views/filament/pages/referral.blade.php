@@ -21,6 +21,9 @@
 @unless ($on)
     <div class="rf-off">Program Ajak Teman belum aktif. Nyalakan di tombol "Atur hadiah &amp; komisi".</div>
 @endunless
+@if ($camp = \App\Services\Erp\Referral::campaign())
+    <div class="rf-card" style="border-color:var(--mk-gold2)"><b>🎉 {{ $camp['name'] }}</b> berjalan {{ \Illuminate\Support\Carbon::parse($camp['from'])->translatedFormat('j M') }} – {{ \Illuminate\Support\Carbon::parse($camp['to'])->translatedFormat('j M Y') }}: diskon teman {{ \App\Services\Erp\Referral::label('friend') }}, komisi pengajak {{ \App\Services\Erp\Referral::label('reward') }}.</div>
+@endif
 
 <div class="rf-card">
     <div class="rf-k">Cara kerja</div>

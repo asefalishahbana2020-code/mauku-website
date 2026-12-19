@@ -14,8 +14,10 @@ use App\Models\Review;
 use App\Models\SeoPage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Services\Erp\Referral;
 use App\Services\GbpApi;
 use App\Support\Access;
+use App\Support\Erp;
 use App\Support\ReviewLink;
 use App\Support\Site;
 use App\Support\SitePages;
@@ -37,6 +39,22 @@ Route::get('/tick', function (Request $request) {
 
     return response('ok', 200, ['Content-Type' => 'text/plain', 'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex']);
 })->middleware('throttle:30,1')->name('tick');
+
+// Ajak Teman: info program + cek saldo pakai nomor WA (Owner setuju). Hanya data ringkas: nama disingkat, saldo, kode, jumlah teman.
+Route::get('/referal', fn () => response()->view('site.referral', ['site' => new Site(Setting::all_()), 'result' => null])
+    ->header('Cache-Control', 'no-store'))->name('referral');
+Route::redirect('/ajak-teman', '/referal', 301);
+Route::post('/referal', function (Request $request) {
+    $phone = Erp::phone((string) $request->input('hp'));
+    $result = ['hp' => (string) $request->input('hp')];
+    if (! $phone || ! preg_match('/^08\d{8,12}$/', $phone)) {
+        $result['error'] = 'Nomor WhatsApp belum benar. Contoh: 0812xxxxxxx';
+    } else {
+        $result += Referral::publicInfo($phone) ?? ['none' => true];
+    }
+
+    return response()->view('site.referral', ['site' => new Site(Setting::all_()), 'result' => $result])->header('Cache-Control', 'no-store');
+})->middleware('throttle:6,1')->name('referral.check');
 
 Route::post('/t/wa', [WaClickController::class, 'store'])
     ->middleware('throttle:30,1')

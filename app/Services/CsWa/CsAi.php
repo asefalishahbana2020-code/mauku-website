@@ -8,6 +8,7 @@ use App\Models\Treatment;
 use App\Models\WaConversation;
 use App\Models\WaMessage;
 use App\Services\AiAnalyst;
+use App\Services\Erp\Referral;
 use App\Support\Erp;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -43,6 +44,16 @@ class CsAi
         $last = $c->messages()->latest('id')->first();
         if (($owner = Setting::get('erp_owner_wa')) && Sendwia::phone((string) $owner) === $c->phone) {
             return; // chat dari Owner (mis. balasan laporan harian): tidak dijawab AI
+        }
+        // "Cek saldo / kode saya": dijawab langsung dari data sistem (bukan AI), hanya untuk nomor pengirim sendiri. Jalan walau AI mati.
+        if ($last && $last->direction === 'in' && Setting::get('cs_account_id')) {
+            $new = $c->messages()->where('direction', 'in')->where('id', '>', (int) $c->messages()->where('direction', 'out')->max('id'))->pluck('text')->implode("\n");
+            if (Referral::asksBalance($new)) {
+                self::send($c, Referral::balanceReply($c->phone), 'saldo');
+                if (! preg_match(self::HUMAN, $new)) {
+                    return;
+                }
+            }
         }
         if (! $last || $last->direction !== 'in' || $c->ai_paused || ! self::enabled()) {
             if ($last && $last->direction === 'in' && ! $c->needs_human) {
@@ -137,6 +148,10 @@ class CsAi
             ."\nGoogle Maps: ".($s['maps_url'] ?? '-')
             ."\nSalon: hanya di outlet. Spa: di outlet atau home care (ke rumah) untuk wanita & anak, gratis transport wilayah Bekasi."
             ."\n\nLAYANAN & HARGA\n".($rows ?: '-')."\n\nPROMO BERJALAN\n".($promos ?: 'Tidak ada promo saat ini.')
+            .(Referral::enabled() ? "\n\nPROGRAM AJAK TEMAN\n".(($camp = Referral::campaign()) ? $camp['name'].' (s/d '.$camp['to'].'). ' : '')
+                .'Pelanggan yang pernah datang punya kode sendiri (tercetak di struk WA). Teman BARU menyebut kode itu di kasir dan dapat diskon '.Referral::label('friend')
+                .' (min. belanja '.Erp::rp((int) Referral::cfg('erp_ref_min_spend')).'). Pengajak dapat saldo '.Referral::label('reward').' per teman, dipakai untuk layanan berikutnya (bukan uang tunai). '
+                .'Untuk cek saldo & kode sendiri, pelanggan cukup ketik CEK SALDO. Info: '.url('/referal') : '')
             ."\n\nCATATAN DARI OWNER\n".(trim((string) ($s['cs_knowledge'] ?? '')) ?: '-');
     }
 

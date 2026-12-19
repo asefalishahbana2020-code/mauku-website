@@ -10,6 +10,7 @@ use App\Models\WaConversation;
 use App\Services\CsWa\CsAi;
 use App\Services\CsWa\Sendwia;
 use App\Support\Erp;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -29,13 +30,91 @@ class Referral
         'erp_ref_friend_type' => 'nominal', 'erp_ref_friend_value' => 25000, 'erp_ref_friend_max' => 50000,
         'erp_ref_reward_type' => 'nominal', 'erp_ref_reward_value' => 25000, 'erp_ref_reward_max' => 50000,
         'erp_ref_min_spend' => 100000, 'erp_ref_month_max' => 10, 'erp_ref_notify' => true,
+        'erp_ref_camp_name' => '', 'erp_ref_camp_from' => '', 'erp_ref_camp_to' => '', 'erp_ref_camp_friend' => '', 'erp_ref_camp_reward' => '',
     ];
+
+    /** Selama periode kampanye berjalan, besar diskon teman & komisi pengajak memakai angka kampanye. */
+    private const CAMP = ['erp_ref_friend_value' => 'erp_ref_camp_friend', 'erp_ref_reward_value' => 'erp_ref_camp_reward'];
 
     public static function cfg(string $key): mixed
     {
+        if (isset(self::CAMP[$key]) && self::campaign() && ($c = Setting::get(self::CAMP[$key])) !== null && $c !== '') {
+            return $c;
+        }
         $v = Setting::get($key);
 
         return $v === null || $v === '' ? self::DEFAULTS[$key] : $v;
+    }
+
+    /** Kampanye yang sedang berjalan hari ini: ['name','from','to'] atau null. Lewat tanggal selesai = otomatis kembali ke aturan biasa. */
+    public static function campaign(): ?array
+    {
+        $from = (string) Setting::get('erp_ref_camp_from');
+        $to = (string) Setting::get('erp_ref_camp_to');
+        $today = today()->toDateString();
+        if ($from === '' || $to === '' || $today < substr($from, 0, 10) || $today > substr($to, 0, 10)) {
+            return null;
+        }
+
+        return ['name' => trim((string) Setting::get('erp_ref_camp_name')) ?: 'Kampanye Ajak Teman', 'from' => substr($from, 0, 10), 'to' => substr($to, 0, 10)];
+    }
+
+    /** "Rp 25.000" / "10%" untuk hadiah teman atau komisi pengajak. */
+    public static function label(string $who): string
+    {
+        $persen = self::cfg("erp_ref_{$who}_type") === 'persen';
+        $v = self::cfg("erp_ref_{$who}_value");
+
+        return $persen ? rtrim(rtrim(number_format((float) $v, 1, ',', ''), '0'), ',').'%' : 'Rp '.number_format((int) $v, 0, ',', '.');
+    }
+
+    /** Data ringkas untuk halaman /referal (cek pakai nomor WA): tanpa nama lengkap, tanpa riwayat. */
+    public static function publicInfo(string $localPhone): ?array
+    {
+        $c = Customer::where('phone', $localPhone)->latest('id')->first();
+        if (! $c) {
+            return null;
+        }
+        $q = Transaction::where('referrer_id', $c->id)->where('status', 'lunas')->whereDate('trx_date', '>=', today()->startOfMonth()->toDateString());
+
+        return ['name' => self::shortName($c->name), 'saldo' => Loyalty::balance($c->id), 'code' => self::enabled() ? self::codeFor($c) : null,
+            'friends' => (clone $q)->count(), 'earned' => (int) (clone $q)->sum('referral_reward')];
+    }
+
+    /** Pesan WA "cek saldo / kode saya". */
+    public const ASK = '/\b(cek saldo|saldo|cashback|kode (saya|ajak|teman|referr?al)|ajak teman|referr?al)\b/iu';
+
+    public static function asksBalance(string $text): bool
+    {
+        return (bool) preg_match(self::ASK, $text);
+    }
+
+    /**
+     * Balasan cek saldo untuk pemilik nomor WA itu sendiri. Angka diambil langsung dari sistem (bukan dikarang AI).
+     * Data hanya dikirim ke nomor pengirim, jadi tidak bisa dipakai mengintip saldo orang lain.
+     */
+    public static function balanceReply(string $phone): string
+    {
+        $local = Erp::phone($phone);
+        $c = $local ? Customer::where('phone', $local)->latest('id')->first() : null;
+        if (! $c) {
+            return 'Halo Kak 🌿 Nomor WhatsApp ini belum terdaftar sebagai pelanggan Mauku, jadi belum ada saldo. '
+                .'Bila Kakak pernah datang dengan nomor lain, silakan chat dari nomor tersebut ya.'
+                .(self::enabled() ? ' Untuk kunjungan pertama, Kakak bisa pakai Kode Ajak Teman dari teman yang sudah pernah ke Mauku dan dapat diskon '.self::label('friend').'.' : '');
+        }
+        $from = today()->startOfMonth()->toDateString();
+        $lines = ['Halo Kak '.self::shortName($c->name).' 🌿', 'Saldo Kakak: Rp '.number_format(Loyalty::balance($c->id), 0, ',', '.').' (bisa dipakai bayar layanan di kasir).'];
+        if (self::enabled()) {
+            $q = Transaction::where('referrer_id', $c->id)->where('status', 'lunas')->whereDate('trx_date', '>=', $from);
+            $lines[] = 'Kode Ajak Teman Kakak: *'.self::codeFor($c).'*';
+            $lines[] = 'Teman yang Kakak ajak bulan ini: '.(clone $q)->count().' orang, saldo dari ajak teman: Rp '.number_format((int) (clone $q)->sum('referral_reward'), 0, ',', '.').'.';
+            $camp = self::campaign();
+            $lines[] = ($camp ? $camp['name'].' (s/d '.Carbon::parse($camp['to'])->translatedFormat('j M').'): ' : '')
+                .'Teman baru dapat diskon '.self::label('friend').', Kakak dapat saldo '.self::label('reward').(self::cfg('erp_ref_reward_type') === 'persen' ? ' dari nota teman' : '').' per teman.';
+            $lines[] = 'Info lengkap: '.url('/referal');
+        }
+
+        return implode("\n", $lines);
     }
 
     public static function enabled(): bool
@@ -160,10 +239,11 @@ class Referral
         if (! self::enabled() || ! $t->customer) {
             return [];
         }
-        $friend = self::cfg('erp_ref_friend_type') === 'persen' ? rtrim(rtrim(number_format((float) self::cfg('erp_ref_friend_value'), 1, ',', ''), '0'), ',').'%' : 'Rp '.number_format((int) self::cfg('erp_ref_friend_value'), 0, ',', '.');
-        $reward = self::cfg('erp_ref_reward_type') === 'persen' ? rtrim(rtrim(number_format((float) self::cfg('erp_ref_reward_value'), 1, ',', ''), '0'), ',').'% nota teman' : 'Rp '.number_format((int) self::cfg('erp_ref_reward_value'), 0, ',', '.');
+        $friend = self::label('friend');
+        $reward = self::label('reward').(self::cfg('erp_ref_reward_type') === 'persen' ? ' nota teman' : '');
 
-        return ['Kode Ajak Teman: '.self::codeFor($t->customer), " Teman baru dapat diskon {$friend},", " Kakak dapat saldo {$reward}."];
+        return ['Kode Ajak Teman: '.self::codeFor($t->customer), " Teman baru dapat diskon {$friend},", " Kakak dapat saldo {$reward}.",
+            ' Cek saldo: balas CEK SALDO', ' Info: '.preg_replace('#^https?://#', '', url('/referal'))];
     }
 
     /** "Rina S." (nama disingkat untuk pesan & laporan). */

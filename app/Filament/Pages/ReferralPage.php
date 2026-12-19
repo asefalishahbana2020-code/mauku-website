@@ -40,7 +40,8 @@ class ReferralPage extends Page
 
     protected function getHeaderActions(): array
     {
-        return [Action::make('settings')->label('Atur hadiah & komisi')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')->url(LoyaltySettings::getUrl())];
+        return [Action::make('page')->label('Halaman pelanggan (/referal)')->icon(Heroicon::OutlinedGlobeAlt)->color('gray')->url(url('/referal'), true),
+            Action::make('settings')->label('Atur hadiah & komisi')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')->url(LoyaltySettings::getUrl())];
     }
 
     protected function getViewData(): array
