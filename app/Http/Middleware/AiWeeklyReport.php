@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\AdSpendSync;
+use App\Services\AgentTeam;
 use App\Services\AiAnalyst;
 use App\Services\Apify;
 use App\Services\ArticleAutopilot;
@@ -69,6 +70,10 @@ class AiWeeklyReport
         }
         try {
             ArticleAutopilot::maybeRun();
+        } catch (Throwable) {
+        }
+        try {
+            AgentTeam::maybeRun();
         } catch (Throwable) {
         }
         try {
