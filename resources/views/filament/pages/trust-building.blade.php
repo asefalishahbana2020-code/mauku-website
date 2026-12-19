@@ -19,27 +19,44 @@
 .tb-link b{display:block;font-size:.92rem}.tb-link small{display:block;opacity:.7;font-size:.78rem}
 .tb ul{margin:8px 0 0;padding-left:18px;list-style:disc;display:grid;gap:4px;font-size:.86rem}
 @media (max-width:640px){.tb-stats{grid-template-columns:1fr 1fr}.tb-grid{grid-template-columns:1fr 1fr}.tb-link{flex-direction:column;align-items:flex-start}}
+.tb-setup{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.tb-setup a{display:grid;grid-template-columns:20px 1fr;column-gap:8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(201,168,106,.55);background:rgba(255,255,255,.6);font-size:.86rem}
+.tb-setup a span{color:#b45309;font-weight:700}.tb-setup a.ok span{color:#2f8f5b}.tb-setup a.ok{border-color:rgba(47,143,91,.3)}
+.tb-setup a small{grid-column:2;opacity:.75;font-size:.76rem}
+.tb-tbar{height:6px;border-radius:6px;background:rgba(83,94,51,.12);overflow:hidden;margin:8px 0 4px}
+.tb-tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--mk-sage),var(--mk-olive))}
+.tb-src{margin-top:6px;font-size:.72rem!important;color:#b45309;opacity:1!important}.tb-src.ok{color:#2f8f5b}
 </style>
 <div class="tb">
-  @unless ($connected && $hasMaps)
+  @if (collect($setup)->contains('ok', false))
     <div class="tb-card tb-warn">
-      <div class="tb-eye">Perlu disiapkan</div>
-      <ul>
-        @unless ($connected)<li>Sambungkan <b>Apify</b> di halaman KOL Lokal › tombol <b>Data asli (Apify)</b>. <a href="{{ $apifyUrl }}" style="text-decoration:underline">Buka</a></li>@endunless
-        @unless ($hasMaps)<li>Isi <b>link Google Maps</b> Mauku di Pengaturan › Merek & kontak.</li>@endunless
-      </ul>
+      <div class="tb-eye">Setup agar data aktual masuk otomatis</div>
+      <div class="tb-sub">Tidak perlu login akun Instagram, TikTok, atau Google. Cukup data publik ini:</div>
+      <div class="tb-setup">
+        @foreach ($setup as $x)
+          <a href="{{ $x['url'] }}" class="{{ $x['ok'] ? 'ok' : '' }}"><span>{{ $x['ok'] ? '✓' : '✗' }}</span><b>{{ $x['label'] }}</b>@unless($x['ok'])<small>{{ $x['hint'] }} →</small>@endunless</a>
+        @endforeach
+      </div>
     </div>
-  @endunless
+  @endif
 
   <div class="tb-card">
-    <div class="tb-eye">Social proof</div>
+    <div class="tb-eye">Target vs aktual</div>
     <div class="tb-h">Bukti orang percaya Mauku</div>
-    <div class="tb-sub">Angka asli, tampil otomatis di website. Tidak ada ulasan karangan.</div>
+    <div class="tb-sub">Angka aktual ditarik otomatis tiap minggu, dibandingkan dengan target.@if($until) Target tercapai pada <b>{{ $until }}</b>.@endif @if(!collect($cards)->pluck('target')->filter()->count()) <b>Target belum diatur</b>: klik "Atur target".@endif</div>
     <div class="tb-stats">
-      <div class="tb-stat"><small>Rating Google</small><b>{{ $s['rating'] ?: '–' }} @if($s['rating'])<span style="color:#e0a526;font-size:1rem">★</span>@endif</b></div>
-      <div class="tb-stat"><small>Ulasan Google</small><b>{{ $s['reviews'] ?: '–' }}</b>@if($s['reviews_growth'])<span class="tb-up">+{{ $s['reviews_growth'] }} sejak {{ \Illuminate\Support\Carbon::parse($s['since'])->translatedFormat('d M') }}</span>@endif</div>
-      <div class="tb-stat"><small>Followers Instagram</small><b>{{ $s['ig'] !== null ? number_format($s['ig'], 0, ',', '.') : '–' }}</b>@if($s['ig_growth'])<span class="tb-up">{{ $s['ig_growth'] > 0 ? '+' : '' }}{{ number_format($s['ig_growth'], 0, ',', '.') }}</span>@endif</div>
-      <div class="tb-stat"><small>Followers TikTok</small><b>{{ $s['tt'] !== null ? number_format($s['tt'], 0, ',', '.') : '–' }}</b>@if($s['tt_growth'])<span class="tb-up">{{ $s['tt_growth'] > 0 ? '+' : '' }}{{ number_format($s['tt_growth'], 0, ',', '.') }}</span>@endif</div>
+      @foreach ($cards as $c)
+        <div class="tb-stat">
+          <small>{{ $c['label'] }}</small>
+          <b>{{ $c['value'] }}@if($c['label'] === 'Rating Google' && $c['value'] !== '–') <span style="color:#e0a526;font-size:1rem">★</span>@endif</b>
+          @if ($c['target'])
+            <div class="tb-tbar"><i style="width:{{ $c['pct'] ?? 0 }}%"></i></div>
+            <small>Target {{ $c['target'] }} · {{ $c['pct'] !== null ? $c['pct'].'%' : '–' }}@if($c['left']) · kurang {{ $c['left'] }}@elseif($c['pct'] === 100) · <span class="tb-up">tercapai ✓</span>@endif</small>
+          @endif
+          @if ($c['growth'])<span class="tb-up">{{ $c['growth'] > 0 ? '+' : '' }}{{ number_format($c['growth'], 0, ',', '.') }} sejak {{ \Illuminate\Support\Carbon::parse($s['since'])->translatedFormat('d M') }}</span>@endif
+          <small class="tb-src {{ str_starts_with($c['source'], 'Asli') ? 'ok' : '' }}">{{ $c['source'] }}</small>
+        </div>
+      @endforeach
       <div class="tb-stat"><small>Ulasan Google tampil di website</small><b>{{ $s['google_shown'] }}</b><small>dari {{ $s['google_total'] }} yang tertarik</small></div>
     </div>
     @if ($log)<p class="tb-sub" style="margin-top:10px">Terakhir: {{ $log }}</p>@endif
