@@ -234,6 +234,68 @@ class Funnel
         return (string) array_key_first($gap);
     }
 
+    /**
+     * Anggaran per bulan per kanal. amount 0 = gratis (pakai 'free' sebagai keterangan);
+     * null = belum diketahui (diisi pemilik). Angka awal = perkiraan ideal 1 Outlet, bisa diubah.
+     */
+    public const BUDGET = [
+        'tofu' => [
+            'art_edu' => ['Artikel SEO edukasi (AI)', 0, 'Gratis selama kuota Gemini cukup'],
+            'organic' => ['Reels & TikTok organik', 0, 'Gratis, dibuat tim sendiri'],
+            'kol_tofu' => ['KOL mikro lokal (±3 vlog)', 1500000, 'Perkiraan ±Rp 500 rb per KOL mikro; barter bisa lebih hemat'],
+            'media' => ['Media lokal (±2 unggahan)', 500000, 'Perkiraan ±Rp 250 rb per unggahan'],
+            'ads_tofu' => ['Iklan tayangan video', 600000, '20% dari anggaran iklan'],
+        ],
+        'mofu' => [
+            'reviews' => ['Ulasan Google', 0, 'Gratis, dilarang memberi hadiah'],
+            'maps' => ['Postingan Google Maps (AI)', 0, 'Gratis'],
+            'kol_mofu' => ['Review jujur KOL (story)', 0, 'Biasanya satu paket dengan vlog KOL'],
+            'ads_mofu' => ['Iklan retargeting', 900000, '30% dari anggaran iklan'],
+        ],
+        'bofu' => [
+            'art_local' => ['Artikel SEO lokal (AI)', 0, 'Gratis selama kuota Gemini cukup'],
+            'ads_wa' => ['Iklan klik-ke-WhatsApp', 1000000, 'Bagian terbesar dari 50% iklan BOFU'],
+            'ads_search' => ['Google Search Ads', 500000, 'Hanya jam buka, kata kunci lokal'],
+            'chat_ai' => ['Chat AI WhatsApp (Sendwia)', null, 'Isi biaya langganan Sendwia'],
+        ],
+        'loyal' => [
+            'remind' => ['Pengingat H-1 & sapa ulang', 0, 'Termasuk langganan WhatsApp'],
+            'ask_review' => ['Minta ulasan Google', 0, 'Gratis'],
+            'apify' => ['Data asli KOL & ulasan (Apify)', 0, 'Gratis, kredit $5 per bulan'],
+        ],
+    ];
+
+    /** Anggaran per kanal (default + yang diubah pemilik) dan aktual 30 hari per tahap. */
+    public static function budget(): array
+    {
+        $saved = json_decode((string) Setting::get('funnel_budget'), true);
+        $saved = is_array($saved) ? $saved : [];
+        $m = self::mix();
+        $from = now()->subDays(30);
+        $kol = ['tofu' => 0, 'mofu' => 0, 'bofu' => 0];
+        foreach (KolPost::query()->where('posted_at', '>=', $from)->get(['goal', 'cost']) as $p) {
+            $kol[array_key_exists((string) $p->goal, $kol) ? $p->goal : 'tofu'] += (int) $p->cost;
+        }
+        $out = [];
+        foreach (self::BUDGET as $stage => $items) {
+            $rows = [];
+            foreach ($items as $k => [$label, $def, $note]) {
+                $amt = array_key_exists($k, $saved) ? ($saved[$k] === null || $saved[$k] === '' ? null : (int) $saved[$k]) : $def;
+                $rows[$k] = ['label' => $label, 'amount' => $amt, 'free' => $amt === 0, 'note' => $note, 'custom' => array_key_exists($k, $saved)];
+            }
+            $actual = $stage === 'loyal' ? null : ($m['ads'][$stage] ?? 0) + ($kol[$stage] ?? 0);
+            $out[$stage] = ['items' => $rows, 'total' => (int) collect($rows)->sum('amount'), 'actual' => $actual,
+                'unknown' => collect($rows)->contains('amount', null)];
+        }
+
+        return $out;
+    }
+
+    public static function budgetTotal(): int
+    {
+        return (int) collect(self::budget())->sum('total');
+    }
+
     /** Ringkasan untuk laporan AI. */
     public static function summary(): array
     {
@@ -248,6 +310,8 @@ class Funnel
             'porsi_iklan_aktual_%' => self::pct($m['ads']),
             'porsi_iklan_ideal_%' => self::AD_MIX,
             'kampanye_iklan_belum_berlabel' => $m['unlabeled'],
+            'anggaran_per_bulan' => collect(self::budget())->map(fn ($b) => ['total_rencana' => $b['total'], 'aktual_30_hari' => $b['actual'],
+                'kanal' => collect($b['items'])->map(fn ($i) => $i['amount'] === null ? 'belum diisi' : ($i['free'] ? 'gratis' : $i['amount']))->all()])->all(),
         ];
     }
 }

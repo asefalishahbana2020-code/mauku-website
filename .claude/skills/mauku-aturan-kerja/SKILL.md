@@ -103,6 +103,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Jadwal artikel default "Ikuti funnel lokal": pilih tahap yang paling kurang dari porsi ideal konten 50/30/20. Porsi ideal iklan 20/30/50.
 - Kampanye iklan dibaca tahapnya dari nama (kata TOFU/MOFU/BOFU atau retarget/WA/awareness); yang belum berlabel diberi peringatan.
 - Menu: Funnel Marketing › Funnel Lokal (/admin/funnel-lokal): aktual 30 hari vs target (Atur target), porsi konten & iklan.
+- Anggaran per kanal per bulan (Atur anggaran): kanal gratis ditulis "Gratis" (isi 0), biaya tidak diketahui "belum diisi" (kosong), sisanya perkiraan ideal 1 Outlet; dibandingkan dengan aktual (iklan + biaya KOL 30 hari).
 
 ## 6. Website publik
 - UI tombol WA bawah dan animasinya sudah final. Jangan diubah.

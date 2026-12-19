@@ -55,6 +55,20 @@ class FunnelPage extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('budget')->label('Atur anggaran')->icon(Heroicon::OutlinedBanknotes)->color('gray')
+                ->modalHeading('Anggaran per bulan')
+                ->modalDescription('Sudah terisi perkiraan ideal untuk 1 Outlet. Isi 0 bila gratis, kosongkan bila belum tahu.')
+                ->fillForm(fn () => collect(Funnel::budget())->flatMap(fn ($b) => collect($b['items'])->map(fn ($i) => $i['amount']))->all())
+                ->schema(collect(Funnel::BUDGET)->map(fn ($items, $s) => Section::make(Funnel::STAGES[$s]['label'])->compact()->schema([
+                    Grid::make(2)->schema(collect($items)->map(fn ($i, $k) => TextInput::make($k)->label($i[0])->numeric()->minValue(0)
+                        ->prefix('Rp')->step(50000)->helperText($i[2]))->values()->all()),
+                ]))->values()->all())
+                ->modalSubmitActionLabel('Simpan')
+                ->action(function (array $data) {
+                    $keys = collect(Funnel::BUDGET)->flatMap(fn ($i) => array_keys($i))->all();
+                    Setting::putMany(['funnel_budget' => json_encode(collect($data)->only($keys)->map(fn ($v) => $v === null || $v === '' ? null : (int) $v)->all())]);
+                    Notification::make()->success()->title('Anggaran disimpan')->send();
+                }),
             Action::make('target')->label('Atur target')->icon(Heroicon::OutlinedFlag)->color('gray')
                 ->modalHeading('Target funnel per bulan')
                 ->modalDescription('Sudah terisi target awal untuk 1 Outlet. Ubah bila perlu; angka aktual tetap ditarik otomatis.')
@@ -128,6 +142,11 @@ class FunnelPage extends Page
             'idealContent' => Funnel::CONTENT_MIX,
             'idealAds' => Funnel::AD_MIX,
             'custom' => Funnel::customTargets(),
+            'budget' => $budget = Funnel::budget(),
+            'budgetTotal' => $bt = (int) collect($budget)->sum('total'),
+            'budgetActual' => (int) collect($budget)->sum('actual'),
+            'perBooking' => ($t['bookings'] ?? 0) > 0 ? (int) round($bt / $t['bookings']) : null,
+            'perChat' => ($t['chats'] ?? 0) > 0 ? (int) round($bt / $t['chats']) : null,
             'articleUrl' => SeoKeywordResource::getUrl('index'),
             'adUrl' => rescue(fn () => AdAnalytics::getUrl(), null, false),
         ];

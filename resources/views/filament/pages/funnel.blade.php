@@ -83,6 +83,39 @@ a.fn-chip:hover{background:var(--c);color:#fff}
   </div>
 
   <div class="fn-card">
+    <div class="fn-eye">Anggaran per bulan</div>
+    <div class="fn-h">Rencana biaya per tahap: Rp {{ number_format($budgetTotal, 0, ',', '.') }}</div>
+    <div class="fn-sub">Perkiraan ideal 1 Outlet, bisa diubah di "Atur anggaran". Aktual = belanja iklan + biaya KOL 30 hari terakhir.
+      @if ($perBooking) Rencana ini setara ±Rp {{ number_format($perBooking, 0, ',', '.') }} per booking target dan ±Rp {{ number_format($perChat, 0, ',', '.') }} per chat target. @endif</div>
+    <div style="overflow-x:auto;margin-top:12px">
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+        <thead><tr style="text-align:left;opacity:.75"><th style="padding:6px 8px">Tahap</th><th style="padding:6px 8px">Kanal</th><th style="padding:6px 8px;text-align:right">Rencana / bulan</th><th style="padding:6px 8px">Keterangan</th></tr></thead>
+        <tbody>
+        @foreach ($budget as $key => $b)
+          @foreach ($b['items'] as $it)
+            <tr style="border-top:1px solid var(--mk-line)">
+              <td style="padding:6px 8px;font-weight:800;color:{{ $stages[$key]['color'] }}">@if($loop->first){{ strtoupper($key) }}@endif</td>
+              <td style="padding:6px 8px">{{ $it['label'] }}</td>
+              <td style="padding:6px 8px;text-align:right;white-space:nowrap">
+                @if ($it['amount'] === null)<span style="color:#b45309">belum diisi</span>
+                @elseif ($it['free'])<span class="fn-ok">Gratis</span>
+                @else Rp {{ number_format($it['amount'], 0, ',', '.') }}@endif
+              </td>
+              <td style="padding:6px 8px;opacity:.75">{{ $it['note'] }}</td>
+            </tr>
+          @endforeach
+          <tr style="background:rgba(0,0,0,.03)">
+            <td></td><td style="padding:6px 8px;font-weight:700">Subtotal {{ strtoupper($key) }}</td>
+            <td style="padding:6px 8px;text-align:right;font-weight:800;white-space:nowrap">{{ $b['total'] ? 'Rp '.number_format($b['total'], 0, ',', '.') : 'Gratis' }}</td>
+            <td style="padding:6px 8px">@if($b['actual'] !== null)Aktual 30 hari: <b>Rp {{ number_format($b['actual'], 0, ',', '.') }}</b>@if($b['total'] && $b['actual'] > $b['total']) <span style="color:#b45309">· melebihi rencana</span>@endif @endif</td>
+          </tr>
+        @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="fn-card">
     <div class="fn-eye">Pembagian 30 hari terakhir</div>
     <div class="fn-h">Semua tahap harus terisi</div>
     <div class="fn-sub">Konten = artikel + posting KOL + postingan Google Maps. Jadwal artikel otomatis mengisi tahap yang paling kurang.</div>
