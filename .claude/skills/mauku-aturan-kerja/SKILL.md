@@ -111,7 +111,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 
 ## 5f. Tim agen AI & Grup Tim AI
 - 5 agen: Nadia (Konten & SEO, isi website, Google Maps, ulasan), Raka (KOL & Media, Target Market), Dimas (Iklan & Konversi: Funnel Lokal, leads, Chat WA, promo/paket/voucher; menyusun prioritas marketing mingguan), Sinta (Manajer Operasional: kasir, booking, karyawan, pelanggan, stok, kesehatan sistem termasuk backup), Budi (Manajer Keuangan: keuangan, gaji, komisi, kasbon, diskon, fraud, akun & riwayat perubahan). Agen "Reputasi & Loyal" dan Laras (Manajer Marketing, dobel informasi) TIDAK dipakai.
-- Agen AI hanya MEMANTAU, mengingatkan, menganalisa & melapor. Pekerjaan harian (kasir, layanan/treatment, input booking, absen, bayar/transfer, mengatur iklan, negosiasi KOL) tetap dikerjakan tim manusia; job desk punya bagian "Dikerjakan tim (bukan agen)".
+- Agen AI hanya MEMANTAU, mengingatkan, menganalisa & melapor. Pekerjaan harian (kasir, layanan/treatment, input booking, absen, bayar/transfer, mengatur iklan, negosiasi KOL) tetap dikerjakan tim manusia; job desk WAJIB memisahkan jelas dua bagian: "Dipantau agen (nama, AI)" dan "Dikerjakan tim (manusia)" dengan peran siapa yang mengerjakan (kasir, terapis, CS, admin, Bapak).
 - Setiap menu sistem WAJIB punya satu agen pemantau (AgentTeam::SCOPE). Menu baru ditambahkan ke SCOPE; Job desk agen memberi tanda bila ada menu yang belum punya penanggung jawab.
 - Sinta mengawal backup: backup harian macet >2 hari atau salinan awan (R2) gagal = darurat, langsung dieskalasi dengan @owner.
 - Laporan agen TIDAK lewat WhatsApp. Semua masuk ke menu **Grup Tim AI** (portal grup): Owner & tim bisa mengobrol dengan agen lewat @konten, @kol, @iklan, @operasional, @keuangan, @manajer.

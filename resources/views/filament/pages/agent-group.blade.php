@@ -72,7 +72,7 @@
             <span class="ag-av" style="--c:#9a8a6a"><x-filament::icon icon="heroicon-o-user-group" /></span><span><b>Pesan tim</b><small>Owner, admin</small></span>
         </button>
         <div class="ag-note">
-            Laporan kerja: seminggu sekali (Senin mulai 08.00); Dimas menyertakan prioritas marketing.<br>Agen hanya memantau & melapor; pekerjaan harian (kasir, layanan, booking, pembayaran) tetap dikerjakan tim. Insiden penting (fraud, keluhan, backup) langsung masuk. Agen boleh saling minta bantuan dan memanggil Bapak dengan @owner.
+            Laporan kerja: seminggu sekali (Senin mulai 08.00); Dimas menyertakan prioritas marketing.<br><b>Dikerjakan</b> = tim manusia (kasir, terapis, CS, admin, Bapak). <b>Dipantau</b> = agen AI: memantau, mengingatkan & melapor. Insiden penting (fraud, keluhan, backup) langsung masuk. Agen boleh saling minta bantuan dan memanggil Bapak dengan @owner.
             @if($lastReport)<br>Laporan terakhir: {{ $lastReport->timezone('Asia/Jakarta')->translatedFormat('d M H.i') }}.@endif
             @unless($aiOn)<br><b>AI belum aktif:</b> laporan hanya berisi angka. Aktifkan di Pengaturan › AI.@endunless
         </div>
