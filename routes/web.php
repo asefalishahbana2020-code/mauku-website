@@ -29,6 +29,15 @@ use Illuminate\Support\Str;
 
 Route::get('/', HomeController::class)->name('home');
 
+// Mesin 24 jam: diketuk otomatis tiap 30 menit (GitHub Actions "Mesin 24 jam", cadangan: cron cPanel).
+// Pekerjaan otomatis berjalan di AiWeeklyReport::terminate setelah respons ini; tiap pekerjaan punya kunci & jadwal sendiri.
+Route::get('/tick', function (Request $request) {
+    $src = str_contains((string) $request->userAgent(), 'MaukuMesin/GitHub') ? 'github' : 'luar';
+    rescue(fn () => Setting::putMany(['engine_tick_'.$src => (string) time()]), null, false);
+
+    return response('ok', 200, ['Content-Type' => 'text/plain', 'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex']);
+})->middleware('throttle:30,1')->name('tick');
+
 Route::post('/t/wa', [WaClickController::class, 'store'])
     ->middleware('throttle:30,1')
     ->withoutMiddleware([PreventRequestForgery::class])
