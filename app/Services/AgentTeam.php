@@ -82,12 +82,16 @@ use App\Models\Kol;
 use App\Models\KolPost;
 use App\Models\Promo;
 use App\Models\RecurringExpense;
+use App\Models\ScheduleOverride;
 use App\Models\SeoKeyword;
 use App\Models\SeoPage;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\Survey;
+use App\Models\Treatment;
+use App\Models\User;
 use App\Models\Visit;
+use App\Models\WorkSchedule;
 use App\Services\CsWa\Sendwia;
 use App\Services\Erp\Attendance;
 use App\Services\Erp\Fraud;
@@ -135,7 +139,7 @@ class AgentTeam
         'konten' => "**Dipantau agen (Nadia, AI)**\n- Menjaga jadwal artikel otomatis per tahap funnel (TOFU/MOFU/BOFU) dan mengingatkan draft yang menunggu review.\n- Memastikan setiap artikel terbit juga diposting ke Google Maps; memantau posisi Google Maps.\n- Memantau ranking kata kunci, halaman terindeks & klik dari Google (Search Console, Google Analytics).\n- Memantau Reels/TikTok organik, pengikut baru, dan ulasan Google (Trust Building).\n- Menjaga isi website tetap segar: layanan utama, keunggulan, angka pencapaian, FAQ, galeri, ulasan di website.\n\n**Dikerjakan tim (manusia)**\n- Bapak/admin: review & menerbitkan draft artikel dan postingan Google Maps.\n- Tim konten: membuat & mengunggah video Reels/TikTok.\n- Bapak/admin: membalas ulasan Google, mengisi isi website.\n\n**Tanggung jawab (target per bulan)**\n- Pengunjung web lokal, klik dari Google, ulasan Google baru, rating Google, pengikut baru IG + TikTok.\n\n**Batas wewenang**\n- Tidak membuat testimoni palsu, tidak memberi hadiah untuk ulasan, tidak menyaring ulasan, tidak mencantumkan harga di website.",
         'kol' => "**Dipantau agen (Raka, AI)**\n- Menjaga Target Market (kota, usia, minat) sebagai dasar memilih KOL & media.\n- Mencari KOL & media lokal, mengecek data asli lewat Apify (followers, views, engagement, akun palsu).\n- Memantau alur KOL: kandidat → dihubungi → deal → posting → laporan.\n- Memantau views, chat & booking dari kode KOL; melaporkan KOL yang tidak efektif.\n\n**Dikerjakan tim (manusia)**\n- Bapak/tim: menghubungi, bernegosiasi & deal dengan KOL/media.\n- Tim: mengatur jadwal kunjungan KOL/media dan membayar biaya yang sudah disetujui Bapak.\n\n**Tanggung jawab (target per bulan)**\n- Tayangan KOL & media lokal, jumlah posting KOL/media sesuai rencana funnel.\n\n**Batas wewenang**\n- Biaya KOL & media diputuskan Bapak (@owner). Link & voucher KOL hanya dibuat setelah deal.",
         'iklan' => "**Dipantau agen (Dimas, AI)**\n- Pemegang Funnel Lokal: tiap minggu menyusun 3 prioritas marketing dari semua tahap (pengganti Manajer Marketing).\n- Membaca belanja iklan Meta & Google, menghitung biaya per chat & per booking, memeriksa label kampanye TOFU/MOFU/BOFU.\n- Memperingatkan iklan boros, terhenti, atau data gagal ditarik (Setup Iklan, Analitik iklan).\n- Memantau Asal Pelanggan (leads) & Chat WhatsApp: chat per sumber, dibalas Chat AI, jadi booking.\n- Menilai promo, paket & voucher sebagai penawaran: mana yang mendatangkan booking.\n\n**Dikerjakan tim (manusia)**\n- Bapak/tim: mengatur, menyalakan & membayar iklan di Meta/Google.\n- CS: membalas chat yang tidak bisa dijawab Chat AI.\n- Bapak/admin: membuat promo, paket & voucher.\n\n**Tanggung jawab (target per bulan)**\n- Chat WhatsApp, booking, konversi chat → booking, dan ketercapaian funnel secara keseluruhan.\n\n**Batas wewenang**\n- Tidak mengubah iklan, anggaran, atau promo sendiri; usulan ke @owner. Biaya diskon diawasi Budi.",
-        'operasional' => "**Dipantau agen (Sinta, AI)**\n- Cek SOP setiap pagi: absen tepat waktu, kasir ditutup, status booking diperbarui, pengingat H-1, survei terkirim.\n- Memantau kasir & booking: booking, jadwal terapis, riwayat nota, laporan harian, home care.\n- Karyawan: jadwal kerja, absensi, kinerja (KPI) terapis.\n- Pelanggan: siklus & survei kepuasan, eskalasi keluhan saat itu juga, follow-up pelanggan lama, member.\n- Layanan & stok bahan: stok menipis, bahan habis pakai per layanan.\n- Kesehatan sistem: backup harian & salinan awan (R2) aman, data simulasi sudah dihapus, WhatsApp otomatis & Token AI tersambung, pengaturan jam buka & pesan otomatis.\n\n**Dikerjakan tim (manusia)**\n- Kasir: buka/tutup shift, input nota, terima pembayaran.\n- Terapis: treatment, home care, absen.\n- CS/admin: input & konfirmasi booking, menelepon/chat pelanggan untuk follow-up.\n- Admin: belanja stok, isi jadwal kerja.\n- Bapak: memberi sanksi, memulihkan backup.\n\n**Tanggung jawab (target per bulan)**\n- Booking tidak datang maks, nilai survei minimal, keterlambatan maks, booking home care, pelanggan kembali, backup selalu aman.\n\n**Batas wewenang**\n- Tidak memberi sanksi karyawan, tidak belanja stok, tidak memulihkan backup sendiri; usul ke @owner.",
+        'operasional' => "**Dipantau agen (Sinta, AI)**\n- Cek SOP setiap pagi: absen tepat waktu, kasir ditutup, status booking diperbarui, pengingat H-1, survei terkirim.\n- Memantau kasir & booking: booking, jadwal terapis, riwayat nota, laporan harian, home care.\n- Karyawan: jadwal kerja, absensi, kinerja (KPI) terapis.\n- Pelanggan: siklus & survei kepuasan, eskalasi keluhan saat itu juga, follow-up pelanggan lama, member.\n- Layanan & stok bahan: stok menipis, bahan habis pakai per layanan.\n- Kesehatan sistem: backup harian & salinan awan (R2) aman, data simulasi sudah dihapus, WhatsApp otomatis & Token AI tersambung, pengaturan jam buka & pesan otomatis.\n- Kesiapan uji coba real: cek daftar persiapan tiap hari (data simulasi, data dasar, akun, jadwal, saldo awal, Token AI, WhatsApp, backup) dan mengingatkan di grup sampai semua beres.\n\n**Dikerjakan tim (manusia)**\n- Kasir: buka/tutup shift, input nota, terima pembayaran.\n- Terapis: treatment, home care, absen.\n- CS/admin: input & konfirmasi booking, menelepon/chat pelanggan untuk follow-up.\n- Admin: belanja stok, isi jadwal kerja.\n- Bapak: memberi sanksi, memulihkan backup.\n\n**Tanggung jawab (target per bulan)**\n- Booking tidak datang maks, nilai survei minimal, keterlambatan maks, booking home care, pelanggan kembali, backup selalu aman.\n\n**Batas wewenang**\n- Tidak memberi sanksi karyawan, tidak belanja stok, tidak memulihkan backup sendiri; usul ke @owner.",
         'keuangan' => "**Dipantau agen (Budi, AI)**\n- Memantau omzet & laba bersih vs target, membuat proyeksi akhir bulan (Keuangan, saldo awal).\n- Memantau biaya, pengeluaran rutin jatuh tempo, saldo kas & bank.\n- Memantau komisi, penggajian, kasbon & rekonsiliasi karyawan.\n- Memantau biaya diskon, promo, cashback & saldo member.\n- Membandingkan anggaran marketing (iklan + KOL) dengan hasilnya.\n- Melaporkan tanda kecurangan (Anti-fraud) ke grup saat itu juga; mengawasi akun login & riwayat perubahan.\n\n**Dikerjakan tim (manusia)**\n- Admin: mencatat pengeluaran, transfer & setor uang.\n- Admin/Bapak: membayar gaji, komisi & kasbon.\n- Bapak: menindaklanjuti tanda fraud.\n\n**Tanggung jawab (target per bulan)**\n- Omzet dan laba bersih; nol kecurangan yang tidak ditindaklanjuti.\n\n**Batas wewenang**\n- Tidak memindahkan uang dan tidak mengubah gaji/komisi. Fraud = tanda, belum tentu curang; keputusan di Bapak (@owner).",
     ];
 
@@ -338,6 +342,7 @@ class AgentTeam
                     'cek_sop_kemarin' => self::sopIssues(today()->subDay()->toDateString()),
                     'kesehatan_sistem' => collect(self::systemHealth())->pluck(1)->map(fn ($t) => strip_tags(str_replace('**', '', $t)))->values()->all() ?: ['semua aman'],
                     'backup_terakhir' => ($b = Backup::list()[0]['at'] ?? null) ? Carbon::createFromTimestamp($b, 'Asia/Jakarta')->translatedFormat('d M H.i') : 'belum ada',
+                    'kesiapan_uji_real' => collect(self::readiness())->map(fn ($i) => ($i[0] ? 'selesai: ' : 'BELUM: ').$i[1].' ('.$i[2].')')->values()->all(),
                     'datang_tanpa_nota_bulan_ini' => FraudEvent::query()->where('type', 'tanpa_nota')->whereDate('date', '>=', $from)->count(),
                 ];
             })(),
@@ -623,6 +628,7 @@ class AgentTeam
             rescue(fn () => self::postNewFraud(), null, false);
             rescue(fn () => self::postNewComplaints(), null, false);
             rescue(fn () => self::postUrgentHealth(), null, false);
+            rescue(fn () => self::postReadiness(), null, false);
         }
         $now = now('Asia/Jakarta');
         if ($now->hour < 8 || ! Cache::add('agents_lock', 1, 600)) {
@@ -648,6 +654,56 @@ class AgentTeam
         } finally {
             Cache::forget('agents_lock');
         }
+    }
+
+    /**
+     * Kesiapan uji coba real (tanggung jawab Sinta, Manajer Operasional): [kunci => [selesai?, teks, siapa, wajib?]].
+     * Owner: "Buat PR tersebut jadi tanggungjawab agen ai operasional" — Sinta mengingatkan di grup tiap hari sampai semua beres.
+     */
+    public static function readiness(): array
+    {
+        $last = Backup::list()[0]['at'] ?? null;
+        $biz = (array) json_decode((string) Setting::get('agent_biz_targets'), true);
+
+        return [
+            'sim' => [rescue(fn () => Simulation::count(), 1, false) === 0, 'Data simulasi dihapus (menu Data simulasi)', 'Admin/Bapak', true],
+            'layanan' => [rescue(fn () => Treatment::query()->where('active', true)->exists(), false, false), 'Layanan & harga terisi', 'Admin', true],
+            'karyawan' => [Employee::query()->where('active', true)->exists(), 'Karyawan & terapis terisi', 'Admin', true],
+            'akun' => [rescue(fn () => User::query()->whereNotNull('employee_id')->exists(), false, false), 'Akun login karyawan & perannya dibuat (menu Akun login & peran)', 'Admin/Bapak', true],
+            'jadwal' => [rescue(fn () => WorkSchedule::query()->exists() || ScheduleOverride::query()->exists(), false, false), 'Jadwal kerja bulan ini diisi (menu Buat jadwal kerja)', 'Admin', true],
+            'saldo' => [filled(Setting::get('erp_fin_open_date')), 'Saldo awal keuangan diisi (menu Saldo awal keuangan)', 'Admin/Bapak', true],
+            'ai' => [AiAnalyst::enabled(), 'Token AI aktif (menu Token AI)', 'Bapak', true],
+            'wa' => [Sendwia::key() && Setting::get('cs_account_id'), 'WhatsApp otomatis tersambung (menu WhatsApp otomatis)', 'Bapak', true],
+            'backup' => [$last && time() - $last <= 2 * 86400, 'Backup harian berjalan (menu Backup)', 'Sistem', true],
+            'r2' => [Backup::r2Ready(), 'Cadangan backup di awan (R2) disetel (menu Backup)', 'Bapak', false],
+            'target' => [filled($biz['omzet'] ?? null), 'Target operasional & keuangan diisi (Grup Tim AI › Target)', 'Bapak', false],
+        ];
+    }
+
+    /** Sinta memposting daftar kesiapan uji real ke grup sekali sehari sampai semua wajib selesai, lalu satu pesan "siap". */
+    public static function postReadiness(): ?AgentMessage
+    {
+        if (Setting::get('agents_ready_done')) {
+            return null;
+        }
+        $today = now('Asia/Jakarta')->toDateString();
+        if (Setting::get('agents_ready_day') === $today) {
+            return null;
+        }
+        Setting::putMany(['agents_ready_day' => $today]);
+        $items = self::readiness();
+        $open = collect($items)->filter(fn ($i) => ! $i[0]);
+        $must = $open->filter(fn ($i) => $i[3]);
+        if ($must->isEmpty()) {
+            Setting::putMany(['agents_ready_done' => $today]);
+
+            return self::post('operasional', '**Kesiapan uji coba real: semua wajib sudah selesai.** @owner uji coba real bisa dimulai. Fokus minggu pertama: kasir, booking, absen & laporan harian.'
+                .($open->isNotEmpty() ? "\nMasih disarankan:\n- ".$open->map(fn ($i) => $i[1].' ('.$i[2].')')->implode("\n- ") : ''), 'alert');
+        }
+        $lines = collect($items)->map(fn ($i) => ($i[0] ? '✓ ' : '✗ ').$i[1].($i[0] ? '' : ' — '.$i[2]).($i[3] ? '' : ' (disarankan)'))->implode("\n- ");
+
+        return self::post('operasional', '**Kesiapan uji coba real: '.(count($items) - $open->count()).' dari '.count($items).' selesai.** '
+            .'Saya ingatkan tiap hari sampai semua wajib beres.'."\n- ".$lines, 'alert');
     }
 
     /**
@@ -726,7 +782,11 @@ class AgentTeam
         if ($n = RecurringExpense::dueCount()) {
             $out['rutin:'.$wk] = ['keuangan', "**{$n} pengeluaran rutin** sudah jatuh tempo tapi belum dicatat di Keuangan.", null];
         }
+        $ready = (bool) Setting::get('agents_ready_done');
         foreach (self::systemHealth() as $k => [$agent, $text, $urgent]) {
+            if (! $ready && ! $urgent && in_array($k, ['sim', 'wa', 'ai', 'backup_r2_off'], true)) {
+                continue; // sudah ada di daftar kesiapan uji real dari Sinta
+            }
             $out['sehat:'.$k.':'.($urgent ? today()->toDateString() : $wk)] = [$agent, $text, null];
         }
         $y = today()->subDay()->toDateString();
