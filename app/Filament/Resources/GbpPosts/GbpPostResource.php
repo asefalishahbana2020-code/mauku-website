@@ -5,21 +5,28 @@ namespace App\Filament\Resources\GbpPosts;
 use App\Filament\Resources\GbpPosts\Pages\ManageGbpPosts;
 use App\Models\GbpPost;
 use App\Models\Visit;
+use App\Services\GbpApi;
+use App\Services\GbpWriter;
 use App\Services\SeoWriter;
 use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 class GbpPostResource extends Resource
 {
@@ -81,19 +88,15 @@ class GbpPostResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->recordAction('review')
             ->columns([
-                TextColumn::make('created_at')->label('Dibuat')->date('d M Y')->sortable()
-                    ->description(fn (GbpPost $r) => GbpPost::TYPES[$r->type] ?? $r->type),
-                TextColumn::make('body')->label('Teks (klik untuk salin)')->limit(110)->wrap()
-                    ->copyable()->copyableState(fn (GbpPost $r) => $r->body)->copyMessage('Teks disalin, tempel di Google')
-                    ->description(fn (GbpPost $r) => $r->photo_idea ? '📷 '.$r->photo_idea : null)
-                    ->searchable(),
-                TextColumn::make('link')->label('Link tombol')->state('Salin link')->badge()->color('gray')->icon(Heroicon::OutlinedLink)
-                    ->copyable()->copyableState(fn (GbpPost $r) => $r->link())->copyMessage('Link disalin, tempel di tombol "Pelajari lebih lanjut"'),
+                ImageColumn::make('image')->label('')->disk('public')->imageHeight(54)->imageWidth(72)->extraImgAttributes(['style' => 'object-fit:cover;border-radius:8px']),
+                TextColumn::make('body')->label('Postingan')->limit(110)->wrap()->searchable()
+                    ->description(fn (GbpPost $r) => (GbpPost::TYPES[$r->type] ?? $r->type).' · '.$r->created_at->translatedFormat('d M Y')),
                 TextColumn::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn ($state) => GbpPost::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => $state === 'posted' ? 'success' : 'warning')
-                    ->description(fn (GbpPost $r) => $r->posted_at?->translatedFormat('d M Y')),
+                    ->description(fn (GbpPost $r) => $r->post_error ? '⚠ '.Str::limit($r->post_error, 60) : $r->posted_at?->translatedFormat('d M Y')),
                 TextColumn::make('visits')->label('Kunjungan')->alignEnd()
                     ->state(fn (GbpPost $r) => (int) (self::stats()[$r->campaign()]->visits ?? 0))
                     ->description(fn (GbpPost $r) => (int) (self::stats()[$r->campaign()]->wa ?? 0).' chat WA'),
@@ -102,17 +105,66 @@ class GbpPostResource extends Resource
                 SelectFilter::make('status')->label('Status')->options(GbpPost::STATUSES),
             ])
             ->recordActions([
-                Action::make('posted')->label('Sudah diposting')->icon(Heroicon::OutlinedCheck)->color('success')
-                    ->visible(fn (GbpPost $r) => $r->status !== 'posted')
-                    ->action(fn (GbpPost $r) => $r->update(['status' => 'posted'])),
-                EditAction::make()->label('Ubah'),
-                DeleteAction::make(),
+                Action::make('review')->label('Review')->icon(Heroicon::OutlinedEye)->button()->size('sm')
+                    ->color(fn (GbpPost $r) => $r->status === 'posted' ? 'gray' : 'primary')
+                    ->modalHeading('Review postingan Google Maps')->modalWidth('2xl')
+                    ->modalContent(fn (GbpPost $r) => new HtmlString(self::reviewHtml($r)))
+                    ->modalSubmitAction(false)->modalCancelActionLabel('Tutup')
+                    ->extraModalFooterActions(fn (GbpPost $r) => [
+                        Action::make('publish')->label('Tayangkan di Google')->icon(Heroicon::OutlinedPaperAirplane)->color('success')
+                            ->visible($r->status !== 'posted' && GbpApi::connected())
+                            ->requiresConfirmation()->modalDescription('Postingan langsung tampil di profil Google Maps Mauku.')
+                            ->action(function () use ($r) {
+                                try {
+                                    GbpApi::publish($r);
+                                    Notification::make()->success()->title('Sudah tayang di Google Maps')->send();
+                                } catch (\Throwable $e) {
+                                    $r->update(['post_error' => Str::limit($e->getMessage(), 250)]);
+                                    Notification::make()->danger()->title('Belum terkirim')->body($e->getMessage())->persistent()->send();
+                                }
+                            })->cancelParentActions(),
+                        Action::make('manualDone')->label('Sudah saya posting')->icon(Heroicon::OutlinedCheck)->color('gray')
+                            ->visible($r->status !== 'posted' && ! GbpApi::connected())
+                            ->action(fn () => $r->update(['status' => 'posted', 'post_error' => null]))->cancelParentActions(),
+                        Action::make('photo')->label('Buat foto lagi')->icon(Heroicon::OutlinedPhoto)->color('gray')
+                            ->visible($r->status !== 'posted' && SeoWriter::enabled())
+                            ->action(function () use ($r) {
+                                @set_time_limit(300);
+                                $err = GbpWriter::image($r);
+                                $err ? Notification::make()->danger()->title('Foto gagal')->body($err)->send()
+                                    : Notification::make()->success()->title('Foto baru siap')->body('Klik Review lagi untuk melihat.')->send();
+                            })->cancelParentActions(),
+                        EditAction::make('editText')->record($r)->label('Ubah teks')->icon(Heroicon::OutlinedPencil)->color('gray')
+                            ->visible($r->status !== 'posted')->cancelParentActions(),
+                    ]),
+                ActionGroup::make([
+                    EditAction::make()->label('Ubah'),
+                    DeleteAction::make(),
+                ])->iconButton(),
             ])
             ->emptyStateIcon(Heroicon::OutlinedMapPin)
             ->emptyStateHeading('Belum ada postingan')
             ->emptyStateDescription(SeoWriter::enabled()
-                ? 'Klik "Tulis dengan AI" di atas. Cukup 1 postingan per minggu.'
+                ? 'Klik "Buat postingan" di atas, atau aktifkan "Jadwal posting" agar AI membuat sendiri.'
                 : 'Isi token AI dulu di Pengaturan › WhatsApp & AI › Token AI, atau klik "Tulis manual".');
+    }
+
+    /** Isi modal Review: foto, teks (klik untuk salin), link tombol. */
+    public static function reviewHtml(GbpPost $r): string
+    {
+        $img = $r->imageUrl();
+        $copy = fn (string $text, string $label) => 'x-data x-on:click="navigator.clipboard.writeText('.e(json_encode($text)).'); $tooltip(\''.$label.'\')" role="button" title="Klik untuk menyalin"';
+
+        return '<div style="display:grid;gap:14px;font-size:14px;line-height:1.6">'
+            .($img ? '<img src="'.e($img).'" alt="" style="width:100%;max-height:340px;object-fit:cover;border-radius:12px">'
+                .'<a href="'.e($img).'" download style="font-size:12px;text-decoration:underline;opacity:.7">Unduh foto</a>'
+                : '<p style="opacity:.7">Belum ada foto. Klik <b>Buat foto lagi</b>.</p>')
+            .'<div '.$copy($r->body, 'Teks disalin').' style="white-space:pre-line;padding:12px 14px;border:1px solid rgba(127,127,127,.25);border-radius:12px;cursor:pointer">'.e($r->body).'</div>'
+            .'<p style="font-size:12px;opacity:.7;margin-top:-8px">'.mb_strlen($r->body).' karakter · tanpa harga, diskon, nomor telepon & link (aturan Google). Klik teks untuk menyalin.</p>'
+            .'<p style="font-size:13px">Tombol: <b>Pelajari lebih lanjut</b> → <span '.$copy($r->link(), 'Link disalin').' style="text-decoration:underline;cursor:pointer;word-break:break-all">'.e($r->link()).'</span></p>'
+            .($r->post_error ? '<p style="color:#B4472E;font-size:13px">⚠ '.e($r->post_error).'</p>' : '')
+            .($r->status === 'posted' ? '<p style="color:#3F9A6B;font-weight:600">✓ Sudah tayang '.e($r->posted_at?->translatedFormat('d M Y H.i')).'</p>' : '')
+            .'</div>';
     }
 
     public static function getPages(): array

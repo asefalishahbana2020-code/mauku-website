@@ -3,8 +3,11 @@
 namespace App\Services;
 
 use App\Models\GbpPost;
+use App\Models\SeoPage;
+use App\Models\Service;
 use App\Models\Setting;
 use App\Support\MarketTarget;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -52,6 +55,87 @@ class GbpWriter
             'photo_idea' => Str::limit(strip_tags((string) ($d['photo_idea'] ?? '')), 295, '') ?: null,
             'ai_generated' => true,
         ]);
+    }
+
+    /**
+     * Tanpa isian: AI memilih sendiri jenis (bergiliran), layanan (yang paling lama tidak diangkat),
+     * persona (Target Pasar) dan area, lalu menulis teks + membuat foto. Hasil = draft siap direview.
+     */
+    public static function auto(): GbpPost
+    {
+        $used = GbpPost::query()->latest()->limit(count(GbpPost::TYPES) - 1)->pluck('type')->all();
+        $type = collect(array_keys(GbpPost::TYPES))->reject(fn ($t) => $t === 'artikel')->first(fn ($t) => ! in_array($t, $used, true)) ?? 'layanan';
+        $service = '';
+        if (in_array($type, ['layanan', 'homecare', 'tips'], true)) {
+            $recent = GbpPost::query()->latest()->limit(20)->pluck('topic')->implode(' ');
+            $names = Service::visible()->pluck('name')->all();
+            $fresh = array_values(array_filter($names, fn ($n) => ! str_contains($recent, $n)));
+            $service = (string) (collect($fresh ?: $names)->shuffle()->first() ?? '');
+        }
+        $personas = MarketTarget::personaNames();
+        $persona = $personas ? $personas[array_rand($personas)] : '';
+        $areas = preg_split('/\s*,\s*/', KolHashtags::DEFAULT_AREAS['Bekasi']);
+        $area = random_int(0, 2) === 0 ? '' : $areas[array_rand($areas)]; // kadang kota saja
+        $post = self::write($type, $service, $area, '', $persona);
+        self::$imageError = self::image($post);
+
+        return $post;
+    }
+
+    /**
+     * Artikel baru terbit → postingan Google Maps yang merangkum artikel itu, TANPA token AI:
+     * teks dari judul + ringkasan + poin H2 artikel (sudah ditulis AI), foto artikel dipakai ulang,
+     * tombol "Pelajari lebih lanjut" menuju artikel. Satu artikel = satu postingan.
+     */
+    public static function fromArticle(SeoPage $a): ?GbpPost
+    {
+        if ($a->status !== 'published' || GbpPost::query()->where('seo_page_id', $a->id)->exists()) {
+            return null;
+        }
+        $sentences = fn (?string $t, int $n) => implode(' ', array_slice(preg_split('/(?<=[.!?])\s+/u', trim(strip_tags((string) $t))) ?: [], 0, $n));
+        $summary = trim((string) $a->meta_description) ?: $sentences($a->intro, 2);
+        if (mb_strlen($summary) < 120) {
+            $summary = trim($summary.' '.$sentences($a->intro, 2));
+        }
+        $points = collect($a->sections ?? [])->pluck('h2')->filter()->take(3)->map(fn ($h) => '• '.trim(strip_tags($h)))->implode("\n");
+        $body = self::clean($a->h1."\n\n".$summary.($points ? "\n\nDi artikel ini:\n".$points : '')
+            ."\n\nBaca selengkapnya lewat tombol di bawah, atau chat WhatsApp kami untuk tanya jadwal.");
+        if (mb_strlen($body) < 80) {
+            return null;
+        }
+
+        return GbpPost::create([
+            'type' => 'artikel', 'seo_page_id' => $a->id, 'url' => $a->url(),
+            'topic' => Str::limit('Artikel: '.$a->keyword, 195, ''), 'body' => $body,
+            'image' => $a->image ?: null, 'ai_generated' => true,
+        ]);
+    }
+
+    /** Pesan galat foto terakhir (null = foto berhasil). */
+    public static ?string $imageError = null;
+
+    /** Foto 4:3 buatan Gemini sesuai isi postingan (aturan: model Asia, terapis tidak tampak, tanpa teks). */
+    public static function image(GbpPost $p): ?string
+    {
+        try {
+            $prompt = 'Buat 1 foto realistis gaya fotografi komersial premium untuk postingan Google Maps "Mauku Salon & Spa" di Indonesia. '
+                .'Jenis postingan: '.(GbpPost::TYPES[$p->type] ?? $p->type).'. Isi postingan: "'.Str::limit($p->body, 400).'". '
+                .($p->photo_idea ? 'Ide foto: '.$p->photo_idea.'. ' : '')
+                .'Aturan WAJIB: model orang Asia (Indonesia); pelanggan wanita atau anak/bayi sesuai isi, tampak rileks; '
+                .'terapis TIDAK tampak wajah/badannya dan tidak ada seragam, cukup tangan (close-up); '
+                .'tanpa teks, tulisan, logo, harga, atau watermark; sopan, pakaian/handuk tertutup. '
+                .'Suasana spa hangat dan bersih: krem, hijau sage, kayu, tanaman, cahaya lembut. Rasio 4:3, horizontal.';
+            $old = $p->image;
+            $path = SeoImage::make($prompt, 'gbp/'.(Str::slug(Str::limit($p->topic ?: $p->type, 40, '')) ?: 'mauku').'-'.Str::lower(Str::random(5)).'.jpg', '4:3');
+            $p->update(['image' => $path]);
+            if ($old && str_starts_with($old, 'gbp/') && $old !== $path) {
+                Storage::disk('public')->delete($old);
+            }
+
+            return null;
+        } catch (\Throwable $e) {
+            return $e->getMessage();
+        }
     }
 
     /** Buang tag, hashtag dan kalimat yang melanggar aturan; batasi 1.500 karakter (batas Google). */
