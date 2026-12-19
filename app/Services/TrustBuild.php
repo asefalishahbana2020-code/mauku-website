@@ -198,6 +198,14 @@ class TrustBuild
         Setting::putMany([$key => json_encode($h->sortBy('d')->values()->take(-26)->values()->all())]);
     }
 
+    /** Target bukti sosial dari Owner: rating, reviews, ig, tt, until (tanggal). */
+    public static function targets(): array
+    {
+        $t = json_decode((string) Setting::get('trust_targets'), true);
+
+        return is_array($t) ? $t : [];
+    }
+
     /** Ringkasan untuk halaman admin & laporan AI. */
     public static function summary(): array
     {
@@ -216,6 +224,7 @@ class TrustBuild
             'since' => $soc->first()['d'] ?? $rat->first()['d'] ?? null,
             'google_shown' => Review::query()->where('source', 'google')->where('is_active', true)->count(),
             'google_total' => Review::query()->where('source', 'google')->count(),
+            'target' => self::targets() ?: 'belum diatur',
         ];
     }
 }
