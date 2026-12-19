@@ -111,7 +111,7 @@ class Kol extends Model
     protected static function booted(): void
     {
         static::saving(function (Kol $k) {
-            if (blank($k->slug)) {
+            if (blank($k->slug) && $k->hasLink()) { // link khusus baru dibuat setelah Deal
                 $k->slug = self::uniqueSlug($k->handle ?: $k->name);
             }
             $k->keyword = filled($k->keyword) ? self::cleanKeyword($k->keyword) : null;

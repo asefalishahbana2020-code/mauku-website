@@ -227,7 +227,7 @@ class KolResource extends Resource
                 TextColumn::make('slug')->label('Link khusus')
                     ->formatStateUsing(fn (Kol $r) => ! $r->hasLink() ? 'Setelah Deal' : (in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig'))
                     ->copyable(fn (Kol $r) => $r->hasLink())->copyableState(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? $r->link() : $r->link('instagram'))
-                    ->copyMessage('Link disalin')->color(fn (Kol $r) => $r->hasLink() ? 'primary' : 'gray')->toggleable(isToggledHiddenByDefault: true)
+                    ->copyMessage('Link disalin')->placeholder('Setelah Deal')->color(fn (Kol $r) => $r->hasLink() ? 'primary' : 'gray')->toggleable(isToggledHiddenByDefault: true)
                     ->tooltip(fn (Kol $r) => ! $r->hasLink() ? 'Link & kode voucher dibuat otomatis saat status Deal' : (trim((in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'TikTok: /'.$r->slug.'/tt').($r->hasVoucher() ? ' · '.$r->voucherSummary() : ($r->keyword ? ' · sebut '.$r->keyword : '')), ' ·') ?: null)),
                 TextColumn::make('link_tt')->label('Salin TikTok')->state(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) || ! $r->hasLink() ? null : 'Salin')
                     ->copyable()->copyableState(fn (Kol $r) => $r->link('tiktok'))->copyMessage('Link TikTok disalin')->color('gray')->placeholder('–')->toggleable(isToggledHiddenByDefault: true),
