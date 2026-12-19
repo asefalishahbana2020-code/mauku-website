@@ -129,7 +129,7 @@ class AgentGroup extends Page
                 ->fillForm(fn () => collect(AgentTeam::AGENTS)->mapWithKeys(fn ($c, $k) => [$k => AgentTeam::jobdeskText($k)])->all())
                 ->schema([Tabs::make('agen')->tabs(collect(AgentTeam::AGENTS)->map(fn ($c, $k) => Tab::make($c['person'])
                     ->schema([Textarea::make($k)->label($c['person'].' · '.$c['name'])->rows(14)->maxLength(3000)
-                        ->helperText('Pakai **Tugas**, **Tanggung jawab**, **Batas wewenang** dan baris diawali "- ".')]))->values()->all())])
+                        ->helperText('Pakai **Dipantau agen**, **Dikerjakan tim (manusia)**, **Tanggung jawab**, **Batas wewenang** dan baris diawali "- ".')]))->values()->all())])
                 ->modalSubmitActionLabel('Simpan')
                 ->action(function (array $data) {
                     $save = collect(AgentTeam::AGENTS)->keys()->mapWithKeys(fn ($k) => [$k => trim((string) ($data[$k] ?? ''))])
