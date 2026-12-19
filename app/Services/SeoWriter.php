@@ -58,7 +58,8 @@ class SeoWriter
     public static function keywords(string $branch, string $area, string $focus = '', int $count = 10, string $type = 'lokal'): array
     {
         $known = SeoKeyword::query()->pluck('keyword')->take(150)->implode('; ');
-        $prompt = $type === 'edukasi' ? self::PERSONA." Bisnis:\n".self::facts()."\n\n"
+        $goal = rescue(fn () => Funnel::aiGoal(true), '', false)."\n";
+        $prompt = $goal.($type === 'edukasi' ? self::PERSONA." Bisnis:\n".self::facts()."\n\n"
             ."Pakai Google Search (lihat juga 'Orang juga bertanya' dan saran otomatis Google Indonesia). Rekomendasikan {$count} kata kunci EDUKASI (orang mencari informasi, belum mau booking) "
             .'yang dekat dengan layanan bisnis ini, mis. manfaat/cara/tips/penyebab: "manfaat pijat bayi untuk tidur", "cara merawat rambut rusak setelah smoothing", "bolehkah ibu hamil dipijat". '
             .($focus ? "Fokus topik: {$focus}. " : '')
@@ -75,7 +76,7 @@ class SeoWriter
             .($known ? "Jangan ulangi kata kunci ini: {$known}. " : '')
             .'volume: PERKIRAAN jumlah pencarian Google per bulan untuk kata kunci itu persis (angka bulat realistis; kata kunci lokal kecamatan biasanya 10–500, tingkat kota 100–5.000), berdasarkan Google Trends, saran otomatis Google, dan pengetahuanmu. priority: "tinggi", "sedang", atau "rendah" berdasarkan perkiraan peluang menang dan niat booking. '
             .'difficulty: "mudah|sedang|sulit" dari kuatnya pesaing yang terlihat di halaman 1 Google (situs besar/direktori = sulit). '
-            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat alasan bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "volume": 0, "h1": "ide judul H1 berisi kata kunci"}.';
+            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat alasan bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "volume": 0, "h1": "ide judul H1 berisi kata kunci"}.');
 
         $text = self::ask($prompt, true, 0.3);
         $taken = SeoPage::query()->pluck('keyword')->map(fn ($k) => mb_strtolower($k))->all();

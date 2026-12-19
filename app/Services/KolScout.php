@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Kol;
 use App\Models\Setting;
+use App\Support\Funnel;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -51,7 +52,9 @@ class KolScout
         $place = trim($area) !== '' ? trim($area).', '.$branch : $branch;
         $tags = '#'.implode(' #', KolHashtags::flat($branch, $area, 24));
 
+        $goal = rescue(fn () => Funnel::aiGoal(true), '', false);
         $prompt = <<<P
+{$goal}
 Kamu ahli strategi influencer marketing senior (10+ tahun menangani brand kecantikan & wellness lokal di Indonesia) yang bekerja untuk Mauku Salon & Spa cabang {$branch} (spa & pijat khusus wanita dan anak, bisa datang ke store atau dipanggil ke rumah/home care, transport gratis se-{$branch}).
 Cari dengan Google Search: {$count} KOL/kreator atau media yang BERDOMISILI dan audiensnya di {$place}, tipe: {$kindLabels}.
 Metode riset: telusuri postingan terpopuler di hashtag daerah berikut (Instagram/TikTok), ambil akun yang postingannya ramai (views, like, komentar tinggi): {$tags}
@@ -177,7 +180,9 @@ P;
         $bio = $real ? Str::limit((string) ($k->apify_stats['bio'] ?? ''), 300) : '';
         $realLine = $real ? "DATA ASLI dari profil (Apify, PASTI, jangan diubah, jangan diberi tanda perkiraan): {$real}.".($bio !== '' ? " Bio: \"{$bio}\"." : '').' Pakai angka ini untuk followers, avg_views & engagement_rate, lalu fokus menilai kecocokan, audiens, rate wajar & risiko.' : '';
         $who = trim($k->name.' '.($k->handle ?? '').' '.(Kol::PLATFORMS[$k->platform] ?? $k->platform).' '.($k->profileUrl() ?? ''));
+        $goal = rescue(fn () => Funnel::aiGoal(true), '', false);
         $prompt = <<<P
+{$goal}
 Kamu ahli strategi influencer marketing senior (10+ tahun menangani brand kecantikan & wellness lokal di Indonesia), bekerja untuk Mauku Salon & Spa cabang {$k->branch} (spa & pijat khusus wanita dan anak, store dan home care, transport gratis). Berpikir seperti marketer yang memegang budget: fokus ke apakah akun ini bisa mendatangkan chat WA & booking, bukan sekadar angka besar.
 Patokan: engagement sehat ≥ 3% (nano/mikro), views reels ≥ 20% pengikut bagus; waspadai pengikut palsu (pengikut besar tapi like/komen sangat kecil), akun giveaway/endorse berlebihan, konten tidak relevan dengan wanita/ibu.
 Cari dengan Google Search info PUBLIK terbaru akun ini: {$who}

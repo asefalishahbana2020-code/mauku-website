@@ -19,6 +19,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Cache;
 
 /** Funnel marketing akuisisi pelanggan lokal: semua kanal dipetakan ke TOFU/MOFU/BOFU/LOYAL, aktual vs target otomatis. */
 class FunnelPage extends Page
@@ -41,7 +42,26 @@ class FunnelPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Target utama: pelanggan baru dari '.Funnel::city().' dan sekitarnya. Semua angka 30 hari terakhir, terisi otomatis dari sistem.';
+        $p = Funnel::period();
+
+        return 'Target utama: pelanggan baru dari '.Funnel::city().'. Satuan target per bulan: '.$p['label'].' (hari ke-'.$p['day'].' dari '.$p['days'].'). Angka terisi otomatis dari sistem.';
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $n = Cache::remember('funnel_alerts_n', 600, fn () => rescue(fn () => count(Funnel::alerts()), 0, false));
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Aktivitas marketing yang tertinggal / belum mulai bulan ini';
     }
 
     /** Label isian target. */
@@ -55,17 +75,19 @@ class FunnelPage extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('budget')->label('Atur anggaran')->icon(Heroicon::OutlinedBanknotes)->color('gray')
-                ->modalHeading('Anggaran per bulan')
-                ->modalDescription('Sudah terisi perkiraan ideal untuk 1 Outlet. Isi 0 bila gratis, kosongkan bila belum tahu.')
-                ->fillForm(fn () => collect(Funnel::budget())->flatMap(fn ($b) => collect($b['items'])->map(fn ($i) => $i['amount']))->all())
+            Action::make('budget')->label('Atur rencana & anggaran')->icon(Heroicon::OutlinedBanknotes)->color('gray')
+                ->modalHeading('Rencana & anggaran per bulan')
+                ->modalDescription('Sudah terisi perkiraan ideal untuk 1 Outlet. Anggaran: isi 0 bila gratis, kosongkan bila belum tahu. Rencana artikel, ulasan & chat diambil otomatis dari jadwal dan target.')
+                ->fillForm(fn () => collect(Funnel::budget())->flatMap(fn ($b) => collect($b['items'])->flatMap(fn ($i, $k) => [$k => $i['amount'], $k.'_qty' => $i['qty']]))->all())
                 ->schema(collect(Funnel::BUDGET)->map(fn ($items, $s) => Section::make(Funnel::STAGES[$s]['label'])->compact()->schema([
-                    Grid::make(2)->schema(collect($items)->map(fn ($i, $k) => TextInput::make($k)->label($i[0])->numeric()->minValue(0)
-                        ->prefix('Rp')->step(50000)->helperText($i[2]))->values()->all()),
+                    Grid::make(2)->schema(collect($items)->flatMap(fn ($i, $k) => array_filter([
+                        $i[3] !== null ? TextInput::make($k.'_qty')->label($i[0].': rencana')->numeric()->minValue(0)->suffix($i[4].'/bulan')->required() : null,
+                        TextInput::make($k)->label($i[0].': anggaran')->numeric()->minValue(0)->prefix('Rp')->step(50000)->helperText($i[2]),
+                    ]))->values()->all()),
                 ]))->values()->all())
                 ->modalSubmitActionLabel('Simpan')
                 ->action(function (array $data) {
-                    $keys = collect(Funnel::BUDGET)->flatMap(fn ($i) => array_keys($i))->all();
+                    $keys = collect(Funnel::BUDGET)->flatMap(fn ($i) => collect($i)->flatMap(fn ($x, $k) => [$k, $k.'_qty']))->all();
                     Setting::putMany(['funnel_budget' => json_encode(collect($data)->only($keys)->map(fn ($v) => $v === null || $v === '' ? null : (int) $v)->all())]);
                     Notification::make()->success()->title('Anggaran disimpan')->send();
                 }),
@@ -97,8 +119,13 @@ class FunnelPage extends Page
             $tg = (float) ($t[$k] ?? 0);
             $pct = $v !== null && $tg > 0 ? (int) min(100, round($v / $tg * 100)) : null;
 
+            $flow = ! in_array($k, ['rating', 'conversion', 'repeat'], true); // angka yang bertambah sepanjang bulan
+            $st = $v === null || ! $tg ? null : ($flow ? Funnel::pace((float) $v, $tg) : ($v >= $tg ? 'done' : 'kurang'));
+
             return ['label' => $label, 'value' => $v === null ? '–' : $fmt($v, $dec).$unit, 'target' => $tg ? $fmt($tg, $dec).$unit : null,
-                'pct' => $pct, 'done' => $pct === 100, 'note' => $v === null ? ($note ?? 'Belum ada data') : null];
+                'pct' => $pct, 'done' => $pct === 100, 'status' => $st,
+                'proj' => $flow && $v !== null && $st !== 'done' ? $fmt(Funnel::projection((float) $v)).$unit : null,
+                'note' => $v === null ? ($note ?? 'Belum ada data') : null];
         };
         $res = fn (string $label, string $class) => ['label' => $label, 'url' => rescue(fn () => $class::getUrl('index'), null, false)];
         $pg = fn (string $label, string $class) => ['label' => $label, 'url' => rescue(fn () => $class::getUrl(), null, false)];
@@ -142,6 +169,9 @@ class FunnelPage extends Page
             'idealContent' => Funnel::CONTENT_MIX,
             'idealAds' => Funnel::adMix(),
             'custom' => Funnel::customTargets(),
+            'period' => Funnel::period(),
+            'activities' => Funnel::activities(),
+            'alerts' => $alerts = Funnel::alerts(),
             'budget' => $budget = Funnel::budget(),
             'budgetTotal' => $bt = (int) collect($budget)->sum('total'),
             'budgetActual' => (int) collect($budget)->sum('actual'),

@@ -105,6 +105,10 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Menu: Funnel Marketing › Funnel Lokal (/admin/funnel-lokal): aktual 30 hari vs target (Atur target), porsi konten & iklan.
 - Anggaran per kanal per bulan (Atur anggaran): kanal gratis ditulis "Gratis" (isi 0), biaya tidak diketahui "belum diisi" (kosong), sisanya perkiraan ideal 1 Outlet; dibandingkan dengan aktual (iklan + biaya KOL 30 hari).
 
+- **Satuan target = per BULAN berjalan** (bukan 30 hari bergulir). Status kecepatan: Tercapai / Di jalur / Tertinggal / Belum mulai / Perlu setup, dengan proyeksi akhir bulan.
+- Setiap aktivitas marketing punya **Rencana · Aksi · Hasil** (tabel di Funnel Lokal) dan **notifikasi** bila tertinggal/belum mulai/perlu setup (badge menu). Aksi & hasil ditarik otomatis (artikel, unggahan IG/TikTok via Apify, KOL, Maps, iklan, chat, survei, pengingat, follow-up).
+- **Semua agen AI wajib berorientasi target marketing bulan ini tercapai**: `Funnel::aiGoal()` dimasukkan ke laporan AI mingguan (bagian "Target bulan ini"), Asisten Manager, riset kata kunci, penulis Maps, dan KOL Scout. Chat AI ke pelanggan tidak diberi target (jangan menekan pelanggan).
+
 ## 6. Website publik
 - UI tombol WA bawah dan animasinya sudah final. Jangan diubah.
 - Tidak ada harga dan tidak ada formulir.

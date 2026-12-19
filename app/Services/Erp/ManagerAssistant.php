@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Transaction;
 use App\Models\Visit;
 use App\Services\AiAnalyst;
+use App\Support\Funnel;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -92,7 +93,9 @@ class ManagerAssistant
             .'Jawab dalam Bahasa Indonesia sederhana, ringkas, dan tegas seperti manajer kepada pemilik: mulai dengan kesimpulan, sebut angka dari data, '
             .'lalu beri maksimal 3 langkah tindakan konkret (siapa, apa, kapan). Jangan mengarang angka; bila data tidak ada, katakan terus terang dan sarankan cara mencatatnya. '
             .'Uang dalam Rupiah (Rp 1.250.000). Terapis disebut dengan kodenya persis (mis. "Terapis A"). Jangan menyarankan klaim palsu, testimoni palsu, atau menyebut semua terapis wanita. '
-            .'Hindari tabel lebar; pakai poin pendek. Data bisnis terbaru (JSON):'."\n".json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            .'Hindari tabel lebar; pakai poin pendek. '
+            .'Untuk soal marketing, penjualan, atau pelanggan baru: '.rescue(fn () => Funnel::aiGoal(), '', false).' '
+            .'Data bisnis terbaru (JSON):'."\n".json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $convo = collect($history)->take(-6)->map(fn ($m) => ($m['role'] === 'user' ? 'Owner: ' : 'Kamu: ').self::mask($m['text'], $codes))->implode("\n\n");
         $answer = AiAnalyst::complete($system, ($convo ? "Percakapan sebelumnya:\n$convo\n\n" : '').'Pertanyaan Owner: '.self::mask($question, $codes), 0.5);
 

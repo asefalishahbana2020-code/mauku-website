@@ -169,17 +169,32 @@ class TrustBuild
         $ig = $site->handle('instagram');
         $tt = $site->handle('tiktok');
         $row = [];
+        $posts = []; // unggahan Mauku sendiri (untuk funnel: aksi & hasil konten organik)
         if ($ig !== '') {
             $p = Apify::run(Apify::ACTORS['ig_profile'], ['usernames' => [$ig]], 1)[0] ?? null;
             if (isset($p['followersCount'])) {
                 $row['ig'] = (int) $p['followersCount'];
             }
+            foreach ((array) ($p['latestPosts'] ?? []) as $x) {
+                if (is_array($x) && ! empty($x['timestamp'])) {
+                    $posts[] = ['p' => 'ig', 't' => (string) $x['timestamp'], 'v' => (int) ($x['videoPlayCount'] ?? $x['videoViewCount'] ?? $x['likesCount'] ?? 0)];
+                }
+            }
         }
         if ($tt !== '') {
-            $v = Apify::run(Apify::ACTORS['tt_profile'], ['profiles' => [$tt], 'resultsPerPage' => 1, 'shouldDownloadVideos' => false, 'shouldDownloadCovers' => false], 1)[0] ?? null;
+            $vids = Apify::run(Apify::ACTORS['tt_profile'], ['profiles' => [$tt], 'resultsPerPage' => 30, 'shouldDownloadVideos' => false, 'shouldDownloadCovers' => false], 30);
+            $v = $vids[0] ?? null;
             if (isset($v['authorMeta']['fans'])) {
                 $row['tt'] = (int) $v['authorMeta']['fans'];
             }
+            foreach ($vids as $x) {
+                if (is_array($x) && ! empty($x['createTimeISO'])) {
+                    $posts[] = ['p' => 'tt', 't' => (string) $x['createTimeISO'], 'v' => (int) ($x['playCount'] ?? 0)];
+                }
+            }
+        }
+        if ($ig !== '' || $tt !== '') {
+            Setting::putMany(['trust_posts' => json_encode(array_slice($posts, 0, 60))]);
         }
         if (! $row) {
             return null;
