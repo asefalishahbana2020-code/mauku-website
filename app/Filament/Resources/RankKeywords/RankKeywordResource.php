@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\RankKeywords;
 
+use App\Filament\Clusters\GoogleMaps;
 use App\Filament\Resources\RankKeywords\Pages\ManageRankKeywords;
 use App\Models\RankCheck;
 use App\Models\RankKeyword;
@@ -26,6 +27,8 @@ use Throwable;
 
 class RankKeywordResource extends Resource
 {
+    protected static ?string $cluster = GoogleMaps::class;
+
     use RoleGate;
 
     protected static ?string $model = RankKeyword::class;
@@ -38,11 +41,9 @@ class RankKeywordResource extends Resource
 
     protected static ?string $navigationLabel = 'Posisi Google Maps';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Google Maps';
-
     protected static ?string $slug = 'posisi-google-maps';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
     public static function getNavigationBadge(): ?string
     {

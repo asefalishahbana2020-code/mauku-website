@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\GbpPosts;
 
+use App\Filament\Clusters\GoogleMaps;
 use App\Filament\Resources\GbpPosts\Pages\ManageGbpPosts;
 use App\Models\GbpPost;
 use App\Models\Visit;
@@ -30,6 +31,8 @@ use Illuminate\Support\Str;
 
 class GbpPostResource extends Resource
 {
+    protected static ?string $cluster = GoogleMaps::class;
+
     use RoleGate;
 
     protected static ?string $model = GbpPost::class;
@@ -42,11 +45,9 @@ class GbpPostResource extends Resource
 
     protected static ?string $navigationLabel = 'Postingan Google Maps';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Google Maps';
-
     protected static ?string $slug = 'postingan-google-maps';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     public static function getNavigationBadge(): ?string
     {

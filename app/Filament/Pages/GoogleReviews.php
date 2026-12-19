@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Clusters\GoogleMaps;
 use App\Models\Setting;
 use App\Support\ReviewLink;
 use App\Support\RoleGate;
@@ -18,17 +19,17 @@ use Illuminate\Support\Facades\DB;
 /** Tambah ulasan Google: link pendek, QR cetak, pesan WA, dan hitungan klik. */
 class GoogleReviews extends Page
 {
+    protected static ?string $cluster = GoogleMaps::class;
+
     use RoleGate;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
     protected static ?string $navigationLabel = 'Minta ulasan Google';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
-
     protected static ?string $title = 'Tambah ulasan Google';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'ulasan-google';
 

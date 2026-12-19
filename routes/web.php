@@ -192,3 +192,8 @@ Route::fallback(function () use ($kolRedirect) {
 foreach (['kol' => 'kol', 'media-lokal' => 'media-lokal', 'kol-posting' => 'kol-posting', 'laporan-kol' => 'laporan-kol'] as $old => $new) {
     Route::redirect('/admin/'.$old, '/admin/kol-media/'.$new, 301);
 }
+
+// Menu Google Maps dipindah ke Social Proof & Branding (tab): alamat lama tetap jalan
+foreach (['postingan-google-maps', 'posisi-google-maps', 'ulasan-google'] as $old) {
+    Route::redirect('/admin/'.$old, '/admin/google-maps/'.$old, 301);
+}
