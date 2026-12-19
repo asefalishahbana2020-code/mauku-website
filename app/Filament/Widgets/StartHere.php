@@ -20,6 +20,7 @@ use App\Filament\Resources\Services\ServiceResource;
 use App\Models\GalleryImage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Services\Apify;
 use App\Services\GscApi;
 use App\Support\Access;
 use Filament\Widgets\Widget;
@@ -79,6 +80,9 @@ class StartHere extends Widget
             ['done' => filled(Setting::get('ai_api_key')) || filled(Setting::get('ai_gemini_key')), 'title' => 'Aktifkan asisten AI',
                 'why' => 'Untuk laporan mingguan, cari KOL dan menulis halaman SEO otomatis.',
                 'url' => TechSettings::getUrl(), 'btn' => 'Isi API key'],
+            ['done' => Apify::enabled() && blank(Setting::get('apify_error')), 'title' => 'Sambungkan data asli KOL (Apify)',
+                'why' => 'Wajib: followers, engagement & views KOL diisi angka asli otomatis, akun pesaing & followers palsu tersaring, angka posting KOL terisi sendiri. Di halaman KOL klik tombol "Data asli (Apify)".',
+                'url' => KolResource::getUrl('index'), 'btn' => 'Sambungkan'],
             ['done' => filled(Setting::get('ga4_id')) || filled(Setting::get('meta_pixel_id')) || filled(Setting::get('tiktok_pixel_id')), 'title' => 'Pasang kode iklan (jika beriklan)',
                 'why' => 'Agar Google/Meta/TikTok tahu iklan mana yang menghasilkan chat.',
                 'url' => AdSettings::getUrl(), 'btn' => 'Pasang kode', 'optional' => true],
@@ -96,7 +100,7 @@ class StartHere extends Widget
             ['icon' => 'heroicon-o-newspaper', 'title' => 'Promosi di media lokal', 'text' => 'Akun info kota, media berita, grup komunitas.', 'url' => MediaResource::getUrl('index')],
             ['icon' => 'heroicon-o-star', 'title' => 'Tambah ulasan Google', 'text' => 'QR kasir, kartu home care, pesan WA minta ulasan.', 'url' => GoogleReviews::getUrl()],
             ['icon' => 'heroicon-o-map-pin', 'title' => 'Posting di Google Maps', 'text' => 'AI menulis postingan mingguan, Bapak tinggal salin.', 'url' => GbpPostResource::getUrl('index')],
-            ['icon' => 'heroicon-o-video-camera', 'title' => 'Catat hasil posting KOL', 'text' => 'Isi views, tekan +1 Chat / +1 Booking.', 'url' => KolPostResource::getUrl('index')],
+            ['icon' => 'heroicon-o-video-camera', 'title' => 'Catat hasil posting KOL', 'text' => 'Views & like terisi otomatis (Apify), tekan +1 Chat / +1 Booking.', 'url' => KolPostResource::getUrl('index')],
             ['icon' => 'heroicon-o-sparkles', 'title' => 'Baca saran AI', 'text' => 'Ringkasan mingguan: apa yang jalan, apa yang perlu diubah.', 'url' => AiReports::getUrl()],
         ];
     }
