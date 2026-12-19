@@ -8,6 +8,7 @@ use App\Filament\Resources\Kols\Pages\ManageMedia;
 use App\Models\Kol;
 use App\Models\KolPost;
 use App\Services\AiAnalyst;
+use App\Services\Apify;
 use App\Services\KolScout;
 use App\Services\KolVision;
 use App\Support\RoleGate;
@@ -200,8 +201,9 @@ class KolResource extends Resource
                     }),
                 TextColumn::make('followers')->label('Followers')->sortable()
                     ->state(fn (Kol $r) => $r->followers === null ? '–' : ($r->isEstimated('followers') ? '≈ ' : '').number_format($r->followers, 0, ',', '.'))
-                    ->tooltip(fn (Kol $r) => $r->isEstimated('followers') ? 'Perkiraan AI' : null)
-                    ->description(fn (Kol $r) => $r->tier()),
+                    ->tooltip(fn (Kol $r) => $r->isEstimated('followers') ? 'Perkiraan AI' : (Apify::summary($r) ? 'Data asli Apify ('.$r->apify_at->translatedFormat('d M').'): '.Apify::summary($r) : null))
+                    ->description(fn (Kol $r) => trim($r->tier().(Apify::summary($r) ? (($r->apify_stats['flags'] ?? []) ? ' · ⚠ cek' : ' · ✓ asli') : (($r->apify_stats['missing'] ?? false) ? ' · ✗ akun tidak ditemukan' : '')), ' ·'))
+                    ->color(fn (Kol $r) => ($r->apify_stats['flags'] ?? []) ? 'warning' : null),
                 TextColumn::make('rate')->label('Rate')->sortable()
                     ->state(fn (Kol $r) => $r->totalRate() === null ? '–' : ($r->isEstimated('rate') ? '≈ ' : '').self::rp($r->totalRate()))
                     ->color(fn (Kol $r) => $r->totalRate() === null ? 'gray' : null)
@@ -287,10 +289,10 @@ class KolResource extends Resource
                         ->action(fn (Kol $record, array $data) => $record->update(['outreach_draft' => $data['outreach_draft'] ?: null])),
                     Action::make('analyze')->label('Analisa metrik')->icon(Heroicon::OutlinedChartBar)->color('info')
                         ->disabled(! KolScout::enabled())
-                        ->tooltip(KolScout::enabled() ? 'AI cek akun di internet: pengikut, views, aktivitas, cocok atau tidak' : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
+                        ->tooltip(KolScout::enabled() ? (Apify::enabled() ? 'Ambil data asli (Apify) lalu AI menilai: cocok atau tidak, rate wajar, ide konten' : 'AI cek akun di internet: pengikut, views, aktivitas, cocok atau tidak') : 'Isi token Gemini di Pengaturan › WhatsApp & AI › Token AI')
                         ->requiresConfirmation()->modalIcon(Heroicon::OutlinedChartBar)
                         ->modalHeading(fn (Kol $r) => 'Analisa metrik – '.$r->name)
-                        ->modalDescription('AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Semua metrik wajib terisi; angka yang hanya perkiraan diberi tanda ≈ dan perlu dikonfirmasi ke KOL. Butuh ±20–60 detik.')
+                        ->modalDescription(fn () => (Apify::enabled() ? 'Followers, engagement & rata-rata views diambil ASLI dari profil (Apify), lalu AI menilai kecocokan, rate wajar & ide konten. % penonton lokal & wanita tetap perkiraan (≈) sampai ada screenshot Insights dari KOL. Butuh ±30–90 detik.' : 'AI mencari info publik akun ini (pengikut, rata-rata views, engagement, aktivitas) lalu mengisi angka yang ditemukan. Semua metrik wajib terisi; angka yang hanya perkiraan diberi tanda ≈ dan perlu dikonfirmasi ke KOL. Butuh ±20–60 detik.'))
                         ->modalSubmitActionLabel('Analisa sekarang')
                         ->action(function (Kol $record) {
                             try {
@@ -301,6 +303,7 @@ class KolResource extends Resource
                                 return;
                             }
                             $lines = collect($r['filled'])->map(fn ($v, $k) => '• '.(ReadInsightsAction::LABELS[$k] ?? $k).': <b>'.($k === 'contact' ? e($v) : ($k === 'engagement_rate' ? str_replace('.', ',', (string) $v).'%' : number_format($v, 0, ',', '.'))).'</b>')->implode('<br>');
+                            $lines = ($r['real'] ? '✓ <b>Data asli</b>: '.e($r['real']).'<br>' : '').($r['apify_note'] ? '⚠ '.e($r['apify_note']).'<br>' : '').$lines;
                             Notification::make()->title('Hasil: '.$r['verdict'])
                                 ->{in_array($r['verdict'], ['kurang cocok', 'akun usaha/pesaing'], true) ? 'warning' : 'success'}()
                                 ->body(new HtmlString(($lines ? $lines.'<br><br>' : 'Angka tidak ditemukan di internet.<br><br>').nl2br(e($r['summary'])).'<br><br><i>Angka dari internet = perkiraan. Pastikan dengan screenshot Insights dari KOL.</i>'))

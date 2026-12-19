@@ -46,6 +46,9 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - KOL atau media tanpa nomor telepon/WA **tidak disimpan**. Link WA (wa.me) dibuat otomatis, dan nomornya dicek sebagai nomor HP Indonesia yang valid. Email tidak perlu.
 - Alur cepat: tempel balasan KOL, lalu AI mengisi kolom-kolomnya.
 - Link khusus KOL/Media (maukusalonspa.id/nama, /ig, /tt) dan kode voucher **baru dibuat (tidak dibuat sama sekali sebelumnya) setelah status Deal** (deal, visit, posting, selesai). Sebelum Deal: tidak muncul di tabel, form, Halaman & SEO, atau pesan ajakan, dan linknya belum aktif.
+- **Data asli lewat Apify** (Owner, 2026-12-19: "integrasikan sistem kita ke APIFY dan buatkan pengaturan setup"; "kita pakai 1 akun saja"): followers, engagement, rata-rata views, keaktifan, dan tanda followers palsu diambil dari profil publik IG/TikTok (`App\Services\Apify`), menggantikan perkiraan "≈". KOL baru diisi otomatis (±15 menit), data disegarkan 30 hari sekali, angka posting KOL tiap 3 hari selama 30 hari pertama. Akun usaha sejenis otomatis dipindah ke "Tidak lanjut".
+- Apify **satu akun saja** (jangan pernah membuat banyak akun untuk kredit gratis; itu melanggar aturan Apify). Hemat: robot resmi IG (1 hasil = profil + ±12 postingan), tidak diambil ulang dalam 30 hari, maks 10 akun per putaran, ada **rem otomatis** sebelum batas pemakaian bulanan (default $4,5 dari kredit gratis $5).
+- Demografi pengikut (% lokal, % wanita) **tidak publik**, jadi tidak bisa ditarik Apify. Tetap dari screenshot Insights KOL (tombol "Isi dari balasan KOL"); sebelum itu ditandai "≈".
 
 ## 5. SEO
 - Satu halaman = **satu** kata kunci lokal.

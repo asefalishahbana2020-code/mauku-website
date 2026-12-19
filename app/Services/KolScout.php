@@ -6,6 +6,7 @@ use App\Models\Kol;
 use App\Models\Setting;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
  * Cari KOL & media lokal memakai Gemini + Google Search (grounding),
@@ -162,12 +163,25 @@ P;
     public static function analyze(Kol $k): array
     {
         $key = self::key() ?? throw new RuntimeException('Isi token Gemini dulu di Pengaturan › WhatsApp & AI › Token AI.');
-        @set_time_limit(150);
+        @set_time_limit(300);
+        $apifyNote = null;
+        if (Apify::enabled() && Apify::supports($k) && (! $k->apify_at || $k->apify_at->lt(now()->subDay()))) {
+            try {
+                Apify::enrichMany([$k]); // angka asli dulu (followers, engagement, views), baru dinilai AI
+                $k->refresh();
+            } catch (Throwable $e) {
+                $apifyNote = 'Data asli Apify belum bisa diambil: '.$e->getMessage();
+            }
+        }
+        $real = Apify::summary($k);
+        $bio = $real ? Str::limit((string) ($k->apify_stats['bio'] ?? ''), 300) : '';
+        $realLine = $real ? "DATA ASLI dari profil (Apify, PASTI, jangan diubah, jangan diberi tanda perkiraan): {$real}.".($bio !== '' ? " Bio: \"{$bio}\"." : '').' Pakai angka ini untuk followers, avg_views & engagement_rate, lalu fokus menilai kecocokan, audiens, rate wajar & risiko.' : '';
         $who = trim($k->name.' '.($k->handle ?? '').' '.(Kol::PLATFORMS[$k->platform] ?? $k->platform).' '.($k->profileUrl() ?? ''));
         $prompt = <<<P
 Kamu ahli strategi influencer marketing senior (10+ tahun menangani brand kecantikan & wellness lokal di Indonesia), bekerja untuk Mauku Salon & Spa cabang {$k->branch} (spa & pijat khusus wanita dan anak, store dan home care, transport gratis). Berpikir seperti marketer yang memegang budget: fokus ke apakah akun ini bisa mendatangkan chat WA & booking, bukan sekadar angka besar.
 Patokan: engagement sehat ≥ 3% (nano/mikro), views reels ≥ 20% pengikut bagus; waspadai pengikut palsu (pengikut besar tapi like/komen sangat kecil), akun giveaway/endorse berlebihan, konten tidak relevan dengan wanita/ibu.
 Cari dengan Google Search info PUBLIK terbaru akun ini: {$who}
+{$realLine}
 Nilai: jumlah pengikut, rata-rata views video/reels terbaru, perkiraan engagement rate (%), seberapa aktif posting, topik konten, apakah audiensnya kemungkinan wanita & warga {$k->branch}, dan apakah ini akun usaha/brand (salon/spa/pijat = pesaing).
 ATURAN: SEMUA angka berikut WAJIB diisi (tidak boleh null): followers, avg_views, engagement_rate, audience_local_pct, audience_female_pct, rate.
 Pakai angka nyata dari hasil pencarian bila ada. Bila tidak ada, beri PERKIRAAN terbaik seorang marketer berpengalaman (dari ukuran akun, like/komen yang terlihat, bahasa & lokasi konten, topik yang disukai wanita/ibu), lalu tulis nama field-nya di "estimated". Jangan menyamarkan perkiraan sebagai angka pasti.
@@ -202,6 +216,11 @@ P;
                 'int' => (int) $v, 'pct' => (int) round($v), default => round((float) $v, 2)
             };
             $est = array_diff($est, [$f]);
+            if ($real && in_array($f, ['followers', 'engagement_rate', 'avg_views'], true) && $k->{$f} !== null) {
+                unset($filled[$f]); // angka asli Apify tidak ditimpa perkiraan
+
+                continue;
+            }
             if (in_array($f, (array) ($data['estimated'] ?? []), true) || in_array($f, ['audience_local_pct', 'audience_female_pct', 'rate'], true)) {
                 $est[] = $f; // % penonton & rate tidak pernah publik → selalu perkiraan
             }
@@ -234,7 +253,7 @@ P;
             Kol::$aiWriting = false;
         }
 
-        return ['filled' => $filled, 'summary' => $summary, 'verdict' => $verdict];
+        return ['filled' => $filled, 'summary' => $summary, 'verdict' => $verdict, 'real' => $real, 'apify_note' => $apifyNote];
     }
 
     /**

@@ -9,7 +9,7 @@ class KolPost extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['posted_at' => 'datetime', 'snapshots' => 'array'];
+    protected $casts = ['posted_at' => 'datetime', 'snapshots' => 'array', 'apify_at' => 'datetime'];
 
     public const FORMATS = ['promote' => 'Paid promote (repost konten)', 'reel' => 'Reels', 'tiktok' => 'Video TikTok', 'story' => 'Story', 'feed' => 'Foto feed', 'carousel' => 'Karosel', 'live' => 'Live', 'artikel' => 'Artikel berita', 'grup' => 'Posting grup'];
 

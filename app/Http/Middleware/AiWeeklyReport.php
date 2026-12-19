@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\AdSpendSync;
 use App\Services\AiAnalyst;
+use App\Services\Apify;
 use App\Services\ArticleAutopilot;
 use App\Services\Backup;
 use App\Services\CsWa\CsAi;
@@ -51,6 +52,10 @@ class AiWeeklyReport
         }
         try {
             AdSpendSync::maybeSync();
+        } catch (Throwable) {
+        }
+        try {
+            Apify::maybeSync();
         } catch (Throwable) {
         }
         try {
