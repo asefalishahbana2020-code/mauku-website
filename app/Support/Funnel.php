@@ -36,7 +36,8 @@ class Funnel
     /** Porsi ideal per bulan. */
     public const CONTENT_MIX = ['tofu' => 50, 'mofu' => 30, 'bofu' => 20];
 
-    public const AD_MIX = ['tofu' => 20, 'mofu' => 30, 'bofu' => 50];
+    /** Cadangan bila anggaran iklan belum diisi. TOFU tanpa iklan: diisi organik + KOL + media lokal. */
+    public const AD_MIX = ['tofu' => 0, 'mofu' => 30, 'bofu' => 70];
 
     /** Target awal (bulan 1) untuk 1 Outlet; bisa diubah di "Atur target". */
     public const DEFAULT_TARGETS = [
@@ -244,18 +245,18 @@ class Funnel
             'organic' => ['Reels & TikTok organik', 0, 'Gratis, dibuat tim sendiri'],
             'kol_tofu' => ['KOL mikro lokal (±3 vlog)', 1500000, 'Perkiraan ±Rp 500 rb per KOL mikro; barter bisa lebih hemat'],
             'media' => ['Media lokal (±2 unggahan)', 500000, 'Perkiraan ±Rp 250 rb per unggahan'],
-            'ads_tofu' => ['Iklan tayangan video', 600000, '20% dari anggaran iklan'],
+            'ads_tofu' => ['Iklan tayangan video', 0, 'Tanpa iklan: TOFU diisi organik, KOL & media lokal'],
         ],
         'mofu' => [
             'reviews' => ['Ulasan Google', 0, 'Gratis, dilarang memberi hadiah'],
             'maps' => ['Postingan Google Maps (AI)', 0, 'Gratis'],
             'kol_mofu' => ['Review jujur KOL (story)', 0, 'Biasanya satu paket dengan vlog KOL'],
-            'ads_mofu' => ['Iklan retargeting', 900000, '30% dari anggaran iklan'],
+            'ads_mofu' => ['Iklan Meta: retargeting + bukti sosial lokal', 1200000, '±Rp 40 rb/hari · ulasan asli ke warga radius 5–10 km'],
         ],
         'bofu' => [
             'art_local' => ['Artikel SEO lokal (AI)', 0, 'Gratis selama kuota Gemini cukup'],
-            'ads_wa' => ['Iklan klik-ke-WhatsApp', 1000000, 'Bagian terbesar dari 50% iklan BOFU'],
-            'ads_search' => ['Google Search Ads', 500000, 'Hanya jam buka, kata kunci lokal'],
+            'ads_wa' => ['Iklan Meta klik-ke-WhatsApp', 1300000, '±Rp 43 rb/hari · audiens yang sudah kenal Mauku'],
+            'ads_search' => ['Google Search Ads', 1500000, 'Rp 50 rb/hari · jam buka, kata kunci lokal'],
             'chat_ai' => ['Chat AI WhatsApp (Sendwia)', null, 'Isi biaya langganan Sendwia'],
         ],
         'loyal' => [
@@ -264,6 +265,21 @@ class Funnel
             'apify' => ['Data asli KOL & ulasan (Apify)', 0, 'Gratis, kredit $5 per bulan'],
         ],
     ];
+
+    /** Porsi ideal iklan per tahap, dihitung dari rencana anggaran iklan (ads_*). */
+    public static function adMix(): array
+    {
+        $n = ['tofu' => 0, 'mofu' => 0, 'bofu' => 0];
+        foreach (self::budget() as $stage => $b) {
+            foreach ($b['items'] as $k => $i) {
+                if (str_starts_with($k, 'ads_') && isset($n[$stage])) {
+                    $n[$stage] += (int) $i['amount'];
+                }
+            }
+        }
+
+        return array_sum($n) ? self::pct($n) : self::AD_MIX;
+    }
 
     /** Anggaran per kanal (default + yang diubah pemilik) dan aktual 30 hari per tahap. */
     public static function budget(): array
@@ -308,7 +324,7 @@ class Funnel
             'porsi_konten_aktual_%' => self::pct($m['content']),
             'porsi_konten_ideal_%' => self::CONTENT_MIX,
             'porsi_iklan_aktual_%' => self::pct($m['ads']),
-            'porsi_iklan_ideal_%' => self::AD_MIX,
+            'porsi_iklan_ideal_%' => self::adMix(),
             'kampanye_iklan_belum_berlabel' => $m['unlabeled'],
             'anggaran_per_bulan' => collect(self::budget())->map(fn ($b) => ['total_rencana' => $b['total'], 'aktual_30_hari' => $b['actual'],
                 'kanal' => collect($b['items'])->map(fn ($i) => $i['amount'] === null ? 'belum diisi' : ($i['free'] ? 'gratis' : $i['amount']))->all()])->all(),

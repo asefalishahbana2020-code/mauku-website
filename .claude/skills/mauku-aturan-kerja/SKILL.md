@@ -100,7 +100,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Peta kanal: artikel SEO edukasi = TOFU; artikel membandingkan = MOFU; artikel lokal "mau booking" = BOFU; KOL = TOFU/MOFU/BOFU (field Tujuan konten); postingan Google Maps = MOFU; iklan tayangan = TOFU, retargeting = MOFU, klik-ke-WA & Google Search = BOFU; ulasan Google = MOFU; Chat AI WA = BOFU; pengingat, sapa ulang, minta ulasan = LOYAL.
 - Aturan isi: TOFU kenalkan tanpa jualan · MOFU edukasi + bukti asli · BOFU ajakan jelas chat admin.
 - Kode: `App\Support\Funnel` (ofIntent, ofCampaign, aiRule, actual, mix, targets). Niat kata kunci = tahap (info=TOFU, banding=MOFU, booking=BOFU). Semua prompt AI penulis (SeoWriter, GbpWriter) memakai `Funnel::aiRule()`.
-- Jadwal artikel default "Ikuti funnel lokal": pilih tahap yang paling kurang dari porsi ideal konten 50/30/20. Porsi ideal iklan 20/30/50.
+- Jadwal artikel default "Ikuti funnel lokal": pilih tahap yang paling kurang dari porsi ideal konten 50/30/20. TOFU tanpa iklan (diisi organik, KOL, media lokal); porsi ideal iklan dihitung dari rencana anggaran (awal: MOFU Meta Rp 1,2 jt, BOFU Meta klik-WA Rp 1,3 jt, Google Search Rp 50 rb/hari).
 - Kampanye iklan dibaca tahapnya dari nama (kata TOFU/MOFU/BOFU atau retarget/WA/awareness); yang belum berlabel diberi peringatan.
 - Menu: Funnel Marketing › Funnel Lokal (/admin/funnel-lokal): aktual 30 hari vs target (Atur target), porsi konten & iklan.
 - Anggaran per kanal per bulan (Atur anggaran): kanal gratis ditulis "Gratis" (isi 0), biaya tidak diketahui "belum diisi" (kosong), sisanya perkiraan ideal 1 Outlet; dibandingkan dengan aktual (iklan + biaya KOL 30 hari).

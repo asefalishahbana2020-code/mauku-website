@@ -126,7 +126,7 @@ a.fn-chip:hover{background:var(--c);color:#fff}
       <b>Konten aktual</b>
       <div class="fn-stack">@forelse (array_filter($contentPct) as $k => $v)<div style="width:{{ $v }}%;background:{{ $col[$k] }}">{{ strtoupper($k) }} {{ $v }}%</div>@empty<div style="color:#555">Belum ada konten 30 hari ini</div>@endforelse</div>
       <b>Iklan ideal</b>
-      <div class="fn-stack">@foreach ($idealAds as $k => $v)<div style="width:{{ $v }}%;background:{{ $col[$k] }}">{{ strtoupper($k) }} {{ $v }}%</div>@endforeach</div>
+      <div class="fn-stack">@foreach (array_filter($idealAds) as $k => $v)<div style="width:{{ $v }}%;background:{{ $col[$k] }}">{{ strtoupper($k) }} {{ $v }}%</div>@endforeach</div>
       <b>Iklan aktual</b>
       <div class="fn-stack">@forelse (array_filter($adPct) as $k => $v)<div style="width:{{ $v }}%;background:{{ $col[$k] }}">{{ strtoupper($k) }} {{ $v }}%</div>@empty<div style="color:#555">{{ $adTotal ? 'Kampanye belum berlabel' : 'Belum ada data belanja iklan' }}</div>@endforelse</div>
     </div>

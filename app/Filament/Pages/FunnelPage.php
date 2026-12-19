@@ -140,7 +140,7 @@ class FunnelPage extends Page
             'adNone' => $m['ads']['none'],
             'unlabeled' => $m['unlabeled'],
             'idealContent' => Funnel::CONTENT_MIX,
-            'idealAds' => Funnel::AD_MIX,
+            'idealAds' => Funnel::adMix(),
             'custom' => Funnel::customTargets(),
             'budget' => $budget = Funnel::budget(),
             'budgetTotal' => $bt = (int) collect($budget)->sum('total'),
