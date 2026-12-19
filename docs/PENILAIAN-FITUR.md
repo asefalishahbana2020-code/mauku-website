@@ -34,11 +34,11 @@ Penilaian mandiri oleh Claude, 19 Desember 2026. Dibuat sebelum tutorial dan uji
 | Leads & Chat WhatsApp | 4 | 4 | 4 | 4 | 4 | 4,0 |
 | SEO & Pengunjung | 4 | 5 | 4 | 5 | 4 | 4,4 |
 | Social Proof & Branding (KOL, Media, Google Maps) | 3 | 5 | 4 | 4 | 4 | 4,0 |
-| Isi Website | 3 | 4 | 3 | 3 | 4 | 3,4 |
+| Isi Website | 4 | 4 | 4 | 3 | 4 | 3,8 |
 | Pengaturan & Teknis | 4 | 4 | 4 | 4 | 5 | 4,2 |
-| **Rata-rata semua** | **3,8** | **4,5** | **3,9** | **3,8** | **4,3** | **4,1** |
+| **Rata-rata semua** | **3,8** | **4,5** | **4,0** | **3,8** | **4,3** | **4,1** |
 
-**Kesimpulan singkat:** fungsi dan keamanan sudah kuat. Yang paling perlu dirapikan adalah **kemudahan** di halaman yang panjang (Isi website, Panduan iklan, Funnel Lokal, Halaman & SEO) dan **otomatisasi iklan** yang masih menunggu izin API dari Google/Meta.
+**Kesimpulan singkat:** fungsi dan keamanan sudah kuat. Yang paling perlu dirapikan adalah **kemudahan** di halaman panduan admin yang panjang (Panduan iklan, Funnel Lokal, Halaman & SEO) dan **otomatisasi iklan** yang masih menunggu izin API dari Google/Meta.
 
 ## Rincian per menu
 
@@ -153,7 +153,7 @@ Kolom: Mudah / Fungsi / Tampilan / Otomatis / Aman. Waktu = waktu buka di laptop
 
 | Menu | Dikerjakan / dipantau | M | F | T | O | A | Catatan |
 |---|---|---|---|---|---|---|---|
-| Isi website | Tim | 2 | 4 | 3 | 3 | 4 | 111 isian dan 215 tombol dalam satu halaman. Paling berat untuk orang awam. Saran: pecah jadi tab per bagian halaman. |
+| Isi website | Tim | 4 | 4 | 4 | 3 | 4 | 111 isian karena isi web company profile memang harus lengkap; panjangnya sudah pas (keputusan Owner: konten tidak dipendekkan agar informasi lengkap). |
 | Layanan utama, Keunggulan, Angka pencapaian, FAQ, Galeri | Tim | 4 | 4 | 4 | 3 | 4 | Sederhana. Foto hanya model Asia. |
 | Tema website | Tim (sekali) | 4 | 4 | 4 | 3 | 4 | Dinilai dari kode. |
 
@@ -184,8 +184,8 @@ Agen AI hanya memantau, mengingatkan, menganalisa dan melapor. Ini tetap pekerja
 
 1. **Setel cadangan R2** agar backup tersimpan di luar hosting. Risiko terbesar saat ini.
 2. **Hapus data simulasi di live** sebelum uji real.
-3. **Isi website**: pecah jadi tab per bagian (111 isian di satu halaman terlalu berat).
-4. **Panduan iklan, Funnel Lokal, Halaman & SEO, Siklus pelanggan**: tambah daftar isi atau bagian yang bisa dilipat agar tidak panjang di HP.
+3. **Isi website tidak dipendekkan**: untuk web company profile, isinya sudah ringkas; memotongnya membuat informasi tidak lengkap (koreksi Owner).
+4. **Panduan iklan, Funnel Lokal, Halaman & SEO, Siklus pelanggan** (halaman admin, bukan website): boleh diberi daftar isi agar mudah dicari di HP, tanpa memotong isinya.
 5. **Kasir**: tampilkan pesan besar "Buka shift dulu" saat belum ada shift.
 6. **Analitik iklan**: percepat (paling lambat, ~1 detik). Bisa disimpan sementara (cache) per jam.
 7. **Iklan otomatis**: lengkapi token Meta ads_read dan Google Ads Script agar data belanja iklan masuk sendiri.

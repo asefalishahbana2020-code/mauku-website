@@ -30,6 +30,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 ## 2. Tampilan: ringkas dan simpel
 - "Halaman terlalu padat… buat ringkas dan simple." Orang yang tidak paham teknis harus tetap mengerti.
 - Subjudul halaman cukup satu kalimat pendek.
+- Isi website company profile (dan halaman admin "Isi website") JANGAN disarankan dipendekkan (Owner: "sudah sangat pendek untuk ukuran web compro, kalau pendek informasi yg disampaikan tidak lengkap"). Aturan "halaman pendek" berlaku untuk tampilan admin, bukan untuk kelengkapan isi website.
 - Detail tambahan disembunyikan: kolom tersembunyi secara bawaan, tooltip, atau `<details>`.
 - Aksi per baris dikumpulkan dalam satu tombol ⋮ (ActionGroup `iconButton`), dan tabel tidak boleh terpotong di kanan.
 - Bahasa Indonesia sehari-hari. Sapa pengguna dengan "Bapak".
