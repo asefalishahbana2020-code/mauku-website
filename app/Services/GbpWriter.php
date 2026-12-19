@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\GbpPost;
+use App\Models\SeoPage;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Support\MarketTarget;
@@ -63,7 +64,7 @@ class GbpWriter
     public static function auto(): GbpPost
     {
         $used = GbpPost::query()->latest()->limit(count(GbpPost::TYPES) - 1)->pluck('type')->all();
-        $type = collect(array_keys(GbpPost::TYPES))->first(fn ($t) => ! in_array($t, $used, true)) ?? 'layanan';
+        $type = collect(array_keys(GbpPost::TYPES))->reject(fn ($t) => $t === 'artikel')->first(fn ($t) => ! in_array($t, $used, true)) ?? 'layanan';
         $service = '';
         if (in_array($type, ['layanan', 'homecare', 'tips'], true)) {
             $recent = GbpPost::query()->latest()->limit(20)->pluck('topic')->implode(' ');
@@ -79,6 +80,35 @@ class GbpWriter
         self::$imageError = self::image($post);
 
         return $post;
+    }
+
+    /**
+     * Artikel baru terbit → postingan Google Maps yang merangkum artikel itu, TANPA token AI:
+     * teks dari judul + ringkasan + poin H2 artikel (sudah ditulis AI), foto artikel dipakai ulang,
+     * tombol "Pelajari lebih lanjut" menuju artikel. Satu artikel = satu postingan.
+     */
+    public static function fromArticle(SeoPage $a): ?GbpPost
+    {
+        if ($a->status !== 'published' || GbpPost::query()->where('seo_page_id', $a->id)->exists()) {
+            return null;
+        }
+        $sentences = fn (?string $t, int $n) => implode(' ', array_slice(preg_split('/(?<=[.!?])\s+/u', trim(strip_tags((string) $t))) ?: [], 0, $n));
+        $summary = trim((string) $a->meta_description) ?: $sentences($a->intro, 2);
+        if (mb_strlen($summary) < 120) {
+            $summary = trim($summary.' '.$sentences($a->intro, 2));
+        }
+        $points = collect($a->sections ?? [])->pluck('h2')->filter()->take(3)->map(fn ($h) => '• '.trim(strip_tags($h)))->implode("\n");
+        $body = self::clean($a->h1."\n\n".$summary.($points ? "\n\nDi artikel ini:\n".$points : '')
+            ."\n\nBaca selengkapnya lewat tombol di bawah, atau chat WhatsApp kami untuk tanya jadwal.");
+        if (mb_strlen($body) < 80) {
+            return null;
+        }
+
+        return GbpPost::create([
+            'type' => 'artikel', 'seo_page_id' => $a->id, 'url' => $a->url(),
+            'topic' => Str::limit('Artikel: '.$a->keyword, 195, ''), 'body' => $body,
+            'image' => $a->image ?: null, 'ai_generated' => true,
+        ]);
     }
 
     /** Pesan galat foto terakhir (null = foto berhasil). */

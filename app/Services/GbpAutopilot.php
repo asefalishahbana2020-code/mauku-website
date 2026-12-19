@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Filament\Resources\GbpPosts\GbpPostResource;
+use App\Models\GbpPost;
 use App\Models\Setting;
 use App\Services\CsWa\Sendwia;
 use Illuminate\Support\Carbon;
@@ -71,7 +72,15 @@ class GbpAutopilot
     public static function runOne(bool $publish): array
     {
         try {
-            $post = GbpWriter::auto();
+            // Hemat token: dahulukan postingan dari artikel yang belum tayang; AI menulis baru hanya bila stok habis.
+            $post = GbpPost::query()->whereNotNull('seo_page_id')->where('status', 'draft')->oldest()->first();
+            $fromArticle = (bool) $post;
+            if ($fromArticle && ! ($publish && GbpApi::connected())) {
+                Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · menunggu review: postingan dari artikel '.Str::limit($post->body, 50)]);
+
+                return ['text' => Str::limit($post->body, 120), 'live' => false, 'error' => null, 'photo' => (bool) $post->image, 'waiting' => true];
+            }
+            $post ??= GbpWriter::auto();
             $live = false;
             $err = null;
             if ($publish && GbpApi::connected()) {
@@ -85,7 +94,7 @@ class GbpAutopilot
             }
             Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · '.($live ? 'tayang di Google' : 'draft').': '.Str::limit($post->body, 60)]);
 
-            return ['text' => Str::limit($post->body, 120), 'live' => $live, 'error' => $err, 'photo' => GbpWriter::$imageError === null];
+            return ['text' => Str::limit($post->body, 120), 'live' => $live, 'error' => $err, 'photo' => $fromArticle ? (bool) $post->image : GbpWriter::$imageError === null];
         } catch (Throwable $e) {
             Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · gagal: '.mb_substr($e->getMessage(), 0, 150)]);
             Log::info('Jadwal postingan Google Maps gagal: '.$e->getMessage());

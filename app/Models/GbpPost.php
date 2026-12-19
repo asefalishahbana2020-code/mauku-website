@@ -19,6 +19,7 @@ class GbpPost extends Model
         'musim' => 'Momen / musiman',
         'suasana' => 'Suasana store',
         'update' => 'Kabar terbaru',
+        'artikel' => 'Dari artikel',
     ];
 
     public const STATUSES = ['draft' => 'Siap direview', 'posted' => 'Sudah tayang'];
@@ -32,7 +33,9 @@ class GbpPost extends Model
     /** Link untuk tombol "Pelajari lebih lanjut" di postingan Google. */
     public function link(): string
     {
-        return rtrim(url('/'), '/').'/?utm_source=google-maps&utm_medium=post&utm_campaign='.$this->campaign();
+        $base = $this->url ?: rtrim(url('/'), '/').'/';
+
+        return $base.(str_contains($base, '?') ? '&' : '?').'utm_source=google-maps&utm_medium=post&utm_campaign='.$this->campaign();
     }
 
     public function imageUrl(): ?string

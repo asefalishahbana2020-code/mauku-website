@@ -80,6 +80,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Dibuat seperti menu Artikel (Owner: "saya seperti buat artikel itu sudah bagus"; "pakai kaidah full automation jangan ada manual kerjaan"): tombol "Buat postingan" tanpa isian (AI pilih jenis/layanan/persona/area sendiri, tulis teks + buat foto 4:3 dengan Gemini), lalu Review → "Tayangkan di Google".
 - Jadwal posting (hari & jam dipilih user, saran 2×/minggu) → tayang langsung di Google lewat API Google Business Profile (OAuth sekali dari akun pemilik; hanya refresh token disimpan, bukan sandi). Owner dikabari lewat WA.
 - Akses API Google Business Profile harus diajukan ke Google dulu. Sebelum disetujui/tersambung, postingan jadi draft dan bisa diposting manual (cadangan).
+- Hemat token (Owner setuju): setiap artikel terbit otomatis jadi postingan Google Maps TANPA panggilan AI (judul + ringkasan + poin H2, foto artikel dipakai ulang, tombol ke artikel). Jadwal mendahulukan postingan artikel yang belum tayang; AI menulis postingan baru hanya bila stok artikel habis.
 - Teks tanpa harga/diskon/telepon/link (aturan Google); tombol "Pelajari lebih lanjut" memakai link UTM per postingan.
 
 ## 6. Website publik

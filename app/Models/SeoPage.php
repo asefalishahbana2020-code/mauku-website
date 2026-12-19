@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\GbpWriter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,6 +21,12 @@ class SeoPage extends Model
             $p->slug = strtolower(trim($p->slug));
             if ($p->status === 'published' && ! $p->published_at) {
                 $p->published_at = now();
+            }
+        });
+        // Artikel baru terbit → otomatis jadi postingan Google Maps (tanpa token AI)
+        static::saved(function (SeoPage $p) {
+            if ($p->status === 'published' && ($p->wasRecentlyCreated || $p->wasChanged('status'))) {
+                rescue(fn () => GbpWriter::fromArticle($p), null, true);
             }
         });
     }
