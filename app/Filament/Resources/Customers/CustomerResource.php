@@ -77,6 +77,7 @@ class CustomerResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Nama')->weight('bold')->searchable()->description(fn (Customer $r) => $r->notes ? str($r->notes)->limit(40) : null),
                 TextColumn::make('phone')->label('WhatsApp')->searchable()->placeholder('–')->copyable(),
+                TextColumn::make('ref_code')->label('Kode Ajak Teman')->searchable()->placeholder('dibuat di struk berikutnya')->copyable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('balance')->label('Saldo & member')
                     ->state(fn (Customer $r) => Loyalty::balance($r->id))
                     ->formatStateUsing(fn ($state) => $state ? Erp::rp($state) : '–')

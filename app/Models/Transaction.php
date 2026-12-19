@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Transaction extends Model
 {
@@ -54,5 +55,10 @@ class Transaction extends Model
     public function voidedBy()
     {
         return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'referrer_id')->withTrashed();
     }
 }
