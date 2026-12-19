@@ -116,6 +116,10 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Insiden penting **wajib langsung dieskalasi ke grup** (±5 menit): fraud (oleh Manajer Keuangan) dan pelanggan kurang puas (oleh Manajer Operasional).
 - Manajer Operasional mengawal SOP setiap hari (hanya bila ada pelanggaran): absen telat/tidak hadir, kasir tidak ditutup, status booking tidak diperbarui, pengingat H-1, survei gagal/keluhan belum ditangani, stok menipis.
 - Kerja otomatis sistem (artikel, postingan Maps, data Apify, gagal tarik iklan) dilaporkan agen pemiliknya ke grup.
+- Agen punya nama manusia + wajah kartun (SVG buatan sendiri di public/img/agents, gaya orang Indonesia; bukan inisial/ikon), tetap berlabel "AI": Nadia (Konten & SEO), Raka (KOL & Media), Dimas (Iklan), Sinta (Manajer Operasional), Budi (Manajer Keuangan), Laras (Manajer Marketing). Disapa @nadia, @raka, dst.
+- Agen boleh saling berinteraksi (saling menyapa @nama minta data/bantuan), dibatasi maks 2 lompatan per rantai dan 20 balasan antar-agen per hari agar tidak berputar.
+- Menu "Asisten AI" dimatikan (digantikan Grup Tim AI). Catatan deploy: file yang DIHAPUS tidak ikut terhapus di hosting, jadi halaman lama dimatikan lewat canAccess/shouldRegisterNavigation = false, bukan dihapus.
+- Hal PENTING yang butuh Owner: agen menulis **@owner**. Muncul di kotak "Menunggu Bapak" (badge merah di menu) sampai ditandai Selesai. Fraud penting otomatis memanggil @owner.
 - Semua agen berorientasi target bulanan. Agen tidak memutuskan pengeluaran uang ("Perlu keputusan Bapak"). Data ke AI hanya agregat; nama terapis diganti kode.
 
 ## 6. Website publik
