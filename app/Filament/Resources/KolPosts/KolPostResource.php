@@ -42,11 +42,11 @@ class KolPostResource extends Resource
 
     protected static ?string $navigationLabel = 'Posting KOL & media';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
 
     protected static ?string $slug = 'kol-posting';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 7;
 
     private static array $memo = [];
 

@@ -28,11 +28,11 @@ class MarketTargetPage extends Page
 
     protected static ?string $navigationLabel = 'Target Pasar';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
 
     protected static ?string $title = 'Target Pasar';
 
-    protected static ?int $navigationSort = 0;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'target-pasar';
 

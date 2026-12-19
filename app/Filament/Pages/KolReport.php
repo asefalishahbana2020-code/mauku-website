@@ -19,11 +19,11 @@ class KolReport extends Page
 
     protected static ?string $navigationLabel = 'Laporan KOL & media';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
 
     protected static ?string $title = 'Laporan KOL & media';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 8;
 
     protected static ?string $slug = 'laporan-kol';
 

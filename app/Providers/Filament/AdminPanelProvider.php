@@ -103,7 +103,6 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Isi Website')->collapsible(),
                 NavigationGroup::make('SEO & Pengunjung')->collapsible(),
                 NavigationGroup::make('Google Maps')->collapsible(),
-                NavigationGroup::make('KOL & Media Lokal')->collapsible(),
                 NavigationGroup::make('Social Proof & Branding')->collapsible(),
                 NavigationGroup::make('Pengaturan')->collapsible(),
             ])

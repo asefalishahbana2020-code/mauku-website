@@ -55,7 +55,7 @@ class KolResource extends Resource
 
     protected static ?string $navigationLabel = 'KOL Lokal';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media Lokal';
+    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
 
     /** true = daftar Media Lokal (akun info, media berita, komunitas). */
     protected static bool $media = false;
@@ -72,7 +72,7 @@ class KolResource extends Resource
 
     protected static ?string $slug = 'kol';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 5;
 
     public static function branches(): array
     {

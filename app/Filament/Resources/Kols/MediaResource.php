@@ -21,7 +21,7 @@ class MediaResource extends KolResource
 
     protected static ?string $slug = 'media-lokal';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 6;
 
     protected static bool $media = true;
 }
