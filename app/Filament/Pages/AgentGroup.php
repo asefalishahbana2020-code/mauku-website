@@ -92,7 +92,7 @@ class AgentGroup extends Page
         $msg = AgentMessage::create(['agent' => null, 'user_id' => auth()->id(), 'kind' => 'chat', 'body' => Str::limit($text, 2000, '')]);
         $this->body = '';
         @set_time_limit(300); // agen yang disapa bisa meminta bantuan agen lain (maks 2 lompatan)
-        foreach (AgentTeam::mentioned($text) as $agent) {
+        foreach (AgentTeam::responders($text) as $agent) { // tanpa @nama: agen sesuai job desk menjawab sendiri
             AgentTeam::reply($agent, $msg);
         }
         AgentTeam::markRead((int) auth()->id());

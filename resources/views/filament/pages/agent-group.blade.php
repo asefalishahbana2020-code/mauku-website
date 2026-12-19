@@ -127,7 +127,7 @@
 
         <form wire:submit="send">
             <div class="ag-comp">
-                <textarea wire:model="body" rows="2" placeholder="Tulis pesan… sapa agen dengan @budi, @sinta, dll."
+                <textarea wire:model="body" rows="2" placeholder="Tulis pesan… agen yang sesuai job desk otomatis menjawab (boleh juga @budi, @sinta)"
                     x-on:keydown.enter="if(!$event.shiftKey){$event.preventDefault();$wire.send()}"></textarea>
                 <x-filament::button type="submit" wire:loading.attr="disabled" wire:target="send">
                     <span wire:loading.remove wire:target="send">Kirim</span>

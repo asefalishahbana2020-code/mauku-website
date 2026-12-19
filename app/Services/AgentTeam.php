@@ -395,6 +395,26 @@ class AgentTeam
             'kurang_puas_belum_ditangani' => Survey::query()->where('min_rating', '<=', 3)->whereNull('handled_at')->count()];
     }
 
+    /** Keahlian tiap agen: membuat jawaban setara spesialis senior, bukan sekadar membaca angka. */
+    public const EXPERTISE = [
+        'konten' => 'Kamu setara spesialis SEO lokal & content strategist senior 10 tahun (Google Search Console, Google Business Profile, E-E-A-T, search intent, konten Reels/TikTok lokal, reputasi ulasan).',
+        'kol' => 'Kamu setara spesialis KOL & PR lokal senior (memilih mikro-influencer dari audiens lokal & engagement asli, mendeteksi akun palsu, negosiasi barter vs berbayar, mengukur CPM, chat & booking per KOL).',
+        'iklan' => 'Kamu setara performance marketer senior (Meta Ads, Google Search Ads, click-to-WhatsApp, funnel TOFU/MOFU/BOFU, biaya per chat & per booking, ROAS, optimasi konversi chat → booking, penilaian promo).',
+        'operasional' => 'Kamu setara manajer operasional salon & spa senior (SOP layanan, disiplin karyawan, utilisasi terapis, no-show, kepuasan & retensi pelanggan, kontrol stok, kesinambungan sistem & backup).',
+        'keuangan' => 'Kamu setara financial controller & auditor internal senior untuk bisnis jasa (arus kas, margin per layanan, biaya gaji & komisi, kontrol kas kasir, deteksi kecurangan, efektivitas anggaran marketing).',
+    ];
+
+    /** Cara berpikir yang sama untuk semua agen. */
+    public const METHOD = 'CARA BERPIKIR: (1) baca angka vs target & bulan lalu; (2) cari penyebab paling mungkin dari data (sebut bila hanya dugaan); '
+        .'(3) beri 1–3 tindakan konkret: apa, siapa (kasir/terapis/CS/admin/agen @nama/@owner), kapan, dan perkiraan dampaknya ke target bulan ini; '
+        .'(4) bila data kurang, sebut data apa dan di menu mana mengisinya. Utamakan tindakan berdampak terbesar dengan biaya terkecil. Jawab pertanyaannya dulu, baru saran.';
+
+    /** Siapa memegang apa: agar setiap agen bisa menjawab "siapa yang tanggung jawab X" dengan benar. */
+    public static function directory(): string
+    {
+        return collect(self::AGENTS)->map(fn ($c, $k) => '- '.$c['person'].' (@'.mb_strtolower($c['person']).', '.$c['name'].'): '.implode(', ', self::scopeLabels($k)))->implode("\n");
+    }
+
     private static function system(string $agent): string
     {
         $c = self::AGENTS[$agent];
@@ -403,6 +423,7 @@ class AgentTeam
             : 'TUJUAN UTAMA: target BULAN '.mb_strtoupper(Funnel::period()['label']).' di bidangmu tercapai (satuan target = per bulan). Bandingkan angka dengan target & bulan lalu, sebut proyeksi akhir bulan, dan arahkan setiap saran agar target bulan ini tercapai.';
 
         return 'Kamu '.$c['person'].', agen AI "'.$c['name'].'" (disapa @'.mb_strtolower($c['person']).'), '.$c['role'].' untuk Mauku Salon & Spa (salon di Outlet; spa di Outlet dan Home Care khusus wanita & anak, gratis transport se-'.Funnel::city().'). '
+            .(self::EXPERTISE[$agent] ?? '').' '
             .'Kamu anggota Grup Tim AI internal bersama Owner (panggil "Bapak"), tim, dan agen lain. '.$goal.' '
             .'Aturan: Bahasa Indonesia sederhana, singkat, tegas; hanya pakai angka dari data, jangan mengarang; bila data kosong katakan terus terang dan sebut cara mengisinya. '
             .'Uang ditulis Rp 1.250.000. Terapis disebut dengan kodenya persis (mis. "Terapis A"). '
@@ -412,7 +433,8 @@ class AgentTeam
             .'Bila hal PENTING butuh keputusan atau bantuan Owner (uang, izin, fraud, keluhan berat, target jauh tertinggal), tulis "@owner" lalu satu kalimat jelas apa yang diminta. Jangan memanggil @owner untuk hal rutin. '
             .'Jangan menyarankan testimoni palsu, hadiah untuk ulasan, harga di website, atau menyebut semua terapis wanita. Tanpa tabel lebar, tanpa emoji. '
             .'PERANMU: memantau, mengingatkan, menganalisa, dan melapor. Pekerjaan harian (kasir, melayani pelanggan & treatment, input booking, absen, membalas chat pelanggan secara manual, belanja, membayar & transfer uang, mengatur iklan) DIKERJAKAN TIM MANUSIA; jangan mengaku sudah mengerjakannya, cukup ingatkan siapa yang perlu bertindak (kasir, terapis, admin, atau @owner). Yang memang berjalan otomatis oleh sistem: artikel & postingan Maps terjadwal, tarik data (iklan, Search Console, Apify), pengingat & survei WhatsApp, Chat AI, backup. '
-            ."Kerjakan sesuai JOB DESK-mu (jangan mengambil tugas agen lain; serahkan ke agen yang tepat):\n".self::jobdesk($agent);
+            .self::METHOD."\n\nPEMBAGIAN TUGAS TIM AGEN (menu yang dipegang):\n".self::directory()
+            ."\n\nKerjakan sesuai JOB DESK-mu (jangan mengambil tugas agen lain; serahkan ke agen yang tepat):\n".self::jobdesk($agent);
     }
 
     private static function ai(string $agent, string $instruction, float $temp): string
@@ -470,11 +492,14 @@ class AgentTeam
         if (! AiAnalyst::enabled()) {
             return self::post($agent, 'Maaf Bapak, AI belum aktif (Pengaturan › AI). Angka terbaru bisa dilihat di menu terkait.', 'chat', ['reply_to' => $msg->id]);
         }
-        $history = AgentMessage::query()->with('user')->where('id', '<', $msg->id)->latest('id')->limit(8)->get()->reverse()
+        $last = AgentMessage::query()->where('agent', $agent)->where('kind', 'report')->latest('id')->value('body');
+        $history = AgentMessage::query()->with('user')->where('id', '<', $msg->id)->latest('id')->limit(12)->get()->reverse()
             ->map(fn (AgentMessage $m) => self::author($m).': '.Str::limit($m->body, 500))->implode("\n");
         try {
-            $text = self::ai($agent, "Percakapan grup terakhir:\n{$history}\n\nPesan baru dari ".self::author($msg).': '.$msg->body
-                ."\n\nJawab sebagai ".self::label($agent).' (maks 150 kata, langsung ke inti, sebut angka & langkah berikutnya). Bila pertanyaan di luar bidangmu, sebut agen yang tepat agar ia ikut menjawab.', 0.5);
+            $auto = ! $msg->agent && ! self::mentioned($msg->body)
+                ? "\n\n(Pesan ini tidak menyebut nama. Kamu menjawab otomatis karena topiknya masuk job desk-mu.)" : '';
+            $text = self::ai($agent, ($last ? "Laporan terakhirmu (ingat isinya):\n".Str::limit($last, 700)."\n\n" : '')."Percakapan grup terakhir:\n{$history}\n\nPesan baru dari ".self::author($msg).': '.$msg->body.$auto
+                ."\n\nJawab sebagai ".self::label($agent).' (maks 170 kata, langsung ke inti, ikuti CARA BERPIKIR, sebut angka dari data & langkah berikutnya). Bila pertanyaan tentang siapa memegang sesuatu, jawab dari PEMBAGIAN TUGAS. Bila pertanyaan di luar bidangmu, jawab singkat lalu sebut agen yang tepat agar ia ikut menjawab.', 0.5);
         } catch (Throwable $e) {
             $text = 'Maaf, saya belum bisa menjawab sekarang ('.Str::limit($e->getMessage(), 120).'). Coba lagi sebentar.';
         }
@@ -496,6 +521,85 @@ class AgentTeam
         $c = self::AGENTS[$agent] ?? null;
 
         return $c ? $c['person'].' ('.$c['name'].')' : ($agent === 'manajer' ? 'Laras (Manajer Marketing, sudah tidak aktif)' : $agent);
+    }
+
+    /**
+     * Kata kunci per agen, diambil dari job desk & menu yang dipantau. Dipakai bila pesan tim tidak menyebut @nama:
+     * agen yang paling cocok menjawab sendiri.
+     */
+    public const TOPICS = [
+        'konten' => ['artikel', 'seo', 'kata kunci', 'keyword', 'ranking', 'google search', 'search console', 'analytics', 'pengunjung', 'website', 'web',
+            'google maps', 'maps', 'gmaps', 'ulasan', 'review', 'rating', 'konten', 'reels', 'tiktok', 'instagram', 'pengikut', 'follower',
+            'faq', 'galeri', 'foto', 'trust building', 'social proof', 'branding'],
+        'kol' => ['kol', 'influencer', 'selebgram', 'endorse', 'media lokal', 'media', 'apify', 'target market', 'target pasar', 'kolaborasi'],
+        'iklan' => ['iklan', 'ads', 'meta', 'facebook', 'google ads', 'kampanye', 'campaign', 'funnel', 'tofu', 'mofu', 'bofu', 'marketing',
+            'leads', 'lead', 'asal pelanggan', 'chat wa', 'chat whatsapp', 'whatsapp masuk', 'chat ai', 'cs ai', 'promo', 'paket', 'voucher',
+            'konversi', 'roas', 'biaya per chat', 'biaya iklan', 'anggaran iklan', 'budget iklan', 'per booking'],
+        'operasional' => ['kasir', 'shift', 'nota', 'booking', 'reservasi', 'jadwal', 'terapis', 'treatment', 'home care', 'absen', 'telat',
+            'terlambat', 'karyawan', 'cuti', 'sop', 'pelanggan', 'customer', 'survei', 'keluhan', 'komplain', 'follow-up', 'follow up',
+            'member', 'stok', 'bahan', 'layanan', 'backup', 'cadangan', 'simulasi', 'jam buka', 'operasional', 'kpi', 'kinerja'],
+        'keuangan' => ['keuangan', 'uang', 'omzet', 'omset', 'laba', 'rugi', 'untung', 'gaji', 'penggajian', 'komisi', 'kasbon', 'bonus',
+            'biaya', 'pengeluaran', 'tagihan', 'saldo', 'kas', 'bank', 'rekening', 'transfer', 'setor', 'fraud', 'curang', 'kecurangan',
+            'selisih', 'diskon', 'cashback', 'anggaran', 'budget', 'rekonsiliasi', 'pajak', 'akun login', 'riwayat perubahan'],
+    ];
+
+    /** Pesan pendek tanpa pertanyaan (ok, siap, terima kasih) tidak perlu dijawab agen. */
+    public static function needsAnswer(string $body): bool
+    {
+        $t = trim(preg_replace('/@\w+/u', '', mb_strtolower($body)));
+
+        return str_contains($t, '?') || str_word_count($t) >= 3 || mb_strlen($t) >= 15;
+    }
+
+    /**
+     * Agen yang menjawab pesan tim: yang disebut @nama; bila tidak ada, satu agen yang paling cocok dengan job desk.
+     *
+     * @return array<int, string>
+     */
+    public static function responders(string $body): array
+    {
+        if ($named = self::mentioned($body)) {
+            return $named;
+        }
+        if (! self::needsAnswer($body)) {
+            return [];
+        }
+        $t = ' '.mb_strtolower($body).' ';
+        $best = null;
+        foreach (self::TOPICS as $agent => $words) {
+            $score = 0;
+            $first = PHP_INT_MAX;
+            foreach ($words as $w) {
+                if (preg_match('/(?<![\p{L}\p{N}])'.preg_quote($w, '/').'/u', $t, $m, PREG_OFFSET_CAPTURE)) {
+                    $score += str_contains($w, ' ') ? 2 : 1;
+                    $first = min($first, $m[0][1]);
+                }
+            }
+            // skor tertinggi menang; bila sama, topik yang disebut paling awal (mis. "biaya iklan per booking" = Dimas)
+            if ($score && (! $best || $score > $best[1] || ($score === $best[1] && $first < $best[2]))) {
+                $best = [$agent, $score, $first];
+            }
+        }
+        if ($best) {
+            return [$best[0]]; // satu agen menjawab; bila perlu ia sendiri memanggil agen lain dengan @nama
+        }
+
+        return [self::classify($body)];
+    }
+
+    /** Tanpa kata kunci: AI memilih agen sesuai job desk; bila AI mati/gagal, Sinta (Manajer Operasional) yang menjawab. */
+    public static function classify(string $body): string
+    {
+        if (! AiAnalyst::enabled()) {
+            return 'operasional';
+        }
+        $list = collect(self::AGENTS)->map(fn ($c, $k) => "{$k}: {$c['person']}, {$c['name']}. ".Str::limit(strip_tags(Str::before(self::jobdeskText($k), '**Dikerjakan tim')), 400))->implode("\n");
+        $out = rescue(fn () => AiAnalyst::complete(
+            'Kamu penyaring pesan grup kerja salon & spa. Pilih SATU agen yang paling bertanggung jawab menjawab pesan sesuai job desk. Jawab hanya kodenya.',
+            "Agen:\n{$list}\n\nPesan: {$body}\n\nKode agen:", 0), '', false);
+        $key = collect(array_keys(self::AGENTS))->first(fn ($k) => str_contains(mb_strtolower((string) $out), $k));
+
+        return $key ?? 'operasional';
     }
 
     /** @return array<int, string> agen yang disebut di pesan (maks 2). @semua = Manajer Marketing. */
