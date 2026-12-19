@@ -1,0 +1,28 @@
+# Mesin 24 jam: mengetuk website tiap 30 menit agar pekerjaan otomatis tetap jalan walau tidak ada pengunjung
+# (pengingat booking H-1, survei, struk, artikel & postingan terjadwal, tarik data Google/iklan/Apify, laporan agen, backup).
+# Tiap pekerjaan punya jadwal & kunci sendiri di aplikasi, jadi ketukan berulang aman.
+name: Mesin 24 jam
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mesin
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ketuk website
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS -m 240 -A "MaukuMesin/GitHub" -o /dev/null -w "HTTP %{http_code} dalam %{time_total}s\n" https://maukusalonspa.id/tick; then exit 0; fi
+            echo "Percobaan $i gagal, ulang 30 detik lagi"; sleep 30
+          done
+          exit 1

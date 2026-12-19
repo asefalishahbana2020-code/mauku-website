@@ -154,3 +154,8 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Tutorial Setup (Owner: "tutorial setup… setup iklan, token dll, dengan info grafis dan link nya"): tiap setup punya info grafis alur langkah, status ✓/✗ langsung dari sistem, waktu & biaya, SATU link awal ke situs luar, dan tombol ke menu tempat menempel.
 - Bila menu atau alur berubah, perbarui Tutorial dan gambar layarnya.
 
+## 5h. Mesin 24 jam
+- Owner: "mesin harus jalan 24 jam". Pekerjaan otomatis tidak boleh bergantung pada pengunjung. GitHub Actions "Mesin 24 jam" (.github/workflows/mesin.yml) mengetuk /tick tiap 30 menit; cron cPanel tiap 5 menit = cadangan (Tutorial › Setup).
+- Pekerjaan otomatis baru WAJIB didaftarkan di AiWeeklyReport::terminate dan punya kunci/jadwal sendiri (aman diketuk berulang).
+- Sinta melapor bila mesin tidak diketuk >3 jam (systemHealth 'mesin'); mesin juga masuk daftar kesiapan uji real.
+
