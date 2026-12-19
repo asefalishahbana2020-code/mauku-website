@@ -111,11 +111,11 @@ class Kol extends Model
     protected static function booted(): void
     {
         static::saving(function (Kol $k) {
-            if (blank($k->slug)) {
+            if (blank($k->slug) && $k->hasLink()) { // link khusus baru dibuat setelah Deal
                 $k->slug = self::uniqueSlug($k->handle ?: $k->name);
             }
             $k->keyword = filled($k->keyword) ? self::cleanKeyword($k->keyword) : null;
-            if (blank($k->keyword)) {
+            if (blank($k->keyword) && $k->hasLink()) { // kode voucher baru dibuat setelah Deal
                 $k->keyword = self::uniqueKeyword($k->name ?: $k->slug, $k->id);
             }
             if (! self::$aiWriting && filled($k->getOriginal('ai_estimated')) && filled($k->ai_estimated)) {
@@ -267,6 +267,14 @@ class Kol extends Model
     public function estCpm(): ?int
     {
         return $this->totalRate() !== null && $this->avg_views ? (int) round($this->totalRate() / $this->avg_views * 1000) : null;
+    }
+
+    /** Status yang sudah Deal: baru boleh punya link khusus & kode voucher. */
+    public const LINK_STATUSES = ['deal', 'visit', 'posting', 'selesai'];
+
+    public function hasLink(): bool
+    {
+        return in_array($this->status, self::LINK_STATUSES, true);
     }
 
     public function link(?string $platform = null): string

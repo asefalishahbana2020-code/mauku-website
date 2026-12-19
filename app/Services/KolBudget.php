@@ -43,7 +43,7 @@ class KolBudget
             fputcsv($h, [$i + 1, $k->name, $k->handle, Kol::PLATFORMS[$k->platform] ?? $k->platform, Kol::KINDS[$k->kind] ?? $k->kind, $k->tier(), $k->followers,
                 $k->rate, $k->transport, $k->totalRate(), $k->avg_views, $k->estCpm(), $k->branch, $k->area,
                 $k->rate_checked_at ? 'Done '.$k->rate_checked_at->format('d/m/Y') : '', $k->content_rights ? 'Ya' : 'Belum', $k->contact,
-                Kol::STATUSES[$k->status] ?? $k->status, $k->found_via, $k->link(), $k->url]);
+                Kol::STATUSES[$k->status] ?? $k->status, $k->found_via, $k->hasLink() ? $k->link() : '', $k->url]);
         });
         rewind($h);
 

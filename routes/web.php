@@ -105,7 +105,8 @@ Route::get('/admin-cetak/ulasan/{source}', function (string $source) {
 
 // Link khusus KOL / media lokal: maukusalonspa.id/rina (TikTok: /rina/tt). /k/rina tetap berfungsi.
 $kolRedirect = function (string $slug, ?string $via = null) {
-    $kol = Kol::query()->where('slug', strtolower($slug))->first();
+    // Link hanya aktif setelah Deal
+    $kol = Kol::query()->where('slug', strtolower($slug))->whereIn('status', Kol::LINK_STATUSES)->first();
     $medium = ['ig' => 'instagram', 'tt' => 'tiktok', 'fb' => 'facebook', 'yt' => 'youtube'][strtolower((string) $via)] ?? $kol?->platform;
     $q = $kol ? ['utm_source' => 'kol', 'utm_medium' => $medium, 'utm_campaign' => $kol->slug, 'utm_content' => Str::slug($kol->branch)] : [];
 
@@ -144,7 +145,7 @@ Route::fallback(function () use ($kolRedirect) {
     }
     if (count($parts) <= 2 && preg_match('/^[a-z0-9-]{2,40}$/i', $parts[0] ?? '')
         && (! isset($parts[1]) || in_array(strtolower($parts[1]), ['ig', 'tt', 'fb', 'yt'], true))
-        && Kol::query()->where('slug', strtolower($parts[0]))->exists()) {
+        && Kol::query()->where('slug', strtolower($parts[0]))->whereIn('status', Kol::LINK_STATUSES)->exists()) {
         return $kolRedirect($parts[0], $parts[1] ?? null);
     }
     abort(404);

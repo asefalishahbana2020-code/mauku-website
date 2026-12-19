@@ -326,12 +326,13 @@ Balasan:
             .'Isi wajib: perkenalan Mauku (spa & pijat khusus wanita dan anak, store dan home care, transport gratis se-'.$k->branch.'); ajakan visit/treatment lalu review; '
             .'MINTA RATECARD: harga review visit ke store dan review home care, biaya transport, isi paket (mis. 1 reels + story); '
             .'tanyakan apakah video boleh dipakai Mauku untuk iklan dan diupload ulang di akun Mauku (wajib ditanya sebelum deal); '
-            .'minta screenshot Insights (jumlah pengikut, engagement, % penonton '.$k->branch.', % wanita, rata-rata views reels); sebut aturan konten singkat: terapis tidak tampil (cukup tangan), tidak menyebut harga, pakai label kolaborasi/paid partnership, pakai link khusus, dan di video/caption ajak penonton chat WA Mauku sambil menyebut kata kunci (diberikan di bawah). '
+            .'minta screenshot Insights (jumlah pengikut, engagement, % penonton '.$k->branch.', % wanita, rata-rata views reels); sebut aturan konten singkat: terapis tidak tampil (cukup tangan), tidak menyebut harga, pakai label kolaborasi/paid partnership, pakai link khusus, dan di video/caption ajak penonton chat WA Mauku sambil menyebut kata kunci (link & kata kunci hanya ditulis bila diberikan di bawah). '
             .'Jangan menjanjikan angka atau harga. Jangan pakai emoji berlebihan (maks 2). Tanpa tanda kurung siku.';
         $user = 'Untuk: '.$k->name.($k->handle ? ' ('.$k->handle.')' : '').', platform '.(Kol::PLATFORMS[$k->platform] ?? $k->platform).', tipe '.(Kol::KINDS[$k->kind] ?? $k->kind)
-            .'. Link khusus mereka: '.collect($k->links())->map(fn ($u, $p) => $p.' '.$u)->implode(', ').' (pakai sesuai platform posting). '.($k->hasVoucher()
+            .'. '.(! $k->hasLink() ? 'Belum deal: JANGAN tulis link khusus atau kode voucher apa pun; cukup sebut link khusus dan kode akan dikirim setelah sepakat kerja sama.'
+            : 'Link khusus mereka: '.collect($k->links())->map(fn ($u, $p) => $p.' '.$u)->implode(', ').' (pakai sesuai platform posting). '.($k->hasVoucher()
                 ? 'Kode voucher khusus mereka: '.$k->keyword.' (promo: '.$k->voucher_offer.($k->voucher_end ? ', berlaku sampai '.$k->voucher_end->translatedFormat('d F Y') : '').'); minta KOL menyebut kode ini di video dan caption sebagai ajakan booking lewat chat WA Mauku'
-                : 'Kata kunci: "sebut '.$k->keyword.'" (untuk TikTok, karena link di video tidak bisa diklik)').(in_array($k->platform, ['media', 'komunitas'], true) || $k->kind === 'info' || $k->kind === 'media' ? '. Ini media/akun info lokal: tanyakan ratecard PAID PROMOTE (repost video review Mauku dari kreator, feed/reels/story, durasi tayang), bukan endorse; tidak perlu minta Insights wanita.' : '');
+                : 'Kata kunci: "sebut '.$k->keyword.'" (untuk TikTok, karena link di video tidak bisa diklik)')).(in_array($k->platform, ['media', 'komunitas'], true) || $k->kind === 'info' || $k->kind === 'media' ? '. Ini media/akun info lokal: tanyakan ratecard PAID PROMOTE (repost video review Mauku dari kreator, feed/reels/story, durasi tayang), bukan endorse; tidak perlu minta Insights wanita.' : '');
 
         return AiAnalyst::complete($system, $user, 0.6);
     }

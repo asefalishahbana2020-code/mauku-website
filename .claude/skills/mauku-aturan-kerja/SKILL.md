@@ -45,6 +45,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Gemini **wajib** mengisi metrik wajib (followers, rate, % lokal, % wanita). Angka hasil perkiraan AI ditandai "≈".
 - KOL atau media tanpa nomor telepon/WA **tidak disimpan**. Link WA (wa.me) dibuat otomatis, dan nomornya dicek sebagai nomor HP Indonesia yang valid. Email tidak perlu.
 - Alur cepat: tempel balasan KOL, lalu AI mengisi kolom-kolomnya.
+- Link khusus KOL/Media (maukusalonspa.id/nama, /ig, /tt) dan kode voucher **baru dibuat (tidak dibuat sama sekali sebelumnya) setelah status Deal** (deal, visit, posting, selesai). Sebelum Deal: tidak muncul di tabel, form, Halaman & SEO, atau pesan ajakan, dan linknya belum aktif.
 
 ## 5. SEO
 - Satu halaman = **satu** kata kunci lokal.

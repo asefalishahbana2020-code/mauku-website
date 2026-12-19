@@ -113,7 +113,7 @@ class KolResource extends Resource
             TextInput::make('contact')->label('No. WhatsApp')->tel()->maxLength(115)->placeholder('mis. 0812xxxxxxx')
                 ->helperText('Terisi otomatis bila tercantum di bio IG/TikTok.')
                 ->dehydrateStateUsing(fn ($state) => Kol::normalizeWa($state) ?? (filled($state) ? trim($state) : null)),
-            TextInput::make('slug')->label('Nama link')->prefix(preg_replace('#^https?://#', '', rtrim(url('/'), '/')).'/')
+            TextInput::make('slug')->label('Nama link')->visible(fn (Get $get) => in_array($get('status'), Kol::LINK_STATUSES, true))->prefix(preg_replace('#^https?://#', '', rtrim(url('/'), '/')).'/')
                 ->placeholder('otomatis dari nama akun')->maxLength(40)->dehydrateStateUsing(fn ($state) => filled($state) ? strtolower(trim($state)) : null)
                 ->helperText('Huruf kecil, angka, dan tanda minus. Contoh: rina, rinaspa, rina-bekasi.')
                 ->rule(fn (?Kol $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
@@ -122,7 +122,7 @@ class KolResource extends Resource
                     }
                 }),
             TextInput::make('found_via')->label('Ditemukan dari')->placeholder('mis. #spabekasi')->maxLength(78),
-            Section::make('Kode voucher')->columnSpanFull()->columns(2)->collapsible()
+            Section::make('Kode voucher')->visible(fn (Get $get) => in_array($get('status'), Kol::LINK_STATUSES, true))->columnSpanFull()->columns(2)->collapsible()
                 ->description('Untuk kampanye ajakan booking (BOFU). Pelanggan menyebut kode saat chat WA, admin klik "+1 Booking" di Posting KOL. Promo hanya disebut KOL di kontennya, tidak tampil di website.')
                 ->schema([
                     TextInput::make('keyword')->label('Kode voucher / kata kunci')->placeholder('otomatis dari nama, mis. RINA')->maxLength(20)
@@ -225,11 +225,11 @@ class KolResource extends Resource
                     ->tooltip(fn (Kol $r) => trim(($r->estimated() ? '≈ perkiraan AI: '.implode(', ', array_map(fn ($f) => self::FIELD_LABELS[$f] ?? $f, $r->estimated())).' · ' : '').($r->ai_metrics ? 'AI: '.Str::before(Str::after($r->ai_metrics, '['), ']').' · ' : '').($r->missingScreening() ? 'Belum: '.implode(', ', $r->missingScreening())
                         : (in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'ER '.$r->engagement_rate.'% · lokal '.$r->audience_local_pct.'% · wanita '.$r->audience_female_pct.'%')), ' ·') ?: null),
                 TextColumn::make('slug')->label('Link khusus')
-                    ->formatStateUsing(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig')
-                    ->copyable()->copyableState(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? $r->link() : $r->link('instagram'))
-                    ->copyMessage('Link disalin')->color('primary')->toggleable(isToggledHiddenByDefault: true)
-                    ->tooltip(fn (Kol $r) => trim((in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'TikTok: /'.$r->slug.'/tt').($r->hasVoucher() ? ' · '.$r->voucherSummary() : ($r->keyword ? ' · sebut '.$r->keyword : '')), ' ·') ?: null),
-                TextColumn::make('link_tt')->label('Salin TikTok')->state(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? null : 'Salin')
+                    ->formatStateUsing(fn (Kol $r) => ! $r->hasLink() ? 'Setelah Deal' : (in_array($r->platform, ['media', 'komunitas'], true) ? '/'.$r->slug : 'IG: /'.$r->slug.'/ig'))
+                    ->copyable(fn (Kol $r) => $r->hasLink())->copyableState(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) ? $r->link() : $r->link('instagram'))
+                    ->copyMessage('Link disalin')->placeholder('Setelah Deal')->color(fn (Kol $r) => $r->hasLink() ? 'primary' : 'gray')->toggleable(isToggledHiddenByDefault: true)
+                    ->tooltip(fn (Kol $r) => ! $r->hasLink() ? 'Link & kode voucher dibuat otomatis saat status Deal' : (trim((in_array($r->platform, ['media', 'komunitas'], true) ? '' : 'TikTok: /'.$r->slug.'/tt').($r->hasVoucher() ? ' · '.$r->voucherSummary() : ($r->keyword ? ' · sebut '.$r->keyword : '')), ' ·') ?: null)),
+                TextColumn::make('link_tt')->label('Salin TikTok')->state(fn (Kol $r) => in_array($r->platform, ['media', 'komunitas'], true) || ! $r->hasLink() ? null : 'Salin')
                     ->copyable()->copyableState(fn (Kol $r) => $r->link('tiktok'))->copyMessage('Link TikTok disalin')->color('gray')->placeholder('–')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('posts_count')->label('Posting')->counts('posts')->alignCenter()->toggleable(isToggledHiddenByDefault: true),
             ])
