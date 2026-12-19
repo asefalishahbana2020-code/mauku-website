@@ -8,6 +8,7 @@ use App\Filament\Pages\FollowupPage;
 use App\Filament\Pages\MyAttendance;
 use App\Filament\Pages\ThemeSettings;
 use App\Filament\Pages\TherapistCalendar;
+use App\Filament\Pages\Tutorial;
 use App\Filament\Pages\WaInbox;
 use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Filament\Resources\Bookings\BookingResource;
@@ -35,6 +36,7 @@ class Access
         FollowupPage::class => ['kasir'],
         WaInbox::class => ['kasir', 'karyawan'],
         ThemeSettings::class => ['owner', 'admin', 'kasir', 'terapis', 'karyawan'],
+        Tutorial::class => ['owner', 'admin', 'kasir', 'terapis', 'karyawan'],
     ];
 
     /** Menu khusus owner. */

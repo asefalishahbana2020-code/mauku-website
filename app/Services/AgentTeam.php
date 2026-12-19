@@ -44,6 +44,7 @@ use App\Filament\Pages\TechSettings;
 use App\Filament\Pages\ThemeSettings;
 use App\Filament\Pages\TherapistCalendar;
 use App\Filament\Pages\TrustBuilding;
+use App\Filament\Pages\Tutorial;
 use App\Filament\Pages\WaInbox;
 use App\Filament\Pages\WebPages;
 use App\Filament\Pages\WebThemeSettings;
@@ -166,7 +167,7 @@ class AgentTeam
     ];
 
     /** Halaman yang memang bukan wilayah agen. */
-    public const SCOPE_SKIP = [AgentGroup::class, AiAssistant::class, Dashboard::class, \App\Filament\Pages\Dashboard::class];
+    public const SCOPE_SKIP = [AgentGroup::class, Tutorial::class, AiAssistant::class, Dashboard::class, \App\Filament\Pages\Dashboard::class];
 
     /** Nama menu (label navigasi) yang diawasi agen. */
     public static function scopeLabels(string $agent): array
