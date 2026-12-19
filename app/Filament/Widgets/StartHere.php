@@ -23,6 +23,7 @@ use App\Models\Setting;
 use App\Services\Apify;
 use App\Services\GscApi;
 use App\Support\Access;
+use App\Support\Site;
 use Filament\Widgets\Widget;
 
 /** Panel "Mulai di sini": langkah persiapan + jalan pintas + kamus istilah, untuk admin baru. */
@@ -46,6 +47,12 @@ class StartHere extends Widget
         $def = config('site.defaults.'.$key);
 
         return filled($v) && $v !== $def && ! str_contains((string) json_encode($v), 'xxxx');
+    }
+
+    /** Nama akun medsos sudah diisi (bukan contoh bawaan). */
+    private static function social(string $key): bool
+    {
+        return (new Site(Setting::all_()))->handle($key) !== '';
     }
 
     private static function settings(string $tab): string
@@ -83,6 +90,9 @@ class StartHere extends Widget
             ['done' => Apify::enabled() && blank(Setting::get('apify_error')), 'icon' => 'heroicon-o-user-group', 'title' => 'Data asli KOL (Apify)',
                 'why' => 'Wajib: followers, engagement & views KOL diisi angka asli otomatis, akun pesaing & followers palsu tersaring, angka posting KOL terisi sendiri. Di halaman KOL klik tombol "Data asli (Apify)".',
                 'url' => KolResource::getUrl('index'), 'btn' => 'Sambungkan'],
+            ['done' => self::social('instagram') && self::social('tiktok'), 'icon' => 'heroicon-o-device-phone-mobile', 'title' => 'Akun Instagram & TikTok Mauku',
+                'why' => 'Wajib: tombol medsos di website, dan followers Mauku ditarik otomatis tiap minggu ke Trust Building (target vs aktual). Cukup nama akun, tanpa login.',
+                'url' => self::settings('merek-kontak'), 'btn' => 'Isi akun'],
             ['done' => filled(Setting::get('ga4_id')) || filled(Setting::get('meta_pixel_id')) || filled(Setting::get('tiktok_pixel_id')), 'icon' => 'heroicon-o-megaphone', 'title' => 'Kode iklan (jika beriklan)',
                 'why' => 'Agar Google/Meta/TikTok tahu iklan mana yang menghasilkan chat.',
                 'url' => AdSettings::getUrl(), 'btn' => 'Pasang kode', 'optional' => true],
