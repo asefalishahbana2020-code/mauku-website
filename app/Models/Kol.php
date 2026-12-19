@@ -12,7 +12,7 @@ class Kol extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['ai_found' => 'boolean', 'content_rights' => 'boolean', 'engagement_rate' => 'float', 'followers' => 'integer', 'avg_views' => 'integer', 'rate' => 'integer', 'transport' => 'integer', 'rate_checked_at' => 'datetime', 'voucher_start' => 'date', 'voucher_end' => 'date', 'voucher_quota' => 'integer', 'ai_metrics_at' => 'datetime'];
+    protected $casts = ['ai_found' => 'boolean', 'content_rights' => 'boolean', 'engagement_rate' => 'float', 'followers' => 'integer', 'avg_views' => 'integer', 'rate' => 'integer', 'transport' => 'integer', 'rate_checked_at' => 'datetime', 'voucher_start' => 'date', 'voucher_end' => 'date', 'voucher_quota' => 'integer', 'ai_metrics_at' => 'datetime', 'apify_at' => 'datetime', 'apify_stats' => 'array'];
 
     public const PLATFORMS = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'facebook' => 'Facebook', 'media' => 'Media berita', 'komunitas' => 'Grup komunitas'];
 
