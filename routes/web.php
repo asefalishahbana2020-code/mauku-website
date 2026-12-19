@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Resources\GbpPosts\GbpPostResource;
 use App\Http\Controllers\AdSpendPushController;
 use App\Http\Controllers\GoogleAdsFeedController;
 use App\Http\Controllers\HomeController;
@@ -13,10 +14,13 @@ use App\Models\Review;
 use App\Models\SeoPage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Services\GbpApi;
+use App\Support\Access;
 use App\Support\ReviewLink;
 use App\Support\Site;
 use App\Support\SitePages;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -94,6 +98,31 @@ Route::get('/ulasan', function () {
 
     return redirect()->away($to, 302)->header('Cache-Control', 'no-store')->header('X-Robots-Tag', 'noindex');
 })->middleware('throttle:60,1')->name('go.review');
+
+// Izin Google Business Profile (OAuth) untuk kirim postingan Google Maps otomatis (khusus Owner/Admin)
+Route::get('/admin-google/gbp/kembali', function (Request $request) {
+    if (! auth()->check()) {
+        return redirect('/admin/login');
+    }
+    abort_unless(Access::full(), 403);
+    $back = GbpPostResource::getUrl('index');
+    $state = (string) $request->query('state');
+    if ($state === '' || ! hash_equals((string) session()->pull('gbp_oauth_state'), $state)) {
+        return redirect($back)->with('gbp_flash', 'Sambungan dibatalkan (sesi kedaluwarsa). Coba klik "Sambungkan akun Google" lagi.');
+    }
+    if ($request->query('error') || ! $request->query('code')) {
+        return redirect($back)->with('gbp_flash', 'Izin Google tidak diberikan.');
+    }
+    try {
+        $title = GbpApi::finish((string) $request->query('code'));
+
+        return redirect($back)->with('gbp_flash', 'ok:Tersambung ke profil Google: '.$title.'. Postingan sekarang bisa tayang otomatis.');
+    } catch (Throwable $e) {
+        Setting::putMany(['gbp_error' => Str::limit($e->getMessage(), 250)]);
+
+        return redirect($back)->with('gbp_flash', $e->getMessage());
+    }
+})->middleware('throttle:20,1')->name('gbp.oauth');
 
 // Kartu QR ulasan siap cetak (khusus admin)
 Route::get('/admin-cetak/ulasan/{source}', function (string $source) {

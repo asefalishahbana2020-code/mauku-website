@@ -35,14 +35,20 @@ class SeoImage
     /** Buat foto, simpan di disk public (folder seo), kembalikan path relatif. */
     public static function generate(SeoPage $p): string
     {
+        return self::make(self::prompt($p), 'seo/'.SeoPage::imageFileName($p->keyword, 'jpg'), '16:9');
+    }
+
+    /** Buat 1 foto dari prompt bebas (dipakai juga untuk postingan Google Maps), simpan di disk public. */
+    public static function make(string $prompt, string $path, string $ratio = '16:9'): string
+    {
         $key = KolScout::key();
         if (! $key) {
             throw new RuntimeException('Token Gemini belum diisi.');
         }
         $res = AiAnalyst::http(120)->withHeaders(['x-goog-api-key' => $key])
             ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode(self::model()).':generateContent', [
-                'contents' => [['parts' => [['text' => self::prompt($p)]]]],
-                'generationConfig' => ['responseModalities' => ['IMAGE'], 'imageConfig' => ['aspectRatio' => '16:9']],
+                'contents' => [['parts' => [['text' => $prompt]]]],
+                'generationConfig' => ['responseModalities' => ['IMAGE'], 'imageConfig' => ['aspectRatio' => $ratio]],
             ]);
         if (! $res->successful()) {
             throw new RuntimeException('Gemini gagal membuat foto ('.$res->status().'): '.mb_substr((string) $res->json('error.message', $res->body()), 0, 200));
@@ -52,7 +58,6 @@ class SeoImage
         if (! $bin) {
             throw new RuntimeException('Gemini tidak mengirim foto. Coba lagi.');
         }
-        $path = 'seo/'.SeoPage::imageFileName($p->keyword, 'jpg');
         Storage::disk('public')->put($path, self::toJpeg($bin));
 
         return $path;

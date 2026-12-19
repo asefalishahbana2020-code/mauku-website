@@ -9,6 +9,7 @@ use App\Services\Backup;
 use App\Services\CsWa\CsAi;
 use App\Services\Erp\Receipt;
 use App\Services\Erp\Survey;
+use App\Services\GbpAutopilot;
 use App\Services\GscApi;
 use Closure;
 use Illuminate\Http\Request;
@@ -50,6 +51,10 @@ class AiWeeklyReport
         }
         try {
             AdSpendSync::maybeSync();
+        } catch (Throwable) {
+        }
+        try {
+            GbpAutopilot::maybeRun();
         } catch (Throwable) {
         }
         try {

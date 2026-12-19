@@ -3,8 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
-/** Postingan Google Business Profile (Google Maps) yang disalin admin secara manual. */
+/** Postingan Google Business Profile (Google Maps): ditulis AI + foto AI, dikirim otomatis lewat API (atau disalin manual bila belum tersambung). */
 class GbpPost extends Model
 {
     protected $guarded = ['id'];
@@ -20,7 +21,7 @@ class GbpPost extends Model
         'update' => 'Kabar terbaru',
     ];
 
-    public const STATUSES = ['draft' => 'Belum diposting', 'posted' => 'Sudah diposting'];
+    public const STATUSES = ['draft' => 'Siap direview', 'posted' => 'Sudah tayang'];
 
     /** Nama kampanye UTM untuk melacak kunjungan dari postingan ini. */
     public function campaign(): string
@@ -32,6 +33,11 @@ class GbpPost extends Model
     public function link(): string
     {
         return rtrim(url('/'), '/').'/?utm_source=google-maps&utm_medium=post&utm_campaign='.$this->campaign();
+    }
+
+    public function imageUrl(): ?string
+    {
+        return $this->image ? Storage::disk('public')->url($this->image) : null;
     }
 
     /** Sudah ada postingan dalam 7 hari terakhir? (Google menyarankan minimal 1 per minggu) */
