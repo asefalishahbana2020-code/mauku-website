@@ -109,6 +109,15 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Setiap aktivitas marketing punya **Rencana · Aksi · Hasil** (tabel di Funnel Lokal) dan **notifikasi** bila tertinggal/belum mulai/perlu setup (badge menu). Aksi & hasil ditarik otomatis (artikel, unggahan IG/TikTok via Apify, KOL, Maps, iklan, chat, survei, pengingat, follow-up).
 - **Semua agen AI wajib berorientasi target marketing bulan ini tercapai**: `Funnel::aiGoal()` dimasukkan ke laporan AI mingguan (bagian "Target bulan ini"), Asisten Manager, riset kata kunci, penulis Maps, dan KOL Scout. Chat AI ke pelanggan tidak diberi target (jangan menekan pelanggan).
 
+## 5f. Tim agen AI & Grup Tim AI
+- 6 agen: Konten & SEO (+ ulasan Google), KOL & Media, Iklan, Manajer Marketing (merangkum 3 agen marketing), Manajer Operasional, Manajer Keuangan. Agen "Reputasi & Loyal" TIDAK dipakai; tugas pentingnya digabung (ulasan → Konten, follow-up/pengingat/pelanggan kembali → Operasional).
+- Laporan agen TIDAK lewat WhatsApp. Semua masuk ke menu **Grup Tim AI** (portal grup): Owner & tim bisa mengobrol dengan agen lewat @konten, @kol, @iklan, @operasional, @keuangan, @manajer.
+- Laporan kerja: **seminggu sekali** (Senin pagi). Target tertinggal masuk laporan mingguan, bukan notifikasi harian.
+- Insiden penting **wajib langsung dieskalasi ke grup** (±5 menit): fraud (oleh Manajer Keuangan) dan pelanggan kurang puas (oleh Manajer Operasional).
+- Manajer Operasional mengawal SOP setiap hari (hanya bila ada pelanggaran): absen telat/tidak hadir, kasir tidak ditutup, status booking tidak diperbarui, pengingat H-1, survei gagal/keluhan belum ditangani, stok menipis.
+- Kerja otomatis sistem (artikel, postingan Maps, data Apify, gagal tarik iklan) dilaporkan agen pemiliknya ke grup.
+- Semua agen berorientasi target bulanan. Agen tidak memutuskan pengeluaran uang ("Perlu keputusan Bapak"). Data ke AI hanya agregat; nama terapis diganti kode.
+
 ## 6. Website publik
 - UI tombol WA bawah dan animasinya sudah final. Jangan diubah.
 - Tidak ada harga dan tidak ada formulir.

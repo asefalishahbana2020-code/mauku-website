@@ -215,6 +215,10 @@ JS;
             self::metaSync();
         } catch (\Throwable $e) {
             Setting::putMany(['meta_ads_error' => Str::limit($e->getMessage(), 250)]);
+            if (Setting::get('agents_ads_err_day') !== today()->toDateString()) {
+                Setting::putMany(['agents_ads_err_day' => today()->toDateString()]);
+                AgentTeam::post('iklan', '**Data iklan Meta gagal ditarik:** '.Str::limit($e->getMessage(), 150).'. Cek token di Pengaturan iklan.', 'alert');
+            }
         } finally {
             $lock->release();
         }

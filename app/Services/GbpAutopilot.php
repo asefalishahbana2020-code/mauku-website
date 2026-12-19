@@ -63,7 +63,9 @@ class GbpAutopilot
         }
         Setting::putMany(['gbp_auto_last' => $now->toDateString()]); // sekali per hari, walau gagal
         @set_time_limit(300);
-        self::runOne($c['publish']); // tanpa WA: jejaknya ada di menu Postingan Google Maps & kolom Google Maps di Artikel
+        $r = self::runOne($c['publish']); // tanpa WA: laporan kerja ke Grup Tim AI
+        AgentTeam::post('konten', 'Postingan Google Maps otomatis: '.(! empty($r['waiting']) ? 'menunggu review Bapak' : ($r['live'] ?? false ? '**tayang di Google**' : 'draft'))
+            .(($r['error'] ?? null) ? ' (gagal tayang: '.Str::limit($r['error'], 120).')' : '').'. "'.($r['text'] ?? '').'"', 'work');
     }
 
     /** Buat 1 postingan; tayangkan langsung bila diizinkan & Google tersambung. */

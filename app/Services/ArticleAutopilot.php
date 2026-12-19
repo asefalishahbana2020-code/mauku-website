@@ -6,7 +6,6 @@ use App\Filament\Resources\SeoKeywords\SeoKeywordResource;
 use App\Models\SeoKeyword;
 use App\Models\SeoPage;
 use App\Models\Setting;
-use App\Services\CsWa\Sendwia;
 use App\Support\Funnel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -171,20 +170,16 @@ class ArticleAutopilot
         return self::pick($type);
     }
 
+    /** Laporan kerja ke Grup Tim AI (oleh Agen Konten & SEO), bukan WhatsApp. */
     private static function notify(array $done): void
     {
-        $owner = Setting::get('erp_owner_wa');
-        if (! $owner || ! $done) {
+        if (! $done) {
             return;
         }
-        $lines = collect($done)->map(fn ($d) => isset($d['error']) ? '• Gagal: '.$d['error']
-            : '• ['.strtoupper($d['stage'] ?? ($d['edu'] ? 'tofu' : 'bofu')).'] '.$d['h1'].' – '.($d['live'] ? 'sudah TERBIT' : 'draft, nilai SEO '.($d['score'] ?? '-')).($d['live'] ? "\n  ".$d['url'] : ''))->implode("\n");
+        $lines = collect($done)->map(fn ($d) => isset($d['error']) ? '- Gagal: '.$d['error']
+            : '- ['.strtoupper($d['stage'] ?? ($d['edu'] ? 'tofu' : 'bofu')).'] '.$d['h1'].' – '.($d['live'] ? 'sudah **terbit**: '.$d['url'] : 'draft, nilai SEO '.($d['score'] ?? '-')))->implode("\n");
         $review = collect($done)->contains(fn ($d) => empty($d['error']) && ! $d['live']);
-        try {
-            Sendwia::sendText((string) $owner, "Artikel otomatis Mauku hari ini:\n".$lines
-                .($review ? "\n\nSiap direview: buka admin › Target kata kunci › tombol Review.\n".SeoKeywordResource::getUrl('index') : ''));
-        } catch (Throwable $e) {
-            Log::info('Notifikasi artikel ke Owner gagal: '.$e->getMessage());
-        }
+        AgentTeam::post('konten', "Artikel otomatis hari ini:\n".$lines.($review ? "\n\nSiap direview: buka Target kata kunci › tombol Review." : ''),
+            'work', $review ? ['url' => SeoKeywordResource::getUrl('index')] : []);
     }
 }

@@ -431,11 +431,13 @@ class Apify
             $kols = $fresh->isNotEmpty() ? $fresh : (clone $base)->where('apify_at', '<', now()->subDays(self::FRESH_DAYS))->orderBy('apify_at')->limit(30)->get()->filter(fn (Kol $k) => self::supports($k))->take(10);
             if ($kols->isNotEmpty()) {
                 self::enrichMany($kols);
+                AgentTeam::post('kol', 'Data asli '.$kols->count().' KOL diperbarui dari Apify (followers, rata-rata views, engagement): '.$kols->pluck('name')->take(10)->implode(', ').'.', 'work');
             }
             $posts = KolPost::query()->whereNotNull('post_url')->where('posted_at', '>=', now()->subDays(30))
                 ->where(fn ($q) => $q->whereNull('apify_at')->orWhere('apify_at', '<', now()->subDays(3)))->limit(5)->get();
             if ($posts->isNotEmpty() && ($n = self::refreshPosts($posts))) {
                 Setting::putMany(['apify_log' => now('Asia/Jakarta')->format('d M H.i').' · angka '.$n.' posting KOL diperbarui']);
+                AgentTeam::post('kol', 'Angka views '.$n.' posting KOL diperbarui otomatis.', 'work');
             }
         } catch (Throwable $e) {
             Setting::putMany(['apify_error' => Str::limit($e->getMessage(), 250), 'apify_log' => now('Asia/Jakarta')->format('d M H.i').' · gagal: '.Str::limit($e->getMessage(), 150)]);
