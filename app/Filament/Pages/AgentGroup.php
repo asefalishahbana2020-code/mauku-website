@@ -10,10 +10,13 @@ use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
 
@@ -42,7 +45,7 @@ class AgentGroup extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Agen AI melapor & saling membantu di sini (bukan WhatsApp). Sapa mereka dengan @nadia, @raka, @dimas, @sinta, @budi, atau @laras. Bila butuh Bapak, agen menulis @owner.';
+        return 'Agen AI melapor & saling membantu di sini (bukan WhatsApp). Sapa mereka dengan @nadia, @raka, @dimas, @sinta, atau @budi. Bila butuh Bapak, agen menulis @owner.';
     }
 
     private static function waitingCount(): int
@@ -119,6 +122,21 @@ class AgentGroup extends Page
                     AgentTeam::markRead((int) auth()->id());
                     Notification::make()->success()->title('Laporan masuk ke grup')->send();
                 }),
+            Action::make('jobdesk')->label('Job desk agen')->icon(Heroicon::OutlinedIdentification)->color('gray')
+                ->modalHeading('Job desk agen')
+                ->modalDescription(fn () => 'Tugas, tanggung jawab, dan batas wewenang tiap agen. Agen bekerja mengikuti teks ini. Kosongkan untuk kembali ke isi bawaan. Daftar menu yang diawasi ditambahkan otomatis.'
+                    .(($u = AgentTeam::unassigned()) ? ' PERHATIAN, menu belum punya penanggung jawab: '.implode(', ', $u).'.' : ' Semua menu sudah punya penanggung jawab.'))
+                ->fillForm(fn () => collect(AgentTeam::AGENTS)->mapWithKeys(fn ($c, $k) => [$k => AgentTeam::jobdeskText($k)])->all())
+                ->schema([Tabs::make('agen')->tabs(collect(AgentTeam::AGENTS)->map(fn ($c, $k) => Tab::make($c['person'])
+                    ->schema([Textarea::make($k)->label($c['person'].' · '.$c['name'])->rows(14)->maxLength(3000)
+                        ->helperText('Pakai **Tugas**, **Tanggung jawab**, **Batas wewenang** dan baris diawali "- ".')]))->values()->all())])
+                ->modalSubmitActionLabel('Simpan')
+                ->action(function (array $data) {
+                    $save = collect(AgentTeam::AGENTS)->keys()->mapWithKeys(fn ($k) => [$k => trim((string) ($data[$k] ?? ''))])
+                        ->filter(fn ($v, $k) => $v !== '' && $v !== AgentTeam::JOBDESK[$k])->all();
+                    Setting::putMany(['agent_jobdesk' => $save ? json_encode($save) : null]);
+                    Notification::make()->success()->title('Job desk disimpan')->send();
+                }),
             Action::make('targets')->label('Target operasional & keuangan')->icon(Heroicon::OutlinedFlag)->color('gray')
                 ->modalHeading('Target bulanan Operasional & Keuangan')
                 ->modalDescription('Target marketing diatur di Funnel Lokal. Omzet & laba boleh dikosongkan: otomatis bulan lalu +10%.')
@@ -152,6 +170,8 @@ class AgentGroup extends Page
 
         return [
             'agents' => AgentTeam::AGENTS,
+            'jobdesk' => isset(AgentTeam::AGENTS[$this->filter])
+                ? Str::markdown(AgentTeam::jobdesk($this->filter), ['html_input' => 'escape', 'allow_unsafe_links' => false]) : null,
             'messages' => $rows->take($this->limit)->reverse()->values()->map(fn (AgentMessage $m) => [
                 'id' => $m->id, 'agent' => $m->agent, 'cfg' => $m->agent ? (AgentTeam::AGENTS[$m->agent] ?? null) : null,
                 'author' => AgentTeam::author($m), 'mine' => ! $m->agent && $m->user_id === auth()->id(),
