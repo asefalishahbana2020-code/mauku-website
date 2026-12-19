@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SeoPages;
 
+use App\Filament\Resources\GbpPosts\GbpPostResource;
 use App\Filament\Resources\SeoKeywords\SeoKeywordResource;
 use App\Filament\Resources\SeoPages\Pages\EditSeoPage;
 use App\Filament\Resources\SeoPages\Pages\ListSeoPages;
@@ -50,6 +51,26 @@ class SeoPageResource extends Resource
     protected static string|\UnitEnum|null $navigationGroup = 'SEO & Pengunjung';
 
     protected static ?int $navigationSort = 2;
+
+    /** Aturan wajib: artikel terbit harus juga tayang di Google Maps. */
+    public static function getNavigationBadge(): ?string
+    {
+        try {
+            return ($n = SeoPage::mapsPending()) ? (string) $n : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Artikel terbit yang belum tayang di Google Maps';
+    }
 
     protected static bool $shouldRegisterNavigation = true;
 
@@ -103,6 +124,7 @@ class SeoPageResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn ($query) => $query->with('mapsPost'))
             ->columns([
                 TextColumn::make('h1')->label('Artikel')->weight('bold')->searchable(['h1', 'keyword', 'area'])->wrap()
                     ->description(fn (SeoPage $r) => preg_replace('#^https?://#', '', $r->url()))
@@ -112,6 +134,16 @@ class SeoPageResource extends Resource
                     ->formatStateUsing(fn ($state) => $state === 'published' ? 'Terbit' : 'Draft')
                     ->color(fn ($state) => $state === 'published' ? 'success' : 'warning')
                     ->description(fn (SeoPage $r) => $r->published_at?->translatedFormat('d M Y')),
+                TextColumn::make('maps')->label('Google Maps')->badge()
+                    ->state(fn (SeoPage $r) => ['tayang' => 'Tayang', 'belum' => 'Belum diposting', 'hilang' => 'Belum dibuat'][$r->mapsState()] ?? null)
+                    ->color(fn (SeoPage $r) => ['tayang' => 'success', 'belum' => 'warning', 'hilang' => 'danger'][$r->mapsState()] ?? 'gray')
+                    ->placeholder('–')
+                    ->description(fn (SeoPage $r) => match ($r->mapsState()) {
+                        'tayang' => $r->mapsPost->posted_at?->translatedFormat('d M').($r->mapsPost->posted_by ? ' · '.$r->mapsPost->posted_by : ''),
+                        'belum' => 'terbit '.$r->published_at?->diffForHumans(),
+                        default => null,
+                    })
+                    ->url(fn (SeoPage $r) => $r->mapsState() ? GbpPostResource::getUrl('index') : null),
                 TextColumn::make('words')->label('Isi')->state(fn (SeoPage $r) => $r->wordCount().' kata')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('visits')->label('Kunjungan 30 hr')
                     ->state(fn (SeoPage $r) => Visit::query()->whereIn('landing', [$r->path(), '/'.$r->slug])->where('created_at', '>=', now()->subDays(29)->startOfDay())->count())

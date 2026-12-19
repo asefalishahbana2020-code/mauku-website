@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\GbpWriter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -36,6 +37,27 @@ class GbpPost extends Model
         $base = $this->url ?: rtrim(url('/'), '/').'/';
 
         return $base.(str_contains($base, '?') ? '&' : '?').'utm_source=google-maps&utm_medium=post&utm_campaign='.$this->campaign();
+    }
+
+    /** Aturan wajib: setiap artikel terbit punya postingan Google Maps. Buat yang belum ada (tanpa token AI). */
+    public static function ensureArticles(): int
+    {
+        $n = 0;
+        SeoPage::query()->published()->whereDoesntHave('mapsPost')->limit(30)->get()
+            ->each(function (SeoPage $a) use (&$n) {
+                $n += rescue(fn () => GbpWriter::fromArticle($a), null, false) ? 1 : 0;
+            });
+
+        return $n;
+    }
+
+    /** Halaman Google tempat pemilik mengelola profil (panel "Tambahkan pembaruan" muncul bila login dengan akun pemilik). */
+    public static function manageUrl(): string
+    {
+        $brand = trim((string) Setting::get('brand_name', 'Mauku'));
+        $q = $brand.(str_contains(mb_strtolower($brand), 'salon') ? '' : ' Salon & Spa').' '.Setting::get('city', 'Bekasi');
+
+        return 'https://www.google.com/search?q='.rawurlencode(trim($q));
     }
 
     public function imageUrl(): ?string

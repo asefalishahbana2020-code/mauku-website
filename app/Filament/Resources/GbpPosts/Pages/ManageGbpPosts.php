@@ -38,6 +38,7 @@ class ManageGbpPosts extends ManageRecords
     public function mount(): void
     {
         parent::mount();
+        GbpPost::ensureArticles();
         if ($msg = session()->pull('gbp_flash')) {
             $ok = str_starts_with($msg, 'ok:');
             Notification::make()->{$ok ? 'success' : 'danger'}()->title($ok ? 'Google tersambung' : 'Belum tersambung')
@@ -112,7 +113,7 @@ class ManageGbpPosts extends ManageRecords
             ->badge(fn () => GbpAutopilot::config()['on'] ? 'Aktif' : null)->badgeColor('success')
             ->disabled(! SeoWriter::enabled())
             ->modalHeading('Jadwal postingan Google Maps otomatis')
-            ->modalDescription(fn () => 'Pada hari & jam yang dipilih, AI memilih topik, menulis, membuat foto, lalu menayangkannya di Google Maps dan mengabari Owner lewat WhatsApp. Google menyarankan minimal 1 postingan per minggu.'
+            ->modalDescription(fn () => 'Pada hari & jam yang dipilih, AI memilih topik, menulis, membuat foto, lalu menayangkannya di Google Maps. Statusnya tercatat di menu ini (tanpa laporan WA). Google menyarankan minimal 1 postingan per minggu.'
                 .(($log = Setting::get('gbp_auto_log')) ? ' Terakhir: '.$log.'.' : ''))
             ->fillForm(fn () => GbpAutopilot::config())
             ->schema([

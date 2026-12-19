@@ -92,7 +92,7 @@ class GbpApi
         }
         $path = Setting::get('gbp_account').'/'.Setting::get('gbp_location');
         $res = self::send('post', 'https://mybusiness.googleapis.com/v4/'.$path.'/localPosts', $body);
-        $p->update(['status' => 'posted', 'posted_at' => now(), 'google_name' => $res['name'] ?? null, 'post_error' => null]);
+        $p->update(['status' => 'posted', 'posted_at' => now(), 'google_name' => $res['name'] ?? null, 'post_error' => null, 'posted_by' => 'Otomatis (API Google)']);
     }
 
     public static function test(): string

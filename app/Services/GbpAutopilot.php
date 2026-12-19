@@ -2,10 +2,8 @@
 
 namespace App\Services;
 
-use App\Filament\Resources\GbpPosts\GbpPostResource;
 use App\Models\GbpPost;
 use App\Models\Setting;
-use App\Services\CsWa\Sendwia;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +13,7 @@ use Throwable;
 /**
  * Jadwal postingan Google Maps otomatis (pengganti cron, dari middleware AiWeeklyReport).
  * Pada hari & jam yang diatur: AI tulis + buat foto, lalu langsung tayang di Google (bila tersambung & diizinkan)
- * atau jadi draft untuk direview. Owner dikabari lewat WhatsApp.
+ * atau jadi draft untuk direview. Tanpa laporan WA: status (Siap direview / Sudah tayang + oleh siapa) tercatat di menu.
  */
 class GbpAutopilot
 {
@@ -65,20 +63,21 @@ class GbpAutopilot
         }
         Setting::putMany(['gbp_auto_last' => $now->toDateString()]); // sekali per hari, walau gagal
         @set_time_limit(300);
-        self::notify(self::runOne($c['publish']));
+        self::runOne($c['publish']); // tanpa WA: jejaknya ada di menu Postingan Google Maps & kolom Google Maps di Artikel
     }
 
     /** Buat 1 postingan; tayangkan langsung bila diizinkan & Google tersambung. */
     public static function runOne(bool $publish): array
     {
         try {
+            GbpPost::ensureArticles();
             // Hemat token: dahulukan postingan dari artikel yang belum tayang; AI menulis baru hanya bila stok habis.
             $post = GbpPost::query()->whereNotNull('seo_page_id')->where('status', 'draft')->oldest()->first();
             $fromArticle = (bool) $post;
             if ($fromArticle && ! ($publish && GbpApi::connected())) {
                 Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · menunggu review: postingan dari artikel '.Str::limit($post->body, 50)]);
 
-                return ['text' => Str::limit($post->body, 120), 'live' => false, 'error' => null, 'photo' => (bool) $post->image, 'waiting' => true];
+                return ['text' => Str::limit($post->body, 120), 'live' => false, 'error' => null, 'photo' => (bool) $post->image, 'waiting' => true, 'id' => $post->id];
             }
             $post ??= GbpWriter::auto();
             $live = false;
@@ -94,30 +93,12 @@ class GbpAutopilot
             }
             Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · '.($live ? 'tayang di Google' : 'draft').': '.Str::limit($post->body, 60)]);
 
-            return ['text' => Str::limit($post->body, 120), 'live' => $live, 'error' => $err, 'photo' => $fromArticle ? (bool) $post->image : GbpWriter::$imageError === null];
+            return ['text' => Str::limit($post->body, 120), 'live' => $live, 'error' => $err, 'photo' => $fromArticle ? (bool) $post->image : GbpWriter::$imageError === null, 'id' => $post->id];
         } catch (Throwable $e) {
             Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · gagal: '.mb_substr($e->getMessage(), 0, 150)]);
             Log::info('Jadwal postingan Google Maps gagal: '.$e->getMessage());
 
             return ['fail' => $e->getMessage()];
-        }
-    }
-
-    private static function notify(array $d): void
-    {
-        $owner = Setting::get('erp_owner_wa');
-        if (! $owner) {
-            return;
-        }
-        $msg = isset($d['fail']) ? 'Postingan Google Maps otomatis gagal dibuat: '.$d['fail']
-            : ($d['live'] ? "Postingan Google Maps hari ini sudah TAYANG:\n\"".$d['text'].'"'
-                : "Postingan Google Maps hari ini siap direview:\n\"".$d['text'].'"'
-                    .($d['error'] ? "\nBelum terkirim ke Google: ".$d['error'] : '')
-                    ."\n\nBuka admin › Postingan Google Maps › Review.\n".GbpPostResource::getUrl('index'));
-        try {
-            Sendwia::sendText((string) $owner, $msg);
-        } catch (Throwable $e) {
-            Log::info('Notifikasi postingan Google Maps ke Owner gagal: '.$e->getMessage());
         }
     }
 }

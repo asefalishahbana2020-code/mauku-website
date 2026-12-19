@@ -125,7 +125,7 @@ class GbpPostResource extends Resource
                             })->cancelParentActions(),
                         Action::make('manualDone')->label('Sudah saya posting')->icon(Heroicon::OutlinedCheck)->color('gray')
                             ->visible($r->status !== 'posted' && ! GbpApi::connected())
-                            ->action(fn () => $r->update(['status' => 'posted', 'post_error' => null]))->cancelParentActions(),
+                            ->action(fn () => $r->update(['status' => 'posted', 'post_error' => null, 'posted_by' => 'Manual · '.(auth()->user()?->name ?? 'admin')]))->cancelParentActions(),
                         Action::make('photo')->label('Buat foto lagi')->icon(Heroicon::OutlinedPhoto)->color('gray')
                             ->visible($r->status !== 'posted' && SeoWriter::enabled())
                             ->action(function () use ($r) {
@@ -162,8 +162,28 @@ class GbpPostResource extends Resource
             .'<div '.$copy($r->body, 'Teks disalin').' style="white-space:pre-line;padding:12px 14px;border:1px solid rgba(127,127,127,.25);border-radius:12px;cursor:pointer">'.e($r->body).'</div>'
             .'<p style="font-size:12px;opacity:.7;margin-top:-8px">'.mb_strlen($r->body).' karakter · tanpa harga, diskon, nomor telepon & link (aturan Google). Klik teks untuk menyalin.</p>'
             .'<p style="font-size:13px">Tombol: <b>Pelajari lebih lanjut</b> → <span '.$copy($r->link(), 'Link disalin').' style="text-decoration:underline;cursor:pointer;word-break:break-all">'.e($r->link()).'</span></p>'
+            .($r->status !== 'posted' && ! GbpApi::connected() ? self::quickPostHtml($r) : '')
             .($r->post_error ? '<p style="color:#B4472E;font-size:13px">⚠ '.e($r->post_error).'</p>' : '')
-            .($r->status === 'posted' ? '<p style="color:#3F9A6B;font-weight:600">✓ Sudah tayang '.e($r->posted_at?->translatedFormat('d M Y H.i')).'</p>' : '')
+            .($r->status === 'posted' ? '<p style="color:#3F9A6B;font-weight:600">✓ Sudah tayang '.e($r->posted_at?->translatedFormat('d M Y H.i')).($r->posted_by ? ' · '.e($r->posted_by) : '').'</p>' : '')
+            .'</div>';
+    }
+
+    /** Posting manual cepat (selama API Google belum tersambung): salin + buka Google dalam 1 klik. */
+    private static function quickPostHtml(GbpPost $r): string
+    {
+        $btn = 'display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font-weight:600;font-size:13px;cursor:pointer;text-decoration:none;';
+        $go = 'navigator.clipboard.writeText('.e(json_encode($r->body)).'); window.open('.e(json_encode(GbpPost::manageUrl())).', \'_blank\'); $tooltip(\'Teks disalin, Google dibuka\')';
+        $link = 'navigator.clipboard.writeText('.e(json_encode($r->link())).'); $tooltip(\'Link disalin\')';
+        $img = $r->imageUrl();
+
+        return '<div style="padding:14px;border-radius:12px;background:rgba(83,94,51,.07);display:grid;gap:10px">'
+            .'<b>Posting cepat (±1 menit)</b>'
+            .'<div style="display:flex;flex-wrap:wrap;gap:8px">'
+            .'<span x-data role="button" x-on:click="'.$go.'" style="'.$btn.'background:#535E33;color:#fff">① Salin teks &amp; buka Google</span>'
+            .($img ? '<a href="'.e($img).'" download style="'.$btn.'border:1px solid rgba(127,127,127,.35)">② Unduh foto</a>' : '')
+            .'<span x-data role="button" x-on:click="'.$link.'" style="'.$btn.'border:1px solid rgba(127,127,127,.35)">③ Salin link tombol</span>'
+            .'</div>'
+            .'<span style="font-size:12.5px;opacity:.8">Di Google (login akun pemilik): klik <b>Tambahkan pembaruan</b> › tempel teks (Ctrl+V) › tambah foto dari folder Unduhan › tombol <b>Pelajari lebih lanjut</b> › tempel link › <b>Posting</b>. Lalu klik <b>Sudah saya posting</b> di bawah.</span>'
             .'</div>';
     }
 
