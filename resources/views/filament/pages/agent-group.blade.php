@@ -47,6 +47,9 @@
 .ag-bub.owner{border:1.5px solid #c0392b}
 .ag-own{border-radius:999px;padding:1px 8px;font-weight:800;font-size:.68rem;background:#c0392b;color:#fff}
 .ag-own.ok{background:#dcf1e4;color:#1d6b41}
+.ag-jd{border:1px solid var(--mk-line);border-left:4px solid var(--c);border-radius:16px;padding:12px 14px;margin-bottom:12px;display:flex;gap:12px}
+.ag-jd .ag-av{width:48px;height:48px}
+.ag-jd .ag-body ul{margin-bottom:4px}
 @media (max-width:900px){.ag{grid-template-columns:1fr}.ag-side{order:2}.ag-feed{max-height:70vh}}
 </style>
 
@@ -86,6 +89,13 @@
                         <button type="button" class="ag-done" wire:click="resolve({{ $w['id'] }})">Selesai</button>
                     </div>
                 @endforeach
+            </div>
+        @endif
+        @if($jobdesk)
+            @php($ja = $agents[$filter])
+            <div class="ag-jd" style="--c:{{ $ja['color'] }}">
+                <span class="ag-av"><img src="{{ asset('img/agents/'.Str::lower($ja['person']).'.svg') }}" alt="{{ $ja['person'] }}"></span>
+                <div class="ag-body"><b style="color:var(--c)">Job desk {{ $ja['person'] }} · {{ $ja['name'] }}</b>{!! $jobdesk !!}</div>
             </div>
         @endif
         <div class="ag-feed" wire:poll.20s id="ag-feed" x-data x-init="$el.scrollTop=$el.scrollHeight">

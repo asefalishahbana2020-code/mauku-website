@@ -119,6 +119,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Agen punya nama manusia + wajah kartun (SVG buatan sendiri di public/img/agents, gaya orang Indonesia; bukan inisial/ikon), tetap berlabel "AI": Nadia (Konten & SEO), Raka (KOL & Media), Dimas (Iklan), Sinta (Manajer Operasional), Budi (Manajer Keuangan), Laras (Manajer Marketing). Disapa @nadia, @raka, dst.
 - Agen boleh saling berinteraksi (saling menyapa @nama minta data/bantuan), dibatasi maks 2 lompatan per rantai dan 20 balasan antar-agen per hari agar tidak berputar.
 - Menu "Asisten AI" dimatikan (digantikan Grup Tim AI). Catatan deploy: file yang DIHAPUS tidak ikut terhapus di hosting, jadi halaman lama dimatikan lewat canAccess/shouldRegisterNavigation = false, bukan dihapus.
+- Setiap agen punya **job desk** (Tugas, Tanggung jawab target bulanan, Batas wewenang) yang bisa diubah Owner di Grup Tim AI › Job desk agen; job desk ikut dikirim ke AI dan tampil saat agen dipilih.
 - Hal PENTING yang butuh Owner: agen menulis **@owner**. Muncul di kotak "Menunggu Bapak" (badge merah di menu) sampai ditandai Selesai. Fraud penting otomatis memanggil @owner.
 - Semua agen berorientasi target bulanan. Agen tidak memutuskan pengeluaran uang ("Perlu keputusan Bapak"). Data ke AI hanya agregat; nama terapis diganti kode.
 

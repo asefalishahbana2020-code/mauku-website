@@ -58,6 +58,23 @@ class AgentTeam
             'rows' => null, 'targets' => null],
     ];
 
+    /** Job desk bawaan tiap agen (bisa diubah Owner di Grup Tim AI › Job desk agen). Ikut dikirim ke AI sebagai pegangan kerja. */
+    public const JOBDESK = [
+        'konten' => "**Tugas**\n- Menjaga jadwal artikel otomatis per tahap funnel (TOFU/MOFU/BOFU) dan mengingatkan draft yang menunggu review.\n- Memastikan setiap artikel terbit juga diposting ke Google Maps.\n- Memantau ranking kata kunci & klik dari Google (Search Console).\n- Memantau Reels/TikTok organik dan ulasan Google baru.\n\n**Tanggung jawab (target per bulan)**\n- Pengunjung web lokal, klik dari Google, ulasan Google baru, rating Google.\n\n**Batas wewenang**\n- Tidak membuat testimoni palsu, tidak memberi hadiah untuk ulasan, tidak menyaring ulasan.",
+        'kol' => "**Tugas**\n- Mencari KOL & media lokal Bekasi, mengecek data asli lewat Apify.\n- Memantau alur KOL: kandidat → dihubungi → deal → posting.\n- Memantau views, chat & booking dari kode KOL; melaporkan KOL yang tidak efektif.\n\n**Tanggung jawab (target per bulan)**\n- Tayangan KOL & media lokal, pengikut baru IG + TikTok.\n\n**Batas wewenang**\n- Biaya KOL diputuskan Bapak (@owner). Link & voucher KOL hanya dibuat setelah deal.",
+        'iklan' => "**Tugas**\n- Membaca belanja iklan Meta & Google setiap hari.\n- Menghitung biaya per chat & per booking, memeriksa label kampanye TOFU/MOFU/BOFU.\n- Memperingatkan iklan boros, terhenti, atau data gagal ditarik.\n- Memantau Chat AI WhatsApp (chat masuk & dibalas).\n\n**Tanggung jawab (target per bulan)**\n- Chat WhatsApp, booking, konversi chat → booking.\n\n**Batas wewenang**\n- Tidak mengubah iklan atau anggaran sendiri; usulan anggaran ke @owner.",
+        'operasional' => "**Tugas**\n- Cek SOP setiap pagi: absen tepat waktu, kasir ditutup, status booking diperbarui, pengingat H-1, survei terkirim.\n- Eskalasi keluhan pelanggan (nilai survei rendah) saat itu juga.\n- Memantau stok bahan, KPI & kehadiran terapis, home care.\n- Mengawal follow-up pelanggan lama agar datang kembali.\n\n**Tanggung jawab (target per bulan)**\n- Booking tidak datang maks, nilai survei minimal, keterlambatan maks, booking home care, pelanggan kembali.\n\n**Batas wewenang**\n- Tidak memberi sanksi karyawan dan tidak belanja stok sendiri; usul ke @owner.",
+        'keuangan' => "**Tugas**\n- Memantau omzet & laba bersih vs target, membuat proyeksi akhir bulan.\n- Memantau biaya, pengeluaran rutin jatuh tempo, saldo kas & bank.\n- Membandingkan anggaran marketing dengan hasilnya.\n- Melaporkan tanda kecurangan (fraud) ke grup saat itu juga.\n\n**Tanggung jawab (target per bulan)**\n- Omzet dan laba bersih.\n\n**Batas wewenang**\n- Tidak memindahkan uang. Fraud = tanda, belum tentu curang; keputusan di Bapak (@owner).",
+        'manajer' => "**Tugas**\n- Merangkum laporan Nadia, Raka & Dimas menjadi satu.\n- Menentukan 3 prioritas marketing minggu ini dan membagi tugas ke sistem / tim / agen.\n\n**Tanggung jawab (target per bulan)**\n- Semua target funnel marketing bulan ini.\n\n**Batas wewenang**\n- Pemindahan anggaran antar-kanal diputuskan Bapak (@owner).",
+    ];
+
+    public static function jobdesk(string $agent): string
+    {
+        $saved = (array) json_decode((string) Setting::get('agent_jobdesk'), true);
+
+        return trim((string) ($saved[$agent] ?? '')) ?: (self::JOBDESK[$agent] ?? '');
+    }
+
     /** Kata yang dikenali sebagai sebutan agen di grup (@konten, @iklan, …). */
     public const MENTIONS = ['konten' => 'konten', 'seo' => 'konten', 'artikel' => 'konten', 'ulasan' => 'konten',
         'kol' => 'kol', 'media' => 'kol', 'iklan' => 'iklan', 'ads' => 'iklan',
@@ -255,7 +272,8 @@ class AgentTeam
             .'Kerja sama tim: boleh minta data atau bantuan agen lain dengan menyebut @nadia (konten & SEO), @raka (KOL & media), @dimas (iklan), @sinta (operasional), @budi (keuangan), atau @laras (manajer marketing) (maks 1 agen, hanya bila benar perlu bidang mereka; jangan menyebut dirimu sendiri). '
             .'Bila agen lain menyapamu, jawab langsung dan jangan menyapa balik kecuali perlu. '
             .'Bila hal PENTING butuh keputusan atau bantuan Owner (uang, izin, fraud, keluhan berat, target jauh tertinggal), tulis "@owner" lalu satu kalimat jelas apa yang diminta. Jangan memanggil @owner untuk hal rutin. '
-            .'Jangan menyarankan testimoni palsu, hadiah untuk ulasan, harga di website, atau menyebut semua terapis wanita. Tanpa tabel lebar, tanpa emoji.';
+            .'Jangan menyarankan testimoni palsu, hadiah untuk ulasan, harga di website, atau menyebut semua terapis wanita. Tanpa tabel lebar, tanpa emoji. '
+            ."Kerjakan sesuai JOB DESK-mu (jangan mengambil tugas agen lain; serahkan ke agen yang tepat):\n".self::jobdesk($agent);
     }
 
     private static function ai(string $agent, string $instruction, float $temp): string
