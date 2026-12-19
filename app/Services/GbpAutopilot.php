@@ -72,6 +72,7 @@ class GbpAutopilot
     public static function runOne(bool $publish): array
     {
         try {
+            GbpPost::ensureArticles();
             // Hemat token: dahulukan postingan dari artikel yang belum tayang; AI menulis baru hanya bila stok habis.
             $post = GbpPost::query()->whereNotNull('seo_page_id')->where('status', 'draft')->oldest()->first();
             $fromArticle = (bool) $post;

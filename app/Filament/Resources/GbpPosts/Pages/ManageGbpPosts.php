@@ -38,6 +38,7 @@ class ManageGbpPosts extends ManageRecords
     public function mount(): void
     {
         parent::mount();
+        GbpPost::ensureArticles();
         if ($msg = session()->pull('gbp_flash')) {
             $ok = str_starts_with($msg, 'ok:');
             Notification::make()->{$ok ? 'success' : 'danger'}()->title($ok ? 'Google tersambung' : 'Belum tersambung')

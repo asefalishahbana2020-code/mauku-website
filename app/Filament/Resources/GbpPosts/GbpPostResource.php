@@ -125,7 +125,7 @@ class GbpPostResource extends Resource
                             })->cancelParentActions(),
                         Action::make('manualDone')->label('Sudah saya posting')->icon(Heroicon::OutlinedCheck)->color('gray')
                             ->visible($r->status !== 'posted' && ! GbpApi::connected())
-                            ->action(fn () => $r->update(['status' => 'posted', 'post_error' => null]))->cancelParentActions(),
+                            ->action(fn () => $r->update(['status' => 'posted', 'post_error' => null, 'posted_by' => 'Manual · '.(auth()->user()?->name ?? 'admin')]))->cancelParentActions(),
                         Action::make('photo')->label('Buat foto lagi')->icon(Heroicon::OutlinedPhoto)->color('gray')
                             ->visible($r->status !== 'posted' && SeoWriter::enabled())
                             ->action(function () use ($r) {
@@ -164,7 +164,7 @@ class GbpPostResource extends Resource
             .'<p style="font-size:13px">Tombol: <b>Pelajari lebih lanjut</b> → <span '.$copy($r->link(), 'Link disalin').' style="text-decoration:underline;cursor:pointer;word-break:break-all">'.e($r->link()).'</span></p>'
             .($r->status !== 'posted' && ! GbpApi::connected() ? self::quickPostHtml($r) : '')
             .($r->post_error ? '<p style="color:#B4472E;font-size:13px">⚠ '.e($r->post_error).'</p>' : '')
-            .($r->status === 'posted' ? '<p style="color:#3F9A6B;font-weight:600">✓ Sudah tayang '.e($r->posted_at?->translatedFormat('d M Y H.i')).'</p>' : '')
+            .($r->status === 'posted' ? '<p style="color:#3F9A6B;font-weight:600">✓ Sudah tayang '.e($r->posted_at?->translatedFormat('d M Y H.i')).($r->posted_by ? ' · '.e($r->posted_by) : '').'</p>' : '')
             .'</div>';
     }
 

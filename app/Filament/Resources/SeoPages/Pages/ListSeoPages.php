@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SeoPages\Pages;
 use App\Filament\Resources\SeoKeywords\Pages\ManageSeoKeywords;
 use App\Filament\Resources\SeoKeywords\SeoKeywordResource;
 use App\Filament\Resources\SeoPages\SeoPageResource;
+use App\Models\GbpPost;
 use App\Models\SeoPage;
 use App\Services\ArticleAutopilot;
 use App\Services\SeoWriter;
@@ -17,13 +18,21 @@ class ListSeoPages extends ListRecords
 {
     protected static string $resource = SeoPageResource::class;
 
+    public function mount(): void
+    {
+        parent::mount();
+        GbpPost::ensureArticles();
+    }
+
     public function getSubheading(): ?string
     {
         $live = SeoPage::query()->published()->count();
         $draft = SeoPage::query()->where('status', 'draft')->count();
         $next = ArticleAutopilot::nextRun();
 
-        return $live.' terbit · '.$draft.' draft menunggu review · '
+        $maps = SeoPage::mapsPending();
+
+        return $live.' terbit · '.$draft.' draft menunggu review · '.($maps ? $maps.' belum di Google Maps · ' : '')
             .($next ? 'jadwal berikutnya '.$next->translatedFormat('D d M H.i') : 'jadwal posting mati');
     }
 

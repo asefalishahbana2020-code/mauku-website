@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\GbpWriter;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -29,6 +30,29 @@ class SeoPage extends Model
                 rescue(fn () => GbpWriter::fromArticle($p), null, true);
             }
         });
+    }
+
+    /** Postingan Google Maps dari artikel ini (wajib untuk setiap artikel terbit). */
+    public function mapsPost(): HasOne
+    {
+        return $this->hasOne(GbpPost::class, 'seo_page_id');
+    }
+
+    /** Status Google Maps artikel: tayang | belum | hilang | null (artikel belum terbit). */
+    public function mapsState(): ?string
+    {
+        if ($this->status !== 'published') {
+            return null;
+        }
+        $p = $this->mapsPost;
+
+        return ! $p ? 'hilang' : ($p->status === 'posted' ? 'tayang' : 'belum');
+    }
+
+    /** Jumlah artikel terbit yang postingan Google Maps-nya belum tayang. */
+    public static function mapsPending(): int
+    {
+        return static::query()->published()->where(fn ($q) => $q->whereDoesntHave('mapsPost')->orWhereHas('mapsPost', fn ($m) => $m->where('status', '!=', 'posted')))->count();
     }
 
     public function scopePublished($q)

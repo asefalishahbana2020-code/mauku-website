@@ -81,6 +81,7 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Jadwal posting (hari & jam dipilih user, saran 2×/minggu) → tayang langsung di Google lewat API Google Business Profile (OAuth sekali dari akun pemilik; hanya refresh token disimpan, bukan sandi). Owner dikabari lewat WA.
 - Akses API Google Business Profile harus diajukan ke Google dulu. Sebelum disetujui/tersambung, postingan jadi draft dan bisa diposting manual (cadangan).
 - Hemat token (Owner setuju): setiap artikel terbit otomatis jadi postingan Google Maps TANPA panggilan AI (judul + ringkasan + poin H2, foto artikel dipakai ulang, tombol ke artikel). Jadwal mendahulukan postingan artikel yang belum tayang; AI menulis postingan baru hanya bila stok artikel habis.
+- **WAJIB (standar Owner): setiap artikel terbit juga diposting ke Google Maps**, dengan jejak yang bisa dipantau: kolom "Google Maps" di menu Artikel (Tayang + tanggal + oleh siapa: API otomatis / nama admin; Belum diposting; Belum dibuat), angka peringatan di menu Artikel, dan artikel terbit tanpa postingan dibuatkan otomatis.
 - Selama API belum tersambung: "Posting cepat" di Review (① salin teks + buka Google, ② unduh foto, ③ salin link) dan WA ke Owner berisi petunjuk + foto + link, lalu teks postingan sebagai pesan terpisah agar mudah disalin di HP.
 - Teks tanpa harga/diskon/telepon/link (aturan Google); tombol "Pelajari lebih lanjut" memakai link UTM per postingan.
 
