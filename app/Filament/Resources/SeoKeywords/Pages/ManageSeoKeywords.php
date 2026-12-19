@@ -49,7 +49,7 @@ class ManageSeoKeywords extends ManageRecords
     {
         $next = ArticleAutopilot::nextRun();
 
-        return $next ? 'jadwal artikel aktif, berikutnya '.$next->translatedFormat('D d M H.i').' ('.ArticleAutopilot::nextType().')' : 'jadwal artikel mati';
+        return $next ? 'jadwal artikel aktif, berikutnya '.$next->translatedFormat('D d M H.i').' ('.ArticleAutopilot::nextLabel().')' : 'jadwal artikel mati';
     }
 
     public static function scheduleAction(): Action
@@ -71,7 +71,7 @@ class ManageSeoKeywords extends ManageRecords
                     Select::make('per_day')->label('Artikel per hari')->options([1 => '1 artikel (disarankan)', 2 => '2 artikel', 3 => '3 artikel'])->required()->native(false),
                 ]),
                 Radio::make('mix')->label('Kata kunci')->options(ArticleAutopilot::MIXES)->required()->visible(fn ($get) => $get('on'))
-                    ->helperText('Bergantian: hari ini lokal (mis. "pijat panggilan bekasi"), besok edukasi (mis. "manfaat pijat bayi"), dst.'),
+                    ->helperText('Ikuti funnel: sistem memilih tahap yang paling kurang bulan ini. TOFU = edukasi ("manfaat pijat bayi"), MOFU = membandingkan ("salon terbaik di bekasi"), BOFU = mau booking ("pijat panggilan bekasi"). Semua ditulis untuk calon pelanggan lokal.'),
                 Toggle::make('publish')->label('Terbit otomatis bila nilai SEO ≥ '.ArticleAutopilot::MIN_SCORE)->visible(fn ($get) => $get('on'))
                     ->helperText('Mati = semua jadi draft, Bapak review dulu (disarankan). Nilai di bawah '.ArticleAutopilot::MIN_SCORE.' selalu jadi draft.'),
             ])
@@ -81,11 +81,11 @@ class ManageSeoKeywords extends ManageRecords
                 Setting::putMany([
                     'art_auto_on' => (bool) $data['on'], 'art_auto_days' => $days ?: array_keys(ArticleAutopilot::DAYS),
                     'art_auto_time' => substr((string) ($data['time'] ?? '09:00'), 0, 5) ?: '09:00', 'art_auto_per_day' => (int) ($data['per_day'] ?? 1),
-                    'art_auto_mix' => (string) ($data['mix'] ?? 'seling'), 'art_auto_publish' => (bool) ($data['publish'] ?? false),
+                    'art_auto_mix' => (string) ($data['mix'] ?? 'funnel'), 'art_auto_publish' => (bool) ($data['publish'] ?? false),
                 ]);
                 $next = ArticleAutopilot::nextRun();
                 Notification::make()->success()->title($data['on'] ? 'Jadwal posting aktif' : 'Jadwal posting dimatikan')
-                    ->body($next ? 'Artikel berikutnya: '.$next->translatedFormat('l d M, H.i').' WIB ('.ArticleAutopilot::nextType().').'
+                    ->body($next ? 'Artikel berikutnya: '.$next->translatedFormat('l d M, H.i').' WIB ('.ArticleAutopilot::nextLabel().').'
                         .(Setting::get('erp_owner_wa') ? '' : ' Isi nomor WA Owner (Laporan harian) agar dikabari tiap artikel jadi.') : null)->send();
             });
     }

@@ -6,6 +6,7 @@ use App\Models\GbpPost;
 use App\Models\SeoPage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Support\Funnel;
 use App\Support\MarketTarget;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -33,6 +34,8 @@ class GbpWriter
             .(($pp = MarketTarget::persona($persona)) ? 'Tulis khusus untuk persona '.$pp['name'].' ('.($pp['age'] ?? '').'): '.($pp['profile'] ?? '').' Kebutuhan: '.($pp['needs'] ?? '').' Kekhawatiran: '.($pp['worries'] ?? '')."; jawab kekhawatiran itu secara halus.\n" : '')
             .($recent !== '' ? "\nPostingan sebelumnya (jangan mengulang sudut pandang yang sama):\n{$recent}\n" : '')
             ."\nATURAN WAJIB:\n"
+            .'- '.rescue(fn () => Funnel::aiGoal(true), '', false)."\n"
+            .'- '.Funnel::aiRule('mofu')." Postingan Maps dibaca orang yang sedang menimbang tempat di {$area}: bangun rasa yakin.\n"
             ."- 60–150 kata, maksimal 900 karakter. Kalimat pendek, hangat, tenang, kesan premium. Boleh 1–2 emoji yang lembut, tanpa hashtag.\n"
             ."- Kalimat pertama langsung menarik dan menyebut layanan + {$area} secara alami (penting untuk pencarian lokal).\n"
             ."- DILARANG: harga, angka rupiah, diskon, promo, kata murah, nomor telepon, link/URL, klaim 'terbaik'/'nomor 1', testimoni atau jumlah pelanggan karangan.\n"

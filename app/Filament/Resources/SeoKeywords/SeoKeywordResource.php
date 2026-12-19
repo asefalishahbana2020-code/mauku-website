@@ -11,6 +11,7 @@ use App\Services\GscApi;
 use App\Services\SeoImage;
 use App\Services\SeoOptimizer;
 use App\Services\SeoWriter;
+use App\Support\Funnel;
 use App\Support\RoleGate;
 use App\Support\Site;
 use BackedEnum;
@@ -109,7 +110,7 @@ class SeoKeywordResource extends Resource
                 TextColumn::make('keyword')->label('Kata kunci')->weight('bold')->wrap()->searchable()
                     ->description(fn (SeoKeyword $k) => implode(' · ', array_filter([
                         $k->priority ? 'Prioritas '.mb_strtolower(SeoKeyword::PRIORITIES[$k->priority] ?? $k->priority) : null,
-                        $k->intent === 'info' ? 'Edukasi' : null,
+                        strtoupper(Funnel::ofIntent($k->intent)),
                         $k->difficulty ? 'persaingan '.mb_strtolower(SeoKeyword::DIFFICULTIES[$k->difficulty] ?? $k->difficulty) : null,
                         $k->area ?: $k->branch,
                     ])))
@@ -164,7 +165,7 @@ class SeoKeywordResource extends Resource
                     ->action(function (SeoKeyword $record) {
                         try {
                             $page = SeoWriter::write($record->branch, (string) ($record->area ?: $record->branch), $record->keyword, [],
-                                $record->h1_idea ? 'Ide judul H1: '.$record->h1_idea.'.' : '', false, null, $record->intent === 'info');
+                                $record->h1_idea ? 'Ide judul H1: '.$record->h1_idea.'.' : '', false, null, $record->intent === 'info', Funnel::ofIntent($record->intent));
                         } catch (Throwable $e) {
                             Notification::make()->danger()->title('Gagal menulis artikel')->body($e->getMessage())->persistent()->send();
 

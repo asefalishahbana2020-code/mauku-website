@@ -95,6 +95,20 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Trust Building memakai **target vs aktual** (Owner: "saya mau ada target ada data aktual"): target rating, jumlah ulasan, followers IG & TikTok + tanggal target; aktual ditarik otomatis dan diberi label sumber ("Asli dari Google" / "Angka manual"). Setup cukup data publik (Apify, link Google Maps, akun IG & TikTok di Merek & kontak), tanpa login akun medsos/Google. Akun Instagram & TikTok Mauku jadi **langkah wajib** di Dasbor (Owner: "setup media social tolong dibuatkan disetup wajib di dashboard").
 - Tidak ada testimoni karangan. Nama pengulas disingkat ("Rina S."), ada link "Lihat di Google". Tidak memberi hadiah untuk ulasan. Konten pelanggan (tag @mauku) hanya tampil setelah izin.
 
+## 5e. Funnel akuisisi lokal (TOFU · MOFU · BOFU · LOYAL)
+- Target utama marketing = **akuisisi pelanggan lokal** (kota cabang, mis. Bekasi). Semua konten, KOL, artikel, Maps, dan iklan WAJIB punya tahap funnel dan isinya mengikuti tahap itu.
+- Peta kanal: artikel SEO edukasi = TOFU; artikel membandingkan = MOFU; artikel lokal "mau booking" = BOFU; KOL = TOFU/MOFU/BOFU (field Tujuan konten); postingan Google Maps = MOFU; iklan tayangan = TOFU, retargeting = MOFU, klik-ke-WA & Google Search = BOFU; ulasan Google = MOFU; Chat AI WA = BOFU; pengingat, sapa ulang, minta ulasan = LOYAL.
+- Aturan isi: TOFU kenalkan tanpa jualan · MOFU edukasi + bukti asli · BOFU ajakan jelas chat admin.
+- Kode: `App\Support\Funnel` (ofIntent, ofCampaign, aiRule, actual, mix, targets). Niat kata kunci = tahap (info=TOFU, banding=MOFU, booking=BOFU). Semua prompt AI penulis (SeoWriter, GbpWriter) memakai `Funnel::aiRule()`.
+- Jadwal artikel default "Ikuti funnel lokal": pilih tahap yang paling kurang dari porsi ideal konten 50/30/20. TOFU tanpa iklan (diisi organik, KOL, media lokal); porsi ideal iklan dihitung dari rencana anggaran (awal: MOFU Meta Rp 1,2 jt, BOFU Meta klik-WA Rp 1,3 jt, Google Search Rp 50 rb/hari).
+- Kampanye iklan dibaca tahapnya dari nama (kata TOFU/MOFU/BOFU atau retarget/WA/awareness); yang belum berlabel diberi peringatan.
+- Menu: Funnel Marketing › Funnel Lokal (/admin/funnel-lokal): aktual 30 hari vs target (Atur target), porsi konten & iklan.
+- Anggaran per kanal per bulan (Atur anggaran): kanal gratis ditulis "Gratis" (isi 0), biaya tidak diketahui "belum diisi" (kosong), sisanya perkiraan ideal 1 Outlet; dibandingkan dengan aktual (iklan + biaya KOL 30 hari).
+
+- **Satuan target = per BULAN berjalan** (bukan 30 hari bergulir). Status kecepatan: Tercapai / Di jalur / Tertinggal / Belum mulai / Perlu setup, dengan proyeksi akhir bulan.
+- Setiap aktivitas marketing punya **Rencana · Aksi · Hasil** (tabel di Funnel Lokal) dan **notifikasi** bila tertinggal/belum mulai/perlu setup (badge menu). Aksi & hasil ditarik otomatis (artikel, unggahan IG/TikTok via Apify, KOL, Maps, iklan, chat, survei, pengingat, follow-up).
+- **Semua agen AI wajib berorientasi target marketing bulan ini tercapai**: `Funnel::aiGoal()` dimasukkan ke laporan AI mingguan (bagian "Target bulan ini"), Asisten Manager, riset kata kunci, penulis Maps, dan KOL Scout. Chat AI ke pelanggan tidak diberi target (jangan menekan pelanggan).
+
 ## 6. Website publik
 - UI tombol WA bawah dan animasinya sudah final. Jangan diubah.
 - Tidak ada harga dan tidak ada formulir.

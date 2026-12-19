@@ -117,7 +117,9 @@ class KolPostResource extends Resource
             ->defaultSort('posted_at', 'desc')
             ->columns([
                 TextColumn::make('kol.name')->label('KOL')->weight('bold')->searchable(query: fn (Builder $query, string $search) => $query->whereHas('kol', fn ($k) => $k->where('name', 'like', "%{$search}%")->orWhere('keyword', 'like', '%'.Kol::cleanKeyword($search).'%')))
-                    ->description(fn (KolPost $r) => ($r->goal === 'bofu' ? 'Ajakan booking · ' : 'Kenalan · ').($r->format === 'promote' && $r->sourceKol ? 'Repost konten '.$r->sourceKol->name : (KolPost::FORMATS[$r->format] ?? $r->format)).' · '.$r->kol?->branch)
+                    ->description(fn (KolPost $r) => (match ($r->goal) {
+                        'bofu' => 'BOFU · Ajakan booking · ', 'mofu' => 'MOFU · Review jujur · ', default => 'TOFU · Kenalan · '
+                    }).($r->format === 'promote' && $r->sourceKol ? 'Repost konten '.$r->sourceKol->name : (KolPost::FORMATS[$r->format] ?? $r->format)).' · '.$r->kol?->branch)
                     ->url(fn (KolPost $r) => $r->post_url ?: null, true),
                 TextColumn::make('posted_at')->label('Posting')->dateTime('d M Y')->sortable()
                     ->description(fn (KolPost $r) => 'Hari ke-'.max(0, (int) $r->posted_at->diffInDays(now()))),

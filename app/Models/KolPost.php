@@ -68,7 +68,8 @@ class KolPost extends Model
         return $v === null || $this->local_viewer_pct === null ? null : (int) round($v * $this->local_viewer_pct / 100);
     }
 
-    public const GOALS = ['tofu' => 'Kenalan (fokus views)', 'bofu' => 'Ajakan booking (pakai kode voucher)'];
+    /** Tahap funnel konten KOL (akuisisi pelanggan lokal). */
+    public const GOALS = ['tofu' => 'TOFU · Kenalan (fokus views)', 'mofu' => 'MOFU · Review jujur (bangun yakin)', 'bofu' => 'BOFU · Ajakan booking (pakai kode voucher)'];
 
     public function missingMetrics(): array
     {

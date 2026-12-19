@@ -6,6 +6,7 @@ use App\Models\SeoKeyword;
 use App\Models\SeoPage;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Support\Funnel;
 use App\Support\MarketTarget;
 use App\Support\Site;
 use Illuminate\Support\Str;
@@ -57,7 +58,8 @@ class SeoWriter
     public static function keywords(string $branch, string $area, string $focus = '', int $count = 10, string $type = 'lokal'): array
     {
         $known = SeoKeyword::query()->pluck('keyword')->take(150)->implode('; ');
-        $prompt = $type === 'edukasi' ? self::PERSONA." Bisnis:\n".self::facts()."\n\n"
+        $goal = rescue(fn () => Funnel::aiGoal(true), '', false)."\n";
+        $prompt = $goal.($type === 'edukasi' ? self::PERSONA." Bisnis:\n".self::facts()."\n\n"
             ."Pakai Google Search (lihat juga 'Orang juga bertanya' dan saran otomatis Google Indonesia). Rekomendasikan {$count} kata kunci EDUKASI (orang mencari informasi, belum mau booking) "
             .'yang dekat dengan layanan bisnis ini, mis. manfaat/cara/tips/penyebab: "manfaat pijat bayi untuk tidur", "cara merawat rambut rusak setelah smoothing", "bolehkah ibu hamil dipijat". '
             .($focus ? "Fokus topik: {$focus}. " : '')
@@ -74,7 +76,7 @@ class SeoWriter
             .($known ? "Jangan ulangi kata kunci ini: {$known}. " : '')
             .'volume: PERKIRAAN jumlah pencarian Google per bulan untuk kata kunci itu persis (angka bulat realistis; kata kunci lokal kecamatan biasanya 10–500, tingkat kota 100–5.000), berdasarkan Google Trends, saran otomatis Google, dan pengetahuanmu. priority: "tinggi", "sedang", atau "rendah" berdasarkan perkiraan peluang menang dan niat booking. '
             .'difficulty: "mudah|sedang|sulit" dari kuatnya pesaing yang terlihat di halaman 1 Google (situs besar/direktori = sulit). '
-            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat alasan bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "volume": 0, "h1": "ide judul H1 berisi kata kunci"}.';
+            .'Jawab HANYA dengan blok ```json berisi array objek {"keyword": "...", "intent": "booking|info|banding", "reason": "1 kalimat alasan bisnis", "priority": "tinggi|sedang|rendah", "difficulty": "mudah|sedang|sulit", "volume": 0, "h1": "ide judul H1 berisi kata kunci"}.');
 
         $text = self::ask($prompt, true, 0.3);
         $taken = SeoPage::query()->pluck('keyword')->map(fn ($k) => mb_strtolower($k))->all();
@@ -123,8 +125,9 @@ class SeoWriter
     /** Pesan bila foto AI gagal dibuat pada write() terakhir. */
     public static ?string $imageError = null;
 
-    public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false, ?string $image = null, bool $edu = false): SeoPage
+    public static function write(string $branch, string $area, string $keyword, array $alt = [], string $notes = '', bool $publish = false, ?string $image = null, bool $edu = false, ?string $stage = null): SeoPage
     {
+        $stage ??= $edu ? 'tofu' : 'bofu';
         // Target densitas ±1–2% dari ±850 kata, dihitung per jumlah kata di kata kunci.
         $kwLen = max(1, count(SeoPage::words($keyword)));
         $minN = max(4, (int) round(850 * 0.01 / $kwLen));
@@ -137,6 +140,7 @@ class SeoWriter
             .($alt ? ' Kata kunci pendukung: '.implode(', ', $alt).'.' : '')
             .($notes ? ' Catatan pemilik: '.$notes.'.' : '')."\n"
             ."ATURAN WAJIB:\n"
+            .'- '.Funnel::aiRule($stage)."\n"
             ."- Hanya pakai fakta di atas. Jangan mengarang alamat, nomor, jumlah pelanggan, tahun berdiri, sertifikat, penghargaan, testimoni, atau nama terapis.\n"
             ."- JANGAN menyebut harga, tarif, diskon, atau promo. Untuk harga: 'Info PL hubungi admin di WhatsApp'.\n"
             ."- Jangan menjanjikan hasil medis/penyembuhan. Bahasa sopan, hangat, mudah dibaca, kalimat pendek (maks 20 kata).\n"

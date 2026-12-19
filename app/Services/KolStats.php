@@ -111,7 +111,7 @@ class KolStats
         if ($bookings > 0) {
             return ['Ada booking, belum balik modal', ''];
         }
-        if ($views && $goal === 'tofu') {
+        if ($views && in_array($goal, ['tofu', 'mofu'], true)) {
             if ($avgViews) {
                 return $views >= 0.8 * $avgViews ? ['Kenalan: views sesuai target', 'up'] : ['Kenalan: views di bawah rata-rata', 'down'];
             }
@@ -194,7 +194,9 @@ class KolStats
             ->map(function (KolPost $p) {
                 $m = self::post($p);
 
-                return ['kol' => $p->kol->name, 'cabang' => $p->kol->branch, 'format' => $p->format, 'tujuan' => $p->goal === 'bofu' ? 'ajakan booking (kode voucher)' : 'kenalan', 'views' => $m['views'], 'views_kota_cabang' => $m['local_views'], 'chat' => $m['chats'],
+                return ['kol' => $p->kol->name, 'cabang' => $p->kol->branch, 'format' => $p->format, 'tujuan' => match ($p->goal) {
+                    'bofu' => 'BOFU ajakan booking (kode voucher)', 'mofu' => 'MOFU review jujur', default => 'TOFU kenalan'
+                }, 'views' => $m['views'], 'views_kota_cabang' => $m['local_views'], 'chat' => $m['chats'],
                     'booking' => $m['bookings'], 'nilai_rp' => $m['value'], 'biaya_rp' => $m['cost'], 'roas' => $m['roas'], 'kenaikan_chat_persen' => $m['lift']];
             })->values()->all();
     }

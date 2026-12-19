@@ -12,7 +12,8 @@ class SeoKeyword extends Model
 
     protected $casts = ['volume_ai' => 'boolean', 'ai_found' => 'boolean', 'checked_at' => 'datetime', 'gsc_at' => 'datetime', 'index_checked_at' => 'datetime'];
 
-    public const INTENTS = ['booking' => 'Mau booking', 'info' => 'Edukasi', 'banding' => 'Membandingkan'];
+    /** Niat pencari = tahap funnel (lihat App\Support\Funnel::ofIntent). */
+    public const INTENTS = ['info' => 'Edukasi · TOFU (kenal)', 'banding' => 'Membandingkan · MOFU (yakin)', 'booking' => 'Mau booking · BOFU'];
 
     public const PRIORITIES = ['tinggi' => 'Tinggi', 'sedang' => 'Sedang', 'rendah' => 'Rendah'];
 

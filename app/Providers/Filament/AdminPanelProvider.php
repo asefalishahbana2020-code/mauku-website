@@ -100,6 +100,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make(Erp::G_SALES)->collapsible(),
                 NavigationGroup::make(Erp::G_STAFF)->collapsible(),
                 NavigationGroup::make(Erp::G_MONEY)->collapsible(),
+                NavigationGroup::make('Funnel Marketing')->collapsible(),
                 NavigationGroup::make('Iklan')->collapsible(),
                 NavigationGroup::make('Isi Website')->collapsible(),
                 NavigationGroup::make('SEO & Pengunjung')->collapsible(),
