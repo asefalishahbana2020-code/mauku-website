@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Clusters\KolMedia;
 use App\Filament\Resources\Kols\KolResource;
 use App\Models\Kol;
 use App\Models\KolPost;
@@ -13,17 +14,17 @@ use Filament\Support\Icons\Heroicon;
 
 class KolReport extends Page
 {
+    protected static ?string $cluster = KolMedia::class;
+
     use RoleGate;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
 
     protected static ?string $navigationLabel = 'Laporan KOL & media';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
-
     protected static ?string $title = 'Laporan KOL & media';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'laporan-kol';
 

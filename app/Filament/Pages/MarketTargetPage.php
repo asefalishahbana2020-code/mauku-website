@@ -26,11 +26,11 @@ class MarketTargetPage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFunnel;
 
-    protected static ?string $navigationLabel = 'Target Pasar';
+    protected static ?string $navigationLabel = 'Target Market';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
 
-    protected static ?string $title = 'Target Pasar';
+    protected static ?string $title = 'Target Market';
 
     protected static ?int $navigationSort = 4;
 

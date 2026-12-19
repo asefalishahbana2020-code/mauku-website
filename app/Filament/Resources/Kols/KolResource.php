@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Kols;
 
 use App\Filament\Actions\ReadInsightsAction;
+use App\Filament\Clusters\KolMedia;
 use App\Filament\Resources\Kols\Pages\ManageKols;
 use App\Filament\Resources\Kols\Pages\ManageMedia;
 use App\Models\Kol;
@@ -43,6 +44,8 @@ use Throwable;
 
 class KolResource extends Resource
 {
+    protected static ?string $cluster = KolMedia::class;
+
     use RoleGate;
 
     protected static ?string $model = Kol::class;
@@ -54,8 +57,6 @@ class KolResource extends Resource
     protected static ?string $pluralModelLabel = 'KOL lokal';
 
     protected static ?string $navigationLabel = 'KOL Lokal';
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
 
     /** true = daftar Media Lokal (akun info, media berita, komunitas). */
     protected static bool $media = false;
@@ -72,7 +73,7 @@ class KolResource extends Resource
 
     protected static ?string $slug = 'kol';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 1;
 
     public static function branches(): array
     {

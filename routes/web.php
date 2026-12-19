@@ -187,3 +187,8 @@ Route::fallback(function () use ($kolRedirect) {
     }
     abort(404);
 });
+
+// Menu KOL dipindah ke satu menu "KOL & Media" (tab): alamat lama tetap jalan
+foreach (['kol' => 'kol', 'media-lokal' => 'media-lokal', 'kol-posting' => 'kol-posting', 'laporan-kol' => 'laporan-kol'] as $old => $new) {
+    Route::redirect('/admin/'.$old, '/admin/kol-media/'.$new, 301);
+}

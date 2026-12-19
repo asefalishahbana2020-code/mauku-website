@@ -17,8 +17,11 @@ class KolStats
     /** Lama jendela pengaruh satu posting (hari). */
     public const WINDOW = 7;
 
-    private static function linkAgg(string $slug, ?Carbon $from = null, ?Carbon $to = null, ?array $mediums = null): array
+    private static function linkAgg(?string $slug, ?Carbon $from = null, ?Carbon $to = null, ?array $mediums = null): array
     {
+        if (blank($slug)) {
+            return ['visits' => 0, 'chats' => 0, 'bookings' => 0, 'value' => 0]; // belum Deal = belum punya link khusus
+        }
         $q = Visit::query()->where('channel', 'kol')->where('utm_campaign', $slug)
             ->when($mediums, fn ($q) => $q->whereIn('utm_medium', $mediums));
         if ($from) {
@@ -127,7 +130,7 @@ class KolStats
     {
         $from = $p->posted_at->copy()->startOfDay();
         $plat = $p->platform();
-        $rows = Visit::query()->where('channel', 'kol')->where('utm_campaign', $p->kol->slug)
+        $rows = Visit::query()->where('channel', 'kol')->where('utm_campaign', (string) $p->kol->slug)
             ->when(in_array($plat, ['instagram', 'tiktok', 'facebook', 'youtube'], true), fn ($q) => $q->where('utm_medium', $plat))
             ->where('created_at', '>=', $from)->where('created_at', '<', $from->copy()->addDays($days + 1))
             ->get(['created_at', 'wa_click', 'booked_at']);
