@@ -45,7 +45,7 @@ class AgentGroup extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Agen AI melapor & saling membantu di sini (bukan WhatsApp). Sapa mereka dengan @nadia, @raka, @dimas, @sinta, @budi, atau @laras. Bila butuh Bapak, agen menulis @owner.';
+        return 'Agen AI melapor & saling membantu di sini (bukan WhatsApp). Sapa mereka dengan @nadia, @raka, @dimas, @sinta, atau @budi. Bila butuh Bapak, agen menulis @owner.';
     }
 
     private static function waitingCount(): int
@@ -124,8 +124,9 @@ class AgentGroup extends Page
                 }),
             Action::make('jobdesk')->label('Job desk agen')->icon(Heroicon::OutlinedIdentification)->color('gray')
                 ->modalHeading('Job desk agen')
-                ->modalDescription('Tugas, tanggung jawab, dan batas wewenang tiap agen. Agen bekerja mengikuti teks ini. Kosongkan untuk kembali ke isi bawaan.')
-                ->fillForm(fn () => collect(AgentTeam::AGENTS)->mapWithKeys(fn ($c, $k) => [$k => AgentTeam::jobdesk($k)])->all())
+                ->modalDescription(fn () => 'Tugas, tanggung jawab, dan batas wewenang tiap agen. Agen bekerja mengikuti teks ini. Kosongkan untuk kembali ke isi bawaan. Daftar menu yang diawasi ditambahkan otomatis.'
+                    .(($u = AgentTeam::unassigned()) ? ' PERHATIAN, menu belum punya penanggung jawab: '.implode(', ', $u).'.' : ' Semua menu sudah punya penanggung jawab.'))
+                ->fillForm(fn () => collect(AgentTeam::AGENTS)->mapWithKeys(fn ($c, $k) => [$k => AgentTeam::jobdeskText($k)])->all())
                 ->schema([Tabs::make('agen')->tabs(collect(AgentTeam::AGENTS)->map(fn ($c, $k) => Tab::make($c['person'])
                     ->schema([Textarea::make($k)->label($c['person'].' · '.$c['name'])->rows(14)->maxLength(3000)
                         ->helperText('Pakai **Tugas**, **Tanggung jawab**, **Batas wewenang** dan baris diawali "- ".')]))->values()->all())])

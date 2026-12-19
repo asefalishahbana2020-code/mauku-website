@@ -110,13 +110,15 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - **Semua agen AI wajib berorientasi target marketing bulan ini tercapai**: `Funnel::aiGoal()` dimasukkan ke laporan AI mingguan (bagian "Target bulan ini"), Asisten Manager, riset kata kunci, penulis Maps, dan KOL Scout. Chat AI ke pelanggan tidak diberi target (jangan menekan pelanggan).
 
 ## 5f. Tim agen AI & Grup Tim AI
-- 6 agen: Konten & SEO (+ ulasan Google), KOL & Media, Iklan, Manajer Marketing (merangkum 3 agen marketing), Manajer Operasional, Manajer Keuangan. Agen "Reputasi & Loyal" TIDAK dipakai; tugas pentingnya digabung (ulasan → Konten, follow-up/pengingat/pelanggan kembali → Operasional).
+- 5 agen: Nadia (Konten & SEO, isi website, Google Maps, ulasan), Raka (KOL & Media, Target Market), Dimas (Iklan & Konversi: Funnel Lokal, leads, Chat WA, promo/paket/voucher; menyusun prioritas marketing mingguan), Sinta (Manajer Operasional: kasir, booking, karyawan, pelanggan, stok, kesehatan sistem termasuk backup), Budi (Manajer Keuangan: keuangan, gaji, komisi, kasbon, diskon, fraud, akun & riwayat perubahan). Agen "Reputasi & Loyal" dan Laras (Manajer Marketing, dobel informasi) TIDAK dipakai.
+- Setiap menu sistem WAJIB punya satu agen penanggung jawab (AgentTeam::SCOPE). Menu baru ditambahkan ke SCOPE; Job desk agen memberi tanda bila ada menu yang belum punya penanggung jawab.
+- Sinta mengawal backup: backup harian macet >2 hari atau salinan awan (R2) gagal = darurat, langsung dieskalasi dengan @owner.
 - Laporan agen TIDAK lewat WhatsApp. Semua masuk ke menu **Grup Tim AI** (portal grup): Owner & tim bisa mengobrol dengan agen lewat @konten, @kol, @iklan, @operasional, @keuangan, @manajer.
 - Laporan kerja: **seminggu sekali** (Senin pagi). Target tertinggal masuk laporan mingguan, bukan notifikasi harian.
 - Insiden penting **wajib langsung dieskalasi ke grup** (±5 menit): fraud (oleh Manajer Keuangan) dan pelanggan kurang puas (oleh Manajer Operasional).
 - Manajer Operasional mengawal SOP setiap hari (hanya bila ada pelanggaran): absen telat/tidak hadir, kasir tidak ditutup, status booking tidak diperbarui, pengingat H-1, survei gagal/keluhan belum ditangani, stok menipis.
 - Kerja otomatis sistem (artikel, postingan Maps, data Apify, gagal tarik iklan) dilaporkan agen pemiliknya ke grup.
-- Agen punya nama manusia + wajah kartun (SVG buatan sendiri di public/img/agents, gaya orang Indonesia; bukan inisial/ikon), tetap berlabel "AI": Nadia (Konten & SEO), Raka (KOL & Media), Dimas (Iklan), Sinta (Manajer Operasional), Budi (Manajer Keuangan), Laras (Manajer Marketing). Disapa @nadia, @raka, dst.
+- Agen punya nama manusia + wajah kartun (SVG buatan sendiri di public/img/agents, gaya orang Indonesia; bukan inisial/ikon), tetap berlabel "AI": Disapa @nadia, @raka, @dimas, @sinta, @budi.
 - Agen boleh saling berinteraksi (saling menyapa @nama minta data/bantuan), dibatasi maks 2 lompatan per rantai dan 20 balasan antar-agen per hari agar tidak berputar.
 - Menu "Asisten AI" dimatikan (digantikan Grup Tim AI). Catatan deploy: file yang DIHAPUS tidak ikut terhapus di hosting, jadi halaman lama dimatikan lewat canAccess/shouldRegisterNavigation = false, bukan dihapus.
 - Setiap agen punya **job desk** (Tugas, Tanggung jawab target bulanan, Batas wewenang) yang bisa diubah Owner di Grup Tim AI › Job desk agen; job desk ikut dikirim ke AI dan tampil saat agen dipilih.

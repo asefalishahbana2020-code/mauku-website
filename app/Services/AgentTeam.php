@@ -2,8 +2,77 @@
 
 namespace App\Services;
 
+use App\Filament\Clusters\GoogleMaps;
+use App\Filament\Clusters\KolMedia;
+use App\Filament\Pages\AdAnalytics;
+use App\Filament\Pages\AdGuide;
+use App\Filament\Pages\AdSettings;
+use App\Filament\Pages\AgentGroup;
+use App\Filament\Pages\AiAssistant;
+use App\Filament\Pages\AiReports;
+use App\Filament\Pages\AttendanceBoard;
+use App\Filament\Pages\BackupPage;
+use App\Filament\Pages\Cashier;
+use App\Filament\Pages\Commissions;
+use App\Filament\Pages\CsSettings;
+use App\Filament\Pages\CustomerAnalysisPage;
 use App\Filament\Pages\CustomerCycle;
+use App\Filament\Pages\DailyReportPage;
+use App\Filament\Pages\FinancePage;
+use App\Filament\Pages\FollowupPage;
 use App\Filament\Pages\FraudPage;
+use App\Filament\Pages\FunnelPage;
+use App\Filament\Pages\GaSettings;
+use App\Filament\Pages\GoogleReviews;
+use App\Filament\Pages\GscSettings;
+use App\Filament\Pages\KolReport;
+use App\Filament\Pages\KpiPage;
+use App\Filament\Pages\MarketTargetPage;
+use App\Filament\Pages\MyAttendance;
+use App\Filament\Pages\PayrollPage;
+use App\Filament\Pages\ReconcilePage;
+use App\Filament\Pages\ScheduleMonth;
+use App\Filament\Pages\Settings\CashierSettings;
+use App\Filament\Pages\Settings\FinanceSettings;
+use App\Filament\Pages\Settings\FraudSettings;
+use App\Filament\Pages\Settings\HoursSettings;
+use App\Filament\Pages\Settings\LoyaltySettings;
+use App\Filament\Pages\Settings\MessageSettings;
+use App\Filament\Pages\SimulationPage;
+use App\Filament\Pages\SiteSettings;
+use App\Filament\Pages\TechSettings;
+use App\Filament\Pages\ThemeSettings;
+use App\Filament\Pages\TherapistCalendar;
+use App\Filament\Pages\TrustBuilding;
+use App\Filament\Pages\WaInbox;
+use App\Filament\Pages\WebPages;
+use App\Filament\Pages\WebThemeSettings;
+use App\Filament\Resources\ActivityLogs\ActivityLogResource;
+use App\Filament\Resources\Bookings\BookingResource;
+use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Resources\Faqs\FaqResource;
+use App\Filament\Resources\GalleryImages\GalleryImageResource;
+use App\Filament\Resources\GbpPosts\GbpPostResource;
+use App\Filament\Resources\GiftVouchers\GiftVoucherResource;
+use App\Filament\Resources\KolPosts\KolPostResource;
+use App\Filament\Resources\Kols\KolResource;
+use App\Filament\Resources\Kols\MediaResource;
+use App\Filament\Resources\Leads\LeadResource;
+use App\Filament\Resources\Materials\MaterialResource;
+use App\Filament\Resources\MembershipTiers\MembershipTierResource;
+use App\Filament\Resources\Packages\PackageResource;
+use App\Filament\Resources\Perks\PerkResource;
+use App\Filament\Resources\Promos\PromoResource;
+use App\Filament\Resources\RankKeywords\RankKeywordResource;
+use App\Filament\Resources\Reviews\ReviewResource;
+use App\Filament\Resources\SeoKeywords\SeoKeywordResource;
+use App\Filament\Resources\SeoPages\SeoPageResource;
+use App\Filament\Resources\Services\ServiceResource;
+use App\Filament\Resources\Stats\StatResource;
+use App\Filament\Resources\Transactions\TransactionResource;
+use App\Filament\Resources\Treatments\TreatmentResource;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\AdSpend;
 use App\Models\AgentMessage;
 use App\Models\Booking;
@@ -11,17 +80,23 @@ use App\Models\Employee;
 use App\Models\FraudEvent;
 use App\Models\Kol;
 use App\Models\KolPost;
+use App\Models\Promo;
 use App\Models\RecurringExpense;
 use App\Models\SeoKeyword;
 use App\Models\SeoPage;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\Survey;
+use App\Models\Visit;
+use App\Services\CsWa\Sendwia;
 use App\Services\Erp\Attendance;
 use App\Services\Erp\Fraud;
 use App\Services\Erp\ManagerAssistant;
+use App\Services\Erp\Simulation;
 use App\Services\Erp\Stock;
 use App\Support\Funnel;
+use Filament\Facades\Filament;
+use Filament\Pages\Dashboard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -38,49 +113,105 @@ use Throwable;
 class AgentTeam
 {
     public const AGENTS = [
-        'konten' => ['person' => 'Nadia', 'icon' => 'heroicon-o-pencil-square', 'name' => 'Agen Konten & SEO', 'desc' => 'Artikel, Google Maps, ulasan', 'short' => 'Konten', 'initial' => 'KS', 'color' => '#2E5A7A', 'team' => 'marketing',
-            'role' => 'spesialis konten, SEO lokal & ulasan Google: artikel per tahap funnel, postingan Google Maps, ranking Google, Reels/TikTok organik, dan ulasan Google (tanpa hadiah, tanpa menyaring ulasan)',
-            'rows' => ['art_edu', 'organic', 'art_mofu', 'reviews', 'maps', 'art_local', 'ask_review'], 'targets' => ['local_visitors', 'gsc_clicks', 'reviews_new', 'rating']],
+        'konten' => ['person' => 'Nadia', 'icon' => 'heroicon-o-pencil-square', 'name' => 'Agen Konten & SEO', 'desc' => 'SEO, website, Google Maps, ulasan', 'short' => 'Konten', 'initial' => 'KS', 'color' => '#2E5A7A', 'team' => 'marketing',
+            'role' => 'spesialis konten, SEO lokal, isi website & reputasi: artikel per tahap funnel, ranking Google & Search Console, postingan & posisi Google Maps, Reels/TikTok organik & pengikut, ulasan Google (tanpa hadiah, tanpa menyaring ulasan)',
+            'rows' => ['art_edu', 'organic', 'art_mofu', 'reviews', 'maps', 'art_local', 'ask_review'], 'targets' => ['local_visitors', 'gsc_clicks', 'reviews_new', 'rating', 'followers_new']],
         'kol' => ['person' => 'Raka', 'icon' => 'heroicon-o-megaphone', 'name' => 'Agen KOL & Media', 'desc' => 'Influencer & media lokal', 'short' => 'KOL', 'initial' => 'KM', 'color' => '#8A5A12', 'team' => 'marketing',
-            'role' => 'spesialis influencer & media lokal: mencari KOL lokal, cek data asli (Apify), ajakan kerja sama, memantau views dan booking dari kode KOL',
-            'rows' => ['kol_tofu', 'media', 'kol_mofu', 'apify'], 'targets' => ['kol_views', 'followers_new']],
-        'iklan' => ['person' => 'Dimas', 'icon' => 'heroicon-o-presentation-chart-line', 'name' => 'Agen Iklan', 'desc' => 'Iklan Meta & Google', 'short' => 'Iklan', 'initial' => 'IK', 'color' => '#2F4A3A', 'team' => 'marketing',
-            'role' => 'spesialis iklan Meta & Google: membaca belanja iklan, biaya per chat & booking, memberi peringatan iklan boros atau terhenti',
+            'role' => 'spesialis influencer & media lokal: target market, mencari KOL & media lokal, cek data asli (Apify), ajakan kerja sama sampai posting, memantau views, chat & booking dari kode KOL',
+            'rows' => ['kol_tofu', 'media', 'kol_mofu', 'apify'], 'targets' => ['kol_views']],
+        'iklan' => ['person' => 'Dimas', 'icon' => 'heroicon-o-presentation-chart-line', 'name' => 'Agen Iklan & Konversi', 'desc' => 'Iklan, funnel, leads & chat WA', 'short' => 'Iklan', 'initial' => 'IK', 'color' => '#2F4A3A', 'team' => 'marketing',
+            'role' => 'spesialis iklan & konversi: pemegang Funnel Lokal (pengganti Manajer Marketing: menyusun prioritas marketing mingguan), iklan Meta & Google, asal pelanggan (leads), Chat WhatsApp & Chat AI, serta promo/paket/voucher sebagai penawaran',
             'rows' => ['ads_tofu', 'ads_mofu', 'ads_wa', 'ads_search', 'chat_ai'], 'targets' => ['chats', 'bookings', 'conversion']],
-        'operasional' => ['person' => 'Sinta', 'icon' => 'heroicon-o-clipboard-document-check', 'name' => 'Manajer Operasional', 'desc' => 'SOP, booking, layanan, stok', 'short' => 'Operasional', 'initial' => 'MO', 'color' => '#5B4B8A', 'team' => 'bisnis',
-            'role' => 'manajer operasional: mengawal kepatuhan SOP (absen tepat waktu, tutup kasir, status booking, pengingat H-1, survei & keluhan), booking & kedatangan, pelayanan dan nilai survei, kehadiran terapis, stok bahan, pengingat booking, follow-up pelanggan lama agar datang kembali, dan home care',
+        'operasional' => ['person' => 'Sinta', 'icon' => 'heroicon-o-clipboard-document-check', 'name' => 'Manajer Operasional', 'desc' => 'SOP, booking, karyawan, pelanggan, stok', 'short' => 'Operasional', 'initial' => 'MO', 'color' => '#5B4B8A', 'team' => 'bisnis',
+            'role' => 'manajer operasional: mengawal kasir & booking, karyawan (jadwal, absensi, kinerja), pelanggan (siklus, survei, follow-up, member), layanan & stok, serta kesehatan sistem (backup, data simulasi, koneksi WA & AI); kepatuhan SOP (absen tepat waktu, tutup kasir, status booking, pengingat H-1, survei & keluhan), booking & kedatangan, pelayanan dan nilai survei, kehadiran terapis, stok bahan, pengingat booking, follow-up pelanggan lama agar datang kembali, dan home care',
             'rows' => ['remind', 'followup'], 'targets' => ['home', 'repeat']],
-        'keuangan' => ['person' => 'Budi', 'icon' => 'heroicon-o-banknotes', 'name' => 'Manajer Keuangan', 'desc' => 'Omzet, laba, biaya, fraud', 'short' => 'Keuangan', 'initial' => 'MK', 'color' => '#1F6B66', 'team' => 'bisnis',
-            'role' => 'manajer keuangan: mengawal omzet & laba bulanan, biaya, saldo kas/bank, pengeluaran rutin, anggaran marketing vs hasil, dan tanda kecurangan (anti-fraud): setiap kecurangan baru wajib dilaporkan ke grup',
+        'keuangan' => ['person' => 'Budi', 'icon' => 'heroicon-o-banknotes', 'name' => 'Manajer Keuangan', 'desc' => 'Keuangan, gaji, komisi, fraud', 'short' => 'Keuangan', 'initial' => 'MK', 'color' => '#1F6B66', 'team' => 'bisnis',
+            'role' => 'manajer keuangan: mengawal omzet & laba bulanan, biaya, saldo kas/bank, pengeluaran rutin, komisi, penggajian, kasbon & rekonsiliasi, diskon/cashback/saldo member, anggaran marketing vs hasil, kontrol akses & riwayat perubahan, dan tanda kecurangan (anti-fraud): setiap kecurangan baru wajib dilaporkan ke grup',
             'rows' => [], 'targets' => []],
-        'manajer' => ['person' => 'Laras', 'icon' => 'heroicon-o-briefcase', 'name' => 'Manajer Marketing', 'desc' => 'Rangkum & prioritas marketing', 'short' => 'Manajer', 'initial' => 'MM', 'color' => '#8C3D52', 'team' => 'marketing',
-            'role' => 'manajer marketing: merangkum laporan Agen Konten, KOL dan Iklan, menentukan prioritas minggu ini, membagi tugas ke sistem / tim / Owner',
-            'rows' => null, 'targets' => null],
     ];
 
     /** Job desk bawaan tiap agen (bisa diubah Owner di Grup Tim AI › Job desk agen). Ikut dikirim ke AI sebagai pegangan kerja. */
     public const JOBDESK = [
-        'konten' => "**Tugas**\n- Menjaga jadwal artikel otomatis per tahap funnel (TOFU/MOFU/BOFU) dan mengingatkan draft yang menunggu review.\n- Memastikan setiap artikel terbit juga diposting ke Google Maps.\n- Memantau ranking kata kunci & klik dari Google (Search Console).\n- Memantau Reels/TikTok organik dan ulasan Google baru.\n\n**Tanggung jawab (target per bulan)**\n- Pengunjung web lokal, klik dari Google, ulasan Google baru, rating Google.\n\n**Batas wewenang**\n- Tidak membuat testimoni palsu, tidak memberi hadiah untuk ulasan, tidak menyaring ulasan.",
-        'kol' => "**Tugas**\n- Mencari KOL & media lokal Bekasi, mengecek data asli lewat Apify.\n- Memantau alur KOL: kandidat → dihubungi → deal → posting.\n- Memantau views, chat & booking dari kode KOL; melaporkan KOL yang tidak efektif.\n\n**Tanggung jawab (target per bulan)**\n- Tayangan KOL & media lokal, pengikut baru IG + TikTok.\n\n**Batas wewenang**\n- Biaya KOL diputuskan Bapak (@owner). Link & voucher KOL hanya dibuat setelah deal.",
-        'iklan' => "**Tugas**\n- Membaca belanja iklan Meta & Google setiap hari.\n- Menghitung biaya per chat & per booking, memeriksa label kampanye TOFU/MOFU/BOFU.\n- Memperingatkan iklan boros, terhenti, atau data gagal ditarik.\n- Memantau Chat AI WhatsApp (chat masuk & dibalas).\n\n**Tanggung jawab (target per bulan)**\n- Chat WhatsApp, booking, konversi chat → booking.\n\n**Batas wewenang**\n- Tidak mengubah iklan atau anggaran sendiri; usulan anggaran ke @owner.",
-        'operasional' => "**Tugas**\n- Cek SOP setiap pagi: absen tepat waktu, kasir ditutup, status booking diperbarui, pengingat H-1, survei terkirim.\n- Eskalasi keluhan pelanggan (nilai survei rendah) saat itu juga.\n- Memantau stok bahan, KPI & kehadiran terapis, home care.\n- Mengawal follow-up pelanggan lama agar datang kembali.\n\n**Tanggung jawab (target per bulan)**\n- Booking tidak datang maks, nilai survei minimal, keterlambatan maks, booking home care, pelanggan kembali.\n\n**Batas wewenang**\n- Tidak memberi sanksi karyawan dan tidak belanja stok sendiri; usul ke @owner.",
-        'keuangan' => "**Tugas**\n- Memantau omzet & laba bersih vs target, membuat proyeksi akhir bulan.\n- Memantau biaya, pengeluaran rutin jatuh tempo, saldo kas & bank.\n- Membandingkan anggaran marketing dengan hasilnya.\n- Melaporkan tanda kecurangan (fraud) ke grup saat itu juga.\n\n**Tanggung jawab (target per bulan)**\n- Omzet dan laba bersih.\n\n**Batas wewenang**\n- Tidak memindahkan uang. Fraud = tanda, belum tentu curang; keputusan di Bapak (@owner).",
-        'manajer' => "**Tugas**\n- Merangkum laporan Nadia, Raka & Dimas menjadi satu.\n- Menentukan 3 prioritas marketing minggu ini dan membagi tugas ke sistem / tim / agen.\n\n**Tanggung jawab (target per bulan)**\n- Semua target funnel marketing bulan ini.\n\n**Batas wewenang**\n- Pemindahan anggaran antar-kanal diputuskan Bapak (@owner).",
+        'konten' => "**Tugas**\n- Menjaga jadwal artikel otomatis per tahap funnel (TOFU/MOFU/BOFU) dan mengingatkan draft yang menunggu review.\n- Memastikan setiap artikel terbit juga diposting ke Google Maps; memantau posisi Google Maps.\n- Memantau ranking kata kunci, halaman terindeks & klik dari Google (Search Console, Google Analytics).\n- Memantau Reels/TikTok organik, pengikut baru, dan ulasan Google (Trust Building).\n- Menjaga isi website tetap segar: layanan utama, keunggulan, angka pencapaian, FAQ, galeri, ulasan di website.\n\n**Tanggung jawab (target per bulan)**\n- Pengunjung web lokal, klik dari Google, ulasan Google baru, rating Google, pengikut baru IG + TikTok.\n\n**Batas wewenang**\n- Tidak membuat testimoni palsu, tidak memberi hadiah untuk ulasan, tidak menyaring ulasan, tidak mencantumkan harga di website.",
+        'kol' => "**Tugas**\n- Menjaga Target Market (kota, usia, minat) sebagai dasar memilih KOL & media.\n- Mencari KOL & media lokal, mengecek data asli lewat Apify (followers, views, engagement, akun palsu).\n- Memantau alur KOL: kandidat → dihubungi → deal → posting → laporan.\n- Memantau views, chat & booking dari kode KOL; melaporkan KOL yang tidak efektif.\n\n**Tanggung jawab (target per bulan)**\n- Tayangan KOL & media lokal, jumlah posting KOL/media sesuai rencana funnel.\n\n**Batas wewenang**\n- Biaya KOL & media diputuskan Bapak (@owner). Link & voucher KOL hanya dibuat setelah deal.",
+        'iklan' => "**Tugas**\n- Pemegang Funnel Lokal: tiap minggu menyusun 3 prioritas marketing dari semua tahap (pengganti Manajer Marketing).\n- Membaca belanja iklan Meta & Google, menghitung biaya per chat & per booking, memeriksa label kampanye TOFU/MOFU/BOFU.\n- Memperingatkan iklan boros, terhenti, atau data gagal ditarik (Setup Iklan, Analitik iklan).\n- Memantau Asal Pelanggan (leads) & Chat WhatsApp: chat per sumber, dibalas Chat AI, jadi booking.\n- Menilai promo, paket & voucher sebagai penawaran: mana yang mendatangkan booking.\n\n**Tanggung jawab (target per bulan)**\n- Chat WhatsApp, booking, konversi chat → booking, dan ketercapaian funnel secara keseluruhan.\n\n**Batas wewenang**\n- Tidak mengubah iklan, anggaran, atau promo sendiri; usulan ke @owner. Biaya diskon diawasi Budi.",
+        'operasional' => "**Tugas**\n- Cek SOP setiap pagi: absen tepat waktu, kasir ditutup, status booking diperbarui, pengingat H-1, survei terkirim.\n- Kasir & booking: booking, jadwal terapis, riwayat nota, laporan harian, home care.\n- Karyawan: jadwal kerja, absensi, kinerja (KPI) terapis.\n- Pelanggan: siklus & survei kepuasan, eskalasi keluhan saat itu juga, follow-up pelanggan lama, member.\n- Layanan & stok bahan: stok menipis, bahan habis pakai per layanan.\n- Kesehatan sistem: backup harian & salinan awan (R2) aman, data simulasi sudah dihapus, WhatsApp otomatis & Token AI tersambung, pengaturan jam buka & pesan otomatis.\n\n**Tanggung jawab (target per bulan)**\n- Booking tidak datang maks, nilai survei minimal, keterlambatan maks, booking home care, pelanggan kembali, backup selalu aman.\n\n**Batas wewenang**\n- Tidak memberi sanksi karyawan, tidak belanja stok, tidak memulihkan backup sendiri; usul ke @owner.",
+        'keuangan' => "**Tugas**\n- Memantau omzet & laba bersih vs target, membuat proyeksi akhir bulan (Keuangan, saldo awal).\n- Memantau biaya, pengeluaran rutin jatuh tempo, saldo kas & bank.\n- Memantau komisi, penggajian, kasbon & rekonsiliasi karyawan.\n- Memantau biaya diskon, promo, cashback & saldo member.\n- Membandingkan anggaran marketing (iklan + KOL) dengan hasilnya.\n- Melaporkan tanda kecurangan (Anti-fraud) ke grup saat itu juga; mengawasi akun login & riwayat perubahan.\n\n**Tanggung jawab (target per bulan)**\n- Omzet dan laba bersih; nol kecurangan yang tidak ditindaklanjuti.\n\n**Batas wewenang**\n- Tidak memindahkan uang dan tidak mengubah gaji/komisi. Fraud = tanda, belum tentu curang; keputusan di Bapak (@owner).",
     ];
 
-    public static function jobdesk(string $agent): string
+    /** Menu sistem yang diawasi tiap agen. Menu baru yang belum ada di sini ditandai di Job desk agen agar tidak terlewat. */
+    public const SCOPE = [
+        'konten' => [SeoPageResource::class, SeoKeywordResource::class, WebPages::class,
+            GscSettings::class, GaSettings::class, GoogleMaps::class, GbpPostResource::class,
+            RankKeywordResource::class, GoogleReviews::class, ReviewResource::class,
+            TrustBuilding::class, SiteSettings::class, ServiceResource::class,
+            PerkResource::class, StatResource::class, FaqResource::class,
+            GalleryImageResource::class, WebThemeSettings::class],
+        'kol' => [KolMedia::class, KolResource::class, MediaResource::class,
+            KolPostResource::class, KolReport::class, MarketTargetPage::class],
+        'iklan' => [FunnelPage::class, AdSettings::class, AdAnalytics::class, AdGuide::class,
+            AiReports::class, LeadResource::class, WaInbox::class, CsSettings::class,
+            PromoResource::class, PackageResource::class, GiftVoucherResource::class],
+        'operasional' => [BookingResource::class, TherapistCalendar::class, Cashier::class,
+            TransactionResource::class, DailyReportPage::class, MyAttendance::class,
+            AttendanceBoard::class, ScheduleMonth::class, EmployeeResource::class,
+            KpiPage::class, CustomerResource::class, CustomerCycle::class,
+            FollowupPage::class, CustomerAnalysisPage::class, MembershipTierResource::class,
+            MaterialResource::class, TreatmentResource::class, HoursSettings::class,
+            MessageSettings::class, CashierSettings::class, BackupPage::class,
+            SimulationPage::class, TechSettings::class, ThemeSettings::class],
+        'keuangan' => [FinancePage::class, FinanceSettings::class, FraudPage::class,
+            FraudSettings::class, Commissions::class, PayrollPage::class, ReconcilePage::class,
+            LoyaltySettings::class, ActivityLogResource::class, UserResource::class],
+    ];
+
+    /** Halaman yang memang bukan wilayah agen. */
+    public const SCOPE_SKIP = [AgentGroup::class, AiAssistant::class, Dashboard::class, \App\Filament\Pages\Dashboard::class];
+
+    /** Nama menu (label navigasi) yang diawasi agen. */
+    public static function scopeLabels(string $agent): array
+    {
+        return collect(self::SCOPE[$agent] ?? [])->map(fn ($c) => rescue(fn () => (string) $c::getNavigationLabel(), class_basename($c), false))->unique()->values()->all();
+    }
+
+    /** Menu di menu samping yang belum punya agen penanggung jawab. */
+    public static function unassigned(): array
+    {
+        $panel = rescue(fn () => Filament::getPanel('admin'), null, false);
+        if (! $panel) {
+            return [];
+        }
+        $all = collect(array_merge($panel->getPages(), $panel->getResources(), $panel->getClusters()))
+            ->filter(fn ($c) => class_exists($c) && rescue(fn () => $c::shouldRegisterNavigation(), true, false));
+        $known = collect(self::SCOPE)->flatten()->merge(self::SCOPE_SKIP)->all();
+
+        return $all->reject(fn ($c) => in_array($c, $known, true) || (method_exists($c, 'getCluster') && in_array($c::getCluster(), $known, true)))
+            ->map(fn ($c) => rescue(fn () => (string) $c::getNavigationLabel(), class_basename($c), false))->values()->all();
+    }
+
+    /** Teks job desk (yang bisa diubah Owner), tanpa daftar menu. */
+    public static function jobdeskText(string $agent): string
     {
         $saved = (array) json_decode((string) Setting::get('agent_jobdesk'), true);
 
         return trim((string) ($saved[$agent] ?? '')) ?: (self::JOBDESK[$agent] ?? '');
     }
 
+    /** Job desk lengkap + menu yang diawasi (untuk tampilan & AI). */
+    public static function jobdesk(string $agent): string
+    {
+        $text = self::jobdeskText($agent);
+        $menus = self::scopeLabels($agent);
+
+        return $text.($menus ? "\n\n**Menu yang diawasi**\n\n".implode(' · ', $menus) : '');
+    }
+
     /** Kata yang dikenali sebagai sebutan agen di grup (@konten, @iklan, …). */
     public const MENTIONS = ['konten' => 'konten', 'seo' => 'konten', 'artikel' => 'konten', 'ulasan' => 'konten',
         'kol' => 'kol', 'media' => 'kol', 'iklan' => 'iklan', 'ads' => 'iklan',
         'operasional' => 'operasional', 'ops' => 'operasional', 'keuangan' => 'keuangan', 'finance' => 'keuangan',
-        'manajer' => 'manajer', 'manager' => 'manajer', 'marketing' => 'manajer',
-        'nadia' => 'konten', 'raka' => 'kol', 'dimas' => 'iklan', 'sinta' => 'operasional', 'budi' => 'keuangan', 'laras' => 'manajer'];
+        'marketing' => 'iklan', 'funnel' => 'iklan',
+        'nadia' => 'konten', 'raka' => 'kol', 'dimas' => 'iklan', 'sinta' => 'operasional', 'budi' => 'keuangan'];
 
     /** Agen memanggil Owner dengan @owner (atau @bapak). */
     public static function callsOwner(string $body): bool
@@ -182,6 +313,11 @@ class AgentTeam
                             'belanja' => $spend, 'klik' => (int) $g->sum('clicks'), 'chat' => $chats, 'konversi' => (int) $g->sum('conversions'),
                             'biaya_per_chat' => $chats ? (int) round($spend / $chats) : null];
                     })->sortByDesc('belanja')->values()->take(15)->all(),
+                'chat_wa_per_sumber_bulan_ini' => Visit::query()->where('wa_click', true)->where('created_at', '>=', $p['from'])
+                    ->selectRaw("COALESCE(NULLIF(utm_source, ''), channel, 'langsung') AS sumber, COUNT(*) AS chat, SUM(CASE WHEN booked_at IS NOT NULL THEN 1 ELSE 0 END) AS booking")
+                    ->groupBy('sumber')->orderByDesc('chat')->limit(10)->get()->map(fn ($r) => ['sumber' => $r->sumber, 'chat' => (int) $r->chat, 'booking' => (int) $r->booking])->all(),
+                'promo_aktif' => Promo::query()->where('active', true)->count(),
+                'ringkasan_funnel_semua_tahap' => Funnel::summary(),
             ],
             'operasional' => (function () use (&$codes, $p) {
                 [$snap, $codes] = ManagerAssistant::snapshot();
@@ -200,6 +336,8 @@ class AgentTeam
                     'pelanggan_perlu_follow_up' => $snap['pelanggan_perlu_follow_up'],
                     'follow_up_90_hari' => $snap['follow_up_90_hari'],
                     'cek_sop_kemarin' => self::sopIssues(today()->subDay()->toDateString()),
+                    'kesehatan_sistem' => collect(self::systemHealth())->pluck(1)->map(fn ($t) => strip_tags(str_replace('**', '', $t)))->values()->all() ?: ['semua aman'],
+                    'backup_terakhir' => ($b = Backup::list()[0]['at'] ?? null) ? Carbon::createFromTimestamp($b, 'Asia/Jakarta')->translatedFormat('d M H.i') : 'belum ada',
                     'datang_tanpa_nota_bulan_ini' => FraudEvent::query()->where('type', 'tanpa_nota')->whereDate('date', '>=', $from)->count(),
                 ];
             })(),
@@ -217,6 +355,10 @@ class AgentTeam
                     'omzet_14_hari_terakhir' => $snap['omzet_14_hari_terakhir'],
                     'saldo' => $snap['saldo'],
                     'pengeluaran_rutin_lewat_jatuh_tempo' => RecurringExpense::dueCount(),
+                    'diskon_promo_cashback_bulan_ini' => (array) DB::table('transactions')->where('status', 'lunas')->whereDate('trx_date', '>=', $from)
+                        ->selectRaw('COALESCE(SUM(discount),0) AS diskon_manual, COALESCE(SUM(promo_discount),0) AS diskon_promo, COALESCE(SUM(cashback),0) AS cashback')->first(),
+                    'kasbon_karyawan_belum_lunas' => max(0, (int) DB::table('employee_loans')->sum('amount') - (int) DB::table('loan_repayments')->sum('amount')),
+                    'penggajian_terakhir' => ($r = DB::table('payroll_runs')->latest('id')->first()) ? ['periode_sampai' => $r->period_to, 'status' => $r->status] : 'belum ada',
                     'anggaran_marketing' => ['rencana_per_bulan' => Funnel::budgetTotal(), 'terpakai_bulan_ini' => collect($budget)->sum('actual')],
                     'anti_fraud_bulan_ini' => ['akun_berisiko_tinggi' => $fraud['rows']->where('level.0', 'Tinggi')->count(),
                         'akun_perlu_diperhatikan' => $fraud['rows']->where('level.0', 'Perhatikan')->count(),
@@ -224,10 +366,6 @@ class AgentTeam
                         'layanan_tidak_dinotakan' => (int) $fraud['rows']->sum('kurang_layanan')],
                 ];
             })(),
-            default => [
-                'ringkasan_funnel' => Funnel::summary(),
-                'laporan_agen_terbaru' => collect(['konten', 'kol', 'iklan'])->mapWithKeys(fn ($ag) => [self::label($ag) => Str::limit((string) AgentMessage::query()->where('agent', $ag)->where('kind', 'report')->latest('id')->value('body'), 1500)])->all(),
-            ],
         };
 
         return [$base + $extra, $codes];
@@ -269,7 +407,7 @@ class AgentTeam
             .'Aturan: Bahasa Indonesia sederhana, singkat, tegas; hanya pakai angka dari data, jangan mengarang; bila data kosong katakan terus terang dan sebut cara mengisinya. '
             .'Uang ditulis Rp 1.250.000. Terapis disebut dengan kodenya persis (mis. "Terapis A"). '
             .'Kamu TIDAK boleh memutuskan pengeluaran uang (anggaran, bayar KOL, belanja). '
-            .'Kerja sama tim: boleh minta data atau bantuan agen lain dengan menyebut @nadia (konten & SEO), @raka (KOL & media), @dimas (iklan), @sinta (operasional), @budi (keuangan), atau @laras (manajer marketing) (maks 1 agen, hanya bila benar perlu bidang mereka; jangan menyebut dirimu sendiri). '
+            .'Kerja sama tim: boleh minta data atau bantuan agen lain dengan menyebut @nadia (konten & SEO), @raka (KOL & media), @dimas (iklan), @sinta (operasional), atau @budi (keuangan) (maks 1 agen, hanya bila benar perlu bidang mereka; jangan menyebut dirimu sendiri). '
             .'Bila agen lain menyapamu, jawab langsung dan jangan menyapa balik kecuali perlu. '
             .'Bila hal PENTING butuh keputusan atau bantuan Owner (uang, izin, fraud, keluhan berat, target jauh tertinggal), tulis "@owner" lalu satu kalimat jelas apa yang diminta. Jangan memanggil @owner untuk hal rutin. '
             .'Jangan menyarankan testimoni palsu, hadiah untuk ulasan, harga di website, atau menyebut semua terapis wanita. Tanpa tabel lebar, tanpa emoji. '
@@ -288,9 +426,8 @@ class AgentTeam
     /** Laporan mingguan agen ke grup. Tanpa AI: laporan ringkas dari angka sistem. */
     public static function report(string $agent): ?AgentMessage
     {
-        $format = $agent === 'manajer'
-            ? "Tulis rangkuman mingguan marketing untuk grup (Markdown, maks 220 kata):\n## Posisi target bulan ini\n## Prioritas minggu ini\n3 poin, urut dari paling berdampak ke target; tiap poin sebut siapa: Sistem (otomatis) / Tim / agen (@nama) / Bapak.\n## Perlu keputusan Bapak\nBila ada (mis. pindah anggaran), tulis dengan @owner. Kalau tidak ada, tulis \"Tidak ada\"."
-            : "Tulis laporan mingguan untuk grup (Markdown, maks 180 kata):\n## Hasil bulan ini\nAngka vs target bidangmu + proyeksi akhir bulan.\n## Sudah berjalan otomatis\n## Perlu perhatian\n## Rencana minggu ini\nMaks 3 tindakan; tandai Sistem / Tim / agen lain (@nama) / @owner bila perlu keputusan Bapak.";
+        $format = "Tulis laporan mingguan untuk grup (Markdown, maks 180 kata):\n## Hasil bulan ini\nAngka vs target bidangmu + proyeksi akhir bulan.\n## Sudah berjalan otomatis\n## Perlu perhatian\n## Rencana minggu ini\nMaks 3 tindakan; tandai Sistem / Tim / agen lain (@nama) / @owner bila perlu keputusan Bapak."
+            .($agent === 'iklan' ? "\n## Prioritas marketing minggu ini (semua tahap funnel)\n3 poin dari ringkasan funnel, urut paling berdampak ke target bulan ini; sebut agen yang mengerjakan (@nadia, @raka, @dimas)." : '');
         if (AiAnalyst::enabled()) {
             try {
                 $msg = self::post($agent, self::ai($agent, $format, 0.4), 'report');
@@ -357,7 +494,7 @@ class AgentTeam
     {
         $c = self::AGENTS[$agent] ?? null;
 
-        return $c ? $c['person'].' ('.$c['name'].')' : $agent;
+        return $c ? $c['person'].' ('.$c['name'].')' : ($agent === 'manajer' ? 'Laras (Manajer Marketing, sudah tidak aktif)' : $agent);
     }
 
     /** @return array<int, string> agen yang disebut di pesan (maks 2). @semua = Manajer Marketing. */
@@ -372,7 +509,7 @@ class AgentTeam
      * Dipanggil dari middleware (pengganti cron):
      * - tiap ±5 menit: insiden penting (fraud, pelanggan kurang puas) langsung dieskalasi;
      * - tiap hari mulai 08.00 WIB: pelanggaran SOP kemarin, stok menipis, pengeluaran rutin jatuh tempo;
-     * - tiap minggu (mulai Senin): laporan, satu agen per panggilan, Manajer Marketing paling akhir.
+     * - tiap minggu (mulai Senin): laporan, satu agen per panggilan, Dimas (pemegang funnel) menyertakan prioritas marketing.
      */
     public static function maybeRun(): void
     {
@@ -380,6 +517,7 @@ class AgentTeam
             // insiden penting: langsung eskalasi ke grup, tidak menunggu laporan mingguan
             rescue(fn () => self::postNewFraud(), null, false);
             rescue(fn () => self::postNewComplaints(), null, false);
+            rescue(fn () => self::postUrgentHealth(), null, false);
         }
         $now = now('Asia/Jakarta');
         if ($now->hour < 8 || ! Cache::add('agents_lock', 1, 600)) {
@@ -407,6 +545,70 @@ class AgentTeam
         }
     }
 
+    /**
+     * Kesehatan sistem (dikawal Manajer Operasional, kecuali yang disebut agen lain): [kunci => [agen, teks, darurat]].
+     * Darurat = langsung dieskalasi ke grup dengan @owner.
+     */
+    public static function systemHealth(): array
+    {
+        $out = [];
+        $last = Backup::list()[0]['at'] ?? null;
+        if (! $last || time() - $last > 2 * 86400) {
+            $out['backup_server'] = ['operasional', '**Backup harian tidak berjalan** '.($last ? 'sejak '.Carbon::createFromTimestamp($last, 'Asia/Jakarta')->translatedFormat('d M H.i') : '(belum pernah ada)').'. Data berisiko hilang. @owner mohon cek menu Backup.', true];
+        }
+        if (! Backup::r2Ready()) {
+            $out['backup_r2_off'] = ['operasional', '**Salinan backup di awan (R2) belum diatur.** Bila server bermasalah, backup ikut hilang. @owner mohon isi di menu Backup.', false];
+        } else {
+            $r2 = (array) Setting::get('backup_r2_last');
+            if (($r2['ok'] ?? null) === false) {
+                $out['backup_r2_fail'] = ['operasional', '**Salinan backup ke awan (R2) gagal:** '.Str::limit((string) ($r2['error'] ?? ''), 120).'. @owner mohon cek menu Backup.', true];
+            } elseif (! empty($r2['at']) && time() - (int) $r2['at'] > 2 * 86400) {
+                $out['backup_r2_old'] = ['operasional', '**Salinan backup di awan sudah lebih dari 2 hari tidak diperbarui.** Cek menu Backup.', true];
+            }
+        }
+        if (($n = rescue(fn () => Simulation::count(), 0, false)) > 0) {
+            $out['sim'] = ['operasional', "**Data simulasi masih ada ({$n} catatan).** Hapus di menu Data simulasi sebelum dipakai sungguhan agar laporan tidak tercampur.", false];
+        }
+        if (! Sendwia::key() || ! Setting::get('cs_account_id')) {
+            $out['wa'] = ['operasional', '**WhatsApp otomatis belum tersambung**: pengingat H-1, survei & Chat AI tidak berjalan. Atur di menu WhatsApp otomatis.', false];
+        }
+        if (! AiAnalyst::enabled()) {
+            $out['ai'] = ['operasional', '**Token AI belum aktif**: agen hanya bisa melapor angka. Atur di menu Token AI.', false];
+        }
+        if ($e = Setting::get('apify_error')) {
+            $out['apify'] = ['kol', '**Tarik data Apify gagal:** '.Str::limit((string) $e, 120).'. Cek token/kuota Apify.', false];
+        }
+        if ($e = Setting::get('gbp_error')) {
+            $out['gbp'] = ['konten', '**Sambungan Google Maps bermasalah:** '.Str::limit((string) $e, 120).'.', false];
+        }
+
+        return $out;
+    }
+
+    /** Masalah sistem darurat (mis. backup gagal) langsung dieskalasi, sekali per hari per masalah. */
+    public static function postUrgentHealth(): int
+    {
+        $month = now('Asia/Jakarta')->format('Y-m');
+        $seen = (array) json_decode((string) Setting::get('agents_alerts_seen'), true);
+        if (($seen['m'] ?? null) !== $month) {
+            $seen = ['m' => $month, 'k' => []];
+        }
+        $n = 0;
+        foreach (self::systemHealth() as $k => [$agent, $text, $urgent]) {
+            $key = 'sehat:'.$k.':'.today()->toDateString();
+            if ($urgent && ! in_array($key, $seen['k'], true)) {
+                $seen['k'][] = $key;
+                self::post($agent, $text, 'alert');
+                $n++;
+            }
+        }
+        if ($n) {
+            Setting::putMany(['agents_alerts_seen' => json_encode($seen)]);
+        }
+
+        return $n;
+    }
+
     /** Notifikasi yang baru muncul (tiap kunci sekali per bulan): [agen, teks, url]. */
     public static function alerts(): array
     {
@@ -418,6 +620,9 @@ class AgentTeam
         }
         if ($n = RecurringExpense::dueCount()) {
             $out['rutin:'.$wk] = ['keuangan', "**{$n} pengeluaran rutin** sudah jatuh tempo tapi belum dicatat di Keuangan.", null];
+        }
+        foreach (self::systemHealth() as $k => [$agent, $text, $urgent]) {
+            $out['sehat:'.$k.':'.($urgent ? today()->toDateString() : $wk)] = [$agent, $text, null];
         }
         $y = today()->subDay()->toDateString();
         if ($sop = self::sopIssues($y)) {
