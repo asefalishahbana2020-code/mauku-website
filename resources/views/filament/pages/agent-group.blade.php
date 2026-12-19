@@ -34,6 +34,8 @@
 .ag-chip:hover{background:var(--c);color:#fff}
 .ag-note{font-size:.78rem;opacity:.75;margin-top:8px}
 .ag-av svg{width:19px;height:19px}
+.ag-av img{width:100%;height:100%;border-radius:50%;display:block}
+.ag-msg .ag-av,.ag-mem .ag-av{width:38px;height:38px}
 .ag-ai{font-size:.6rem;font-weight:900;letter-spacing:.06em;border-radius:5px;padding:0 4px;background:var(--c);color:#fff;margin-left:4px;vertical-align:1px}
 .ag-wait{border:1.5px solid #c0392b;background:#fdf0ee;border-radius:16px;padding:12px 14px;margin-bottom:12px}
 .dark .ag-wait{background:rgba(192,57,43,.12)}
@@ -56,7 +58,7 @@
         </button>
         @foreach($agents as $k => $a)
             <button type="button" wire:click="$set('filter','{{ $k }}')" class="ag-mem {{ $filter === $k ? 'on' : '' }}">
-                <span class="ag-av" style="--c:{{ $a['color'] }}"><x-filament::icon :icon="$a['icon']" /></span>
+                <span class="ag-av" style="--c:{{ $a['color'] }}"><img src="{{ asset('img/agents/'.Str::lower($a['person']).'.svg') }}" alt="{{ $a['person'] }}"></span>
                 <span><b>{{ $a['person'] }} <span class="ag-ai" style="--c:{{ $a['color'] }}">AI</span></b><small>{{ $a['name'] }} · {{ '@'.Str::lower($a['person']) }}</small></span>
             </button>
         @endforeach
@@ -79,7 +81,7 @@
                 <h3>Menunggu Bapak ({{ $waitingN }})</h3>
                 @foreach($waiting as $w)
                     <div class="ag-wrow" wire:key="w{{ $w['id'] }}" style="--c:{{ $w['cfg']['color'] ?? '#555' }}">
-                        <span class="ag-av" style="width:28px;height:28px">@if($w['cfg'])<x-filament::icon :icon="$w['cfg']['icon']" />@endif</span>
+                        <span class="ag-av" style="width:28px;height:28px">@if($w['cfg'])<img src="{{ asset('img/agents/'.Str::lower($w['cfg']['person']).'.svg') }}" alt="{{ $w['cfg']['person'] }}">@endif</span>
                         <div><b>{{ $w['cfg']['person'] ?? '' }}</b> · <span style="opacity:.6">{{ $w['at']?->translatedFormat('d M H.i') }}</span><br>{{ $w['text'] }}</div>
                         <button type="button" class="ag-done" wire:click="resolve({{ $w['id'] }})">Selesai</button>
                     </div>
@@ -93,7 +95,7 @@
             @forelse($messages as $m)
                 @php($c = $m['cfg']['color'] ?? '#9a8a6a')
                 <div class="ag-msg {{ $m['mine'] ? 'me' : '' }}" wire:key="m{{ $m['id'] }}" style="--c:{{ $c }}">
-                    <span class="ag-av">@if($m['cfg'])<x-filament::icon :icon="$m['cfg']['icon']" />@else{{ Str::upper(Str::substr($m['author'], 0, 2)) }}@endif</span>
+                    <span class="ag-av">@if($m['cfg'])<img src="{{ asset('img/agents/'.Str::lower($m['cfg']['person']).'.svg') }}" alt="{{ $m['cfg']['person'] }}">@else{{ Str::upper(Str::substr($m['author'], 0, 2)) }}@endif</span>
                     <div class="ag-bub {{ $m['kind'] }} {{ $m['owner'] && ! $m['resolved'] ? 'owner' : '' }}">
                         <div class="ag-head">
                             <b>{{ $m['cfg']['person'] ?? $m['author'] }}</b>@if($m['cfg'])<span class="ag-ai">AI</span><span style="opacity:.7">{{ $m['cfg']['name'] }}</span>@endif

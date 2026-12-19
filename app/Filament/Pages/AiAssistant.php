@@ -5,17 +5,25 @@ namespace App\Filament\Pages;
 use App\Services\AiAnalyst;
 use App\Services\Erp\ManagerAssistant;
 use App\Support\Erp;
-use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
 use Throwable;
 
-/** Asisten AI gaya manager untuk Owner & Admin. Percakapan tidak disimpan (hilang saat halaman ditutup). */
+/** DIMATIKAN (permintaan Owner): digantikan agen di Grup Tim AI. File dibiarkan agar deploy menimpa versi lama di hosting.
+ * Asisten AI gaya manager untuk Owner & Admin. Percakapan tidak disimpan (hilang saat halaman ditutup). */
 class AiAssistant extends Page
 {
-    use RoleGate;
+    public static function canAccess(array $parameters = []): bool
+    {
+        return false;
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
