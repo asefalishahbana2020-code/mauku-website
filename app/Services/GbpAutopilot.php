@@ -78,7 +78,7 @@ class GbpAutopilot
             if ($fromArticle && ! ($publish && GbpApi::connected())) {
                 Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · menunggu review: postingan dari artikel '.Str::limit($post->body, 50)]);
 
-                return ['text' => Str::limit($post->body, 120), 'live' => false, 'error' => null, 'photo' => (bool) $post->image, 'waiting' => true];
+                return ['text' => Str::limit($post->body, 120), 'live' => false, 'error' => null, 'photo' => (bool) $post->image, 'waiting' => true, 'id' => $post->id];
             }
             $post ??= GbpWriter::auto();
             $live = false;
@@ -94,7 +94,7 @@ class GbpAutopilot
             }
             Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · '.($live ? 'tayang di Google' : 'draft').': '.Str::limit($post->body, 60)]);
 
-            return ['text' => Str::limit($post->body, 120), 'live' => $live, 'error' => $err, 'photo' => $fromArticle ? (bool) $post->image : GbpWriter::$imageError === null];
+            return ['text' => Str::limit($post->body, 120), 'live' => $live, 'error' => $err, 'photo' => $fromArticle ? (bool) $post->image : GbpWriter::$imageError === null, 'id' => $post->id];
         } catch (Throwable $e) {
             Setting::putMany(['gbp_auto_log' => now('Asia/Jakarta')->format('d M H.i').' · gagal: '.mb_substr($e->getMessage(), 0, 150)]);
             Log::info('Jadwal postingan Google Maps gagal: '.$e->getMessage());
@@ -109,13 +109,29 @@ class GbpAutopilot
         if (! $owner) {
             return;
         }
-        $msg = isset($d['fail']) ? 'Postingan Google Maps otomatis gagal dibuat: '.$d['fail']
-            : ($d['live'] ? "Postingan Google Maps hari ini sudah TAYANG:\n\"".$d['text'].'"'
-                : "Postingan Google Maps hari ini siap direview:\n\"".$d['text'].'"'
-                    .($d['error'] ? "\nBelum terkirim ke Google: ".$d['error'] : '')
-                    ."\n\nBuka admin › Postingan Google Maps › Review.\n".GbpPostResource::getUrl('index'));
+        $post = isset($d['id']) ? GbpPost::find($d['id']) : null;
+        if (isset($d['fail'])) {
+            $msg = 'Postingan Google Maps otomatis gagal dibuat: '.$d['fail'];
+        } elseif ($d['live']) {
+            $msg = "Postingan Google Maps hari ini sudah TAYANG:\n\"".$d['text'].'"';
+        } elseif ($post && ! GbpApi::connected()) {
+            // Selama API Google belum tersambung: kirim lengkap agar bisa langsung diposting dari HP
+            $msg = 'Postingan Google Maps hari ini siap diposting dari HP. Teksnya di pesan berikut (tekan lama › Salin).'
+                ."\n\nFoto: ".($post->imageUrl() ?: 'tidak ada')
+                ."\nLink tombol \"Pelajari lebih lanjut\": ".$post->link()
+                ."\n\nCara: Google Maps › Bisnis Anda › Tambahkan pembaruan › tempel teks, tambah foto, tombol Pelajari lebih lanjut + link › Posting."
+                ."\nLalu tandai \"Sudah saya posting\" di admin: ".GbpPostResource::getUrl('index');
+            $extra = $post->body;
+        } else {
+            $msg = "Postingan Google Maps hari ini siap direview:\n\"".$d['text'].'"'
+                .($d['error'] ? "\nBelum terkirim ke Google: ".$d['error'] : '')
+                ."\n\nBuka admin › Postingan Google Maps › Review.\n".GbpPostResource::getUrl('index');
+        }
         try {
             Sendwia::sendText((string) $owner, $msg);
+            if (isset($extra)) {
+                Sendwia::sendText((string) $owner, $extra);
+            }
         } catch (Throwable $e) {
             Log::info('Notifikasi postingan Google Maps ke Owner gagal: '.$e->getMessage());
         }

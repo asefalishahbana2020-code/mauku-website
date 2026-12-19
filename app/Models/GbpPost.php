@@ -38,6 +38,15 @@ class GbpPost extends Model
         return $base.(str_contains($base, '?') ? '&' : '?').'utm_source=google-maps&utm_medium=post&utm_campaign='.$this->campaign();
     }
 
+    /** Halaman Google tempat pemilik mengelola profil (panel "Tambahkan pembaruan" muncul bila login dengan akun pemilik). */
+    public static function manageUrl(): string
+    {
+        $brand = trim((string) Setting::get('brand_name', 'Mauku'));
+        $q = $brand.(str_contains(mb_strtolower($brand), 'salon') ? '' : ' Salon & Spa').' '.Setting::get('city', 'Bekasi');
+
+        return 'https://www.google.com/search?q='.rawurlencode(trim($q));
+    }
+
     public function imageUrl(): ?string
     {
         return $this->image ? Storage::disk('public')->url($this->image) : null;
