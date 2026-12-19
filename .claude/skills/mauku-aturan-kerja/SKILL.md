@@ -88,6 +88,11 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Selama API belum tersambung: "Posting cepat" di Review (① salin teks + buka Google, ② unduh foto, ③ salin link) (tanpa WA ke Owner).
 - Teks tanpa harga/diskon/telepon/link (aturan Google); tombol "Pelajari lebih lanjut" memakai link UTM per postingan.
 
+## 5d. Social Proof & Branding (Trust Building)
+- Owner, 2026-12-19: "Social Proof / Trust Building / Branding = kasih menu ini ya jadi paham". Grup menu **Social Proof & Branding**: Trust Building (ringkasan), Minta ulasan Google, Ulasan di website.
+- Lewat Apify (akun yang sama dengan KOL, rem pemakaian tetap berlaku), **seminggu sekali**: rating & jumlah ulasan Google asli → website; ulasan Google asli masuk otomatis (6 ulasan bintang 5 terbaru yang ada isinya tampil); followers IG & TikTok Mauku dicatat untuk melihat pertumbuhan dan masuk laporan AI.
+- Tidak ada testimoni karangan. Nama pengulas disingkat ("Rina S."), ada link "Lihat di Google". Tidak memberi hadiah untuk ulasan. Konten pelanggan (tag @mauku) hanya tampil setelah izin.
+
 ## 6. Website publik
 - UI tombol WA bawah dan animasinya sudah final. Jangan diubah.
 - Tidak ada harga dan tidak ada formulir.

@@ -14,7 +14,7 @@
         <span class="stars" role="img" aria-label="{{ $r->rating }} dari 5 bintang">{{ str_repeat('★', $r->rating) }}</span>
         <svg class="rv__q" width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 18v-5c0-4 2.2-6.8 6-8l.8 1.6C8.6 7.7 7.6 9.3 7.5 11H10v7H4zm10 0v-5c0-4 2.2-6.8 6-8l.8 1.6c-2.2 1.1-3.2 2.7-3.3 4.4H20v7h-6z"/></svg>
         <blockquote>{{ $r->body }}</blockquote>
-        <figcaption>Diposting di Google</figcaption>
+        <figcaption>@if ($r->review_url)<a href="{{ $r->review_url }}" target="_blank" rel="noopener nofollow">Lihat di Google ↗</a>@else Diposting di Google @endif</figcaption>
       </figure>
       @endforeach
     </div>

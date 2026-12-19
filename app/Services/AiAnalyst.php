@@ -229,6 +229,7 @@ TXT;
 
                 return $s['platforms'] ? ['per_platform' => $s['platforms'], 'per_kampanye' => array_slice($s['campaigns'], 0, 10)] : 'belum disambungkan';
             }, 'belum disambungkan', false),
+            'bukti_sosial_trust_building' => rescue(fn () => TrustBuild::summary(), [], false),
             'posting_kol_periode_ini' => rescue(fn () => KolStats::summary($from, $to), [], false),
         ];
     }

@@ -104,6 +104,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('SEO & Pengunjung')->collapsible(),
                 NavigationGroup::make('Google Maps')->collapsible(),
                 NavigationGroup::make('KOL & Media Lokal')->collapsible(),
+                NavigationGroup::make('Social Proof & Branding')->collapsible(),
                 NavigationGroup::make('Pengaturan')->collapsible(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
