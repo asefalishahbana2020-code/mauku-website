@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Visit;
+use App\Services\AdSpendSync;
 use App\Support\RoleGate;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -195,6 +196,8 @@ class AdAnalytics extends Page
             ->groupBy('ip')->havingRaw('COUNT(*) >= 3 AND SUM(CASE WHEN wa_click = 1 THEN 1 ELSE 0 END) = 0')
             ->orderByDesc('n')->limit(50)->get();
 
-        return compact('t', 'ly', 'months', 'trend', 'locations', 'suspicious', 'channels', 'campaigns', 'contents', 'terms', 'chat', 'chatVisits', 'devices', 'sections', 'daily', 'hours', 'years', 'year', 'yearMonths', 'yearTotal') + ['ranges' => self::RANGES];
+        $spend = AdSpendSync::summary(now()->subDays($this->days() - 1), now());
+
+        return compact('spend', 't', 'ly', 'months', 'trend', 'locations', 'suspicious', 'channels', 'campaigns', 'contents', 'terms', 'chat', 'chatVisits', 'devices', 'sections', 'daily', 'hours', 'years', 'year', 'yearMonths', 'yearTotal') + ['ranges' => self::RANGES];
     }
 }

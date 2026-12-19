@@ -71,6 +71,11 @@ Daftar ini berasal dari perintah Owner selama pengembangan. Tambahkan perintah t
 - Laporan progres ranking dan status index per kata kunci.
 - Ranking ditarik **otomatis** dari Google Search Console lewat akun layanan, hanya-baca. Setup Search Console wajib.
 
+## 5b. Iklan (Meta & Google)
+- Iklan dibuat dan diatur di Meta Ads Manager / Google Ads. Sistem hanya **membaca** angkanya untuk laporan & AI (Owner: "saya butuh laporan integrasi aja agar AI sistem bisa konek baca data iklan").
+- Meta: Marketing API (Insights) dengan token pengguna sistem izin **ads_read** saja. Google: **Google Ads Script** harian yang mengirim angka ke link rahasia (tanpa developer token / pengajuan API). Google Ads API baru dipakai bila nanti Owner ingin membuat iklan dari sistem.
+- Biaya digabung dengan hasil di sistem (chat WA, Qualified, booking, omzet): biaya per chat, biaya per booking, ROAS; masuk ke laporan AI mingguan. Hanya angka iklan, tanpa data pelanggan.
+
 ## 6. Website publik
 - UI tombol WA bawah dan animasinya sudah final. Jangan diubah.
 - Tidak ada harga dan tidak ada formulir.

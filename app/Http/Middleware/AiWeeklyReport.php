@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AdSpendSync;
 use App\Services\AiAnalyst;
 use App\Services\ArticleAutopilot;
 use App\Services\Backup;
@@ -45,6 +46,10 @@ class AiWeeklyReport
         }
         try {
             GscApi::maybeSync();
+        } catch (Throwable) {
+        }
+        try {
+            AdSpendSync::maybeSync();
         } catch (Throwable) {
         }
         try {

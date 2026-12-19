@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Services\AdSpendSync;
 use App\Services\GoogleAdsOffline;
 use App\Support\RoleGate;
 use App\Support\SetupGuide;
@@ -10,6 +11,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
@@ -18,7 +20,9 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 /** Sambungan Meta / Google / TikTok dan daftar event yang dikirim, satu tab per platform. */
 class AdSettings extends SiteSettings
@@ -111,6 +115,7 @@ class AdSettings extends SiteSettings
                     ['Chat Qualified', 'Lead', 'Server (Asal Pelanggan)', $mCapi, 'Isi token'],
                     ['Booking', 'Purchase + nilai Rp', 'Server (Asal Pelanggan)', $mCapi, 'Isi token'],
                 ])]),
+                self::metaSpendSection(),
                 Section::make('3. Uji (opsional)')->collapsed()->schema([
                     TextInput::make('meta_test_event_code')->label('Test event code')->placeholder('TEST12345')->maxLength(20)
                         ->helperText('Events Manager › Uji event › salin kode. Isi hanya saat menguji, lalu kosongkan lagi.'),
@@ -146,6 +151,7 @@ class AdSettings extends SiteSettings
                             ->action(fn () => response()->streamDownload(fn () => print (GoogleAdsOffline::csv()), 'konversi-google-ads-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv'])),
                     ])->columnSpanFull(),
                 ]),
+                self::googleSpendSection(),
             ]),
             Tab::make('TikTok Ads')->icon(Heroicon::OutlinedMusicalNote)->badge($tb)->badgeColor($tc)->schema([
                 Section::make('1. Sambungkan TikTok')->columns(2)->schema([
@@ -182,6 +188,76 @@ class AdSettings extends SiteSettings
                 self::where('Belum tahu cara membuat akun dan mengambil ID? Buka <a href="'.e($guide).'" style="text-decoration:underline;font-weight:600">Panduan iklan</a>.'),
             ]),
         ];
+    }
+
+    private static function ago(?string $iso): string
+    {
+        return $iso ? Carbon::parse($iso)->diffForHumans() : '';
+    }
+
+    /** Meta: tarik biaya iklan (baca saja) untuk laporan & AI. */
+    private static function metaSpendSection(): Section
+    {
+        $ok = AdSpendSync::metaEnabled();
+        $err = Setting::get('meta_ads_error');
+        $last = Setting::get('meta_ads_last_sync');
+        $status = ! $ok ? '✗ Belum disambungkan' : ($err ? '⚠ '.e($err) : ($last ? '✓ Tersambung · data terakhir ditarik '.self::ago($last) : '✓ Tersimpan · klik Tes koneksi'));
+
+        return Section::make('4. Data biaya iklan (untuk laporan & AI)')->collapsible()->collapsed($ok && ! $err)
+            ->description(new HtmlString('Sistem menarik biaya, klik, dan chat dari iklan setiap hari (baca saja), lalu menghitung biaya per chat, biaya per booking, dan ROAS. <b>'.$status.'</b>'))
+            ->columns(2)->schema([
+                SetupGuide::steps([
+                    ['Klik tombol ini, buka <b>Pengguna sistem</b> › <b>Tambah</b>: nama <i>mauku-laporan</i>, peran <b>Karyawan</b>.', 'Buka Business Settings Meta' => 'https://business.facebook.com/settings/system-users'],
+                    '<b>Tetapkan aset</b> › Akun iklan › pilih akun iklan Mauku › izin <b>Lihat performa</b> saja.',
+                    '<b>Buat token</b> › pilih aplikasi (jika belum ada, buat aplikasi jenis <i>Bisnis</i> di developers.facebook.com) › centang <b>ads_read</b> › Buat. Salin token ke kolom di bawah.',
+                    'Isi <b>ID akun iklan</b>: angka setelah <code>act=</code> di alamat Ads Manager. Lalu <b>Simpan</b> dan klik <b>Tes koneksi</b>.',
+                ])->columnSpanFull(),
+                TextInput::make('meta_ad_account')->label('ID akun iklan')->placeholder('mis. 123456789012345')->maxLength(30)
+                    ->dehydrateStateUsing(fn ($state) => filled($state) ? preg_replace('/\D/', '', (string) $state) : null),
+                TextInput::make('meta_ads_token')->label('Token baca iklan (ads_read)')->password()->revealable()
+                    ->dehydrateStateUsing(fn ($state) => filled($state) ? trim((string) $state) : $state)
+                    ->helperText('Hanya bisa membaca angka iklan, tidak bisa mengubah iklan atau memakai saldo.'),
+                Actions::make([
+                    Action::make('metaSpendTest')->label('Tes koneksi & tarik data')->icon(Heroicon::OutlinedSignal)->color('gray')
+                        ->visible(fn () => AdSpendSync::metaEnabled())
+                        ->action(function () {
+                            try {
+                                $a = AdSpendSync::metaTest();
+                                $n = AdSpendSync::metaSync();
+                                $cur = $a['currency'] && $a['currency'] !== 'IDR' ? ' Perhatian: mata uang akun '.$a['currency'].', bukan Rupiah.' : '';
+                                Notification::make()->success()->title('Tersambung: '.($a['name'] ?: 'akun iklan Meta'))
+                                    ->body(($n ? $n.' baris data kampanye ditarik.' : 'Tersambung. Belum ada biaya iklan di periode ini.').' Selanjutnya diperbarui otomatis.'.$cur)->send();
+                            } catch (\Throwable $e) {
+                                Setting::putMany(['meta_ads_error' => Str::limit($e->getMessage(), 250)]);
+                                Notification::make()->danger()->title('Belum tersambung')->body($e->getMessage())->persistent()->send();
+                            }
+                        }),
+                ])->columnSpanFull(),
+            ]);
+    }
+
+    /** Google: biaya iklan dikirim Google Ads Script ke sistem (tanpa developer token). */
+    private static function googleSpendSection(): Section
+    {
+        $last = Setting::get('gads_script_last');
+        $cur = (string) Setting::get('gads_script_currency');
+        $status = $last ? '✓ Data terakhir masuk '.self::ago($last).' ('.(int) Setting::get('gads_script_rows').' baris)'.($cur && $cur !== 'IDR' ? ' · mata uang '.$cur.', bukan Rupiah' : '') : '✗ Belum ada data masuk';
+        $script = AdSpendSync::googleScript();
+
+        return Section::make('4. Data biaya iklan (untuk laporan & AI)')->collapsible()->collapsed((bool) $last)
+            ->description(new HtmlString('Skrip kecil di Google Ads mengirim biaya, klik, dan konversi per kampanye ke sistem setiap hari. Tanpa pengajuan API. <b>'.e($status).'</b>'))
+            ->schema([
+                SetupGuide::steps([
+                    ['Klik tombol ini (Google Ads › Alat › <b>Skrip</b>) › tombol <b>+</b> › <b>Skrip baru</b>.', 'Buka Skrip Google Ads' => 'https://ads.google.com/aw/bulk/scripts'],
+                    'Hapus isi bawaan, tempel skrip di bawah (klik <b>Salin skrip</b>). Beri nama <i>Mauku laporan</i>.',
+                    'Klik <b>Otorisasi</b>, lalu <b>Pratinjau</b>. Di log muncul <i>Mauku: 200</i> = berhasil.',
+                    'Simpan › <b>Frekuensi: Harian</b>. Selesai, data masuk sendiri setiap hari.',
+                ]),
+                Text::make(new HtmlString('<div x-data="{ s: '.e(json_encode($script)).' }">'
+                    .'<button type="button" class="mk-go" x-on:click="navigator.clipboard.writeText(s); $tooltip(\'Skrip disalin\')">Salin skrip</button>'
+                    .'<pre style="margin-top:10px;max-height:220px;overflow:auto;padding:10px 12px;border:1px solid rgba(127,127,127,.3);border-radius:10px;font-size:11.5px;line-height:1.45;white-space:pre-wrap;word-break:break-all">'.e($script).'</pre>'
+                    .'<p style="font-size:12px;opacity:.7;margin-top:6px">Skrip berisi link rahasia Mauku. Jangan dibagikan. Hanya angka iklan yang dikirim, tanpa data pelanggan.</p></div>')),
+            ]);
     }
 
     public function content(Schema $schema): Schema
