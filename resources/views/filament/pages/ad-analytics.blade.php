@@ -142,6 +142,33 @@
     </div>
   </div>
 
+  {{-- Biaya iklan → hasil (Meta API + Google Script) --}}
+  <div class="mk-card">
+    <div class="mk-eye">Biaya iklan</div>
+    <h3>Biaya iklan dan hasilnya</h3>
+    @if (empty($spend['platforms']))
+      <p class="d" style="margin:0">Belum ada data biaya. Sambungkan di <a href="{{ \App\Filament\Pages\AdSettings::getUrl() }}" style="text-decoration:underline;font-weight:600">Setup Iklan</a> › tab Meta Ads / Google Ads › bagian 4. Setelah itu biaya per chat, per booking, dan ROAS dihitung otomatis.</p>
+    @else
+    <p class="d">Biaya dari Meta & Google, hasil dari sistem. Chat = klik WA di website + chat dari iklan WhatsApp. ROAS = omzet ÷ biaya.</p>
+    @php $cols = fn ($r) => [$rp($r['biaya_rp']), $n($r['klik']), $n($r['chat_wa_web'] + $r['chat_dari_iklan_wa']), $n($r['booking']), $r['omzet_rp'] ? $rp($r['omzet_rp']) : '–', $r['biaya_per_chat_rp'] !== null ? $rp($r['biaya_per_chat_rp']) : '–', $r['biaya_per_booking_rp'] !== null ? $rp($r['biaya_per_booking_rp']) : '–', $r['roas'] !== null ? number_format($r['roas'], 1, ',', '.').'×' : '–']; @endphp
+    <div class="mk-tw"><table>
+      <tr><th>Platform</th><th class="r">Biaya</th><th class="r">Klik</th><th class="r">Chat</th><th class="r">Booking</th><th class="r">Omzet</th><th class="r">Biaya/chat</th><th class="r">Biaya/booking</th><th class="r">ROAS</th></tr>
+      @foreach ($spend['platforms'] as $r)
+        <tr><td><b>{{ $r['nama'] }}</b></td>@foreach ($cols($r) as $i => $c)<td class="r">{!! $i === 7 && $r['roas'] !== null ? '<b style="color:'.($r['roas'] >= 1 ? '#3F9A6B' : '#B4472E').'">'.e($c).'</b>' : e($c) !!}</td>@endforeach</tr>
+      @endforeach
+    </table></div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-size:12.5px;font-weight:600;opacity:.7">Per kampanye ({{ count($spend['campaigns']) }})</summary>
+    <div class="mk-tw" style="margin-top:10px"><table>
+      <tr><th>Kampanye</th><th class="r">Biaya</th><th class="r">Klik</th><th class="r">Chat</th><th class="r">Booking</th><th class="r">Omzet</th><th class="r">Biaya/chat</th><th class="r">Biaya/booking</th><th class="r">ROAS</th></tr>
+      @foreach ($spend['campaigns'] as $r)
+        <tr><td><b>{{ $r['nama'] }}</b><br><small style="opacity:.6">{{ $r['platform'] }}{{ $r['cocok_utm'] ? '' : ' · UTM belum cocok' }}</small></td>@foreach ($cols($r) as $c)<td class="r">{{ $c }}</td>@endforeach</tr>
+      @endforeach
+    </table></div>
+    <p class="d" style="margin-top:8px">"UTM belum cocok" = kunjungan dari kampanye ini belum terbaca. Pakai parameter link dari Panduan iklan agar nama kampanye ikut terbawa.</p>
+    </details>
+    @endif
+  </div>
+
   {{-- Peringkat sumber --}}
   <div class="mk-card">
     <div class="mk-eye">Sumber trafik</div>

@@ -106,6 +106,7 @@ Maksimal 3 poin, masing-masing dengan angka.
 Maksimal 3 poin, masing-masing dengan angka dan kemungkinan penyebab.
 ## Rekomendasi minggu ini
 3–5 tindakan konkret, urut dari paling berdampak. Contoh jenis tindakan: pindahkan budget antar kampanye/sumber, matikan atau perbaiki iklan/materi yang boros, ubah jadwal iklan sesuai jam ramai chat, fokuskan target lokasi, perbaiki bagian halaman yang jarang dilihat, blokir IP mencurigakan, tindak lanjuti chat yang belum booking, lanjutkan KOL yang balik modal dan hentikan yang tidak (jika ada data KOL).
+Jika ada data biaya iklan: di Ringkasan sebut total biaya iklan, biaya per chat, biaya per booking, dan ROAS (omzet ÷ biaya); di Rekomendasi sebut kampanye yang layak dinaikkan anggarannya dan yang sebaiknya dijeda, dengan angkanya.
 ## Catatan data
 1–2 kalimat tentang keterbatasan data (mis. sampel kecil, booking belum ditandai, nama kampanye "(tanpa nama)" karena UTM belum dipasang).
 
@@ -223,6 +224,11 @@ TXT;
             'bagian_halaman_dilihat_kunjungan' => $sections,
             'chat_belum_ditandai_booking' => $open,
             'jumlah_ip_mencurigakan' => $suspicious,
+            'biaya_iklan' => rescue(function () use ($from, $to) {
+                $s = AdSpendSync::summary($from, $to);
+
+                return $s['platforms'] ? ['per_platform' => $s['platforms'], 'per_kampanye' => array_slice($s['campaigns'], 0, 10)] : 'belum disambungkan';
+            }, 'belum disambungkan', false),
             'posting_kol_periode_ini' => rescue(fn () => KolStats::summary($from, $to), [], false),
         ];
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdSpendPushController;
 use App\Http\Controllers\GoogleAdsFeedController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SendwiaWebhookController;
@@ -45,6 +46,13 @@ Route::get('/gads/{token}/konversi.csv', GoogleAdsFeedController::class)
     ->middleware('throttle:30,1')
     ->where('token', '[A-Za-z0-9]{32,64}')
     ->name('gads.feed');
+
+// Biaya iklan Google Ads (dikirim Google Ads Script tiap hari ke link rahasia)
+Route::post('/iklan/{token}/google', AdSpendPushController::class)
+    ->middleware('throttle:30,1')
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->where('token', '[A-Za-z0-9]{32,64}')
+    ->name('ads.google');
 
 Route::get('/sitemap.xml', function () {
     $last = collect([Setting::max('updated_at'), Service::max('updated_at'), Faq::max('updated_at'),
