@@ -12,6 +12,7 @@ use App\Services\Erp\Receipt;
 use App\Services\Erp\Survey;
 use App\Services\GbpAutopilot;
 use App\Services\GscApi;
+use App\Services\TrustBuild;
 use Closure;
 use Illuminate\Http\Request;
 use Throwable;
@@ -56,6 +57,10 @@ class AiWeeklyReport
         }
         try {
             Apify::maybeSync();
+        } catch (Throwable) {
+        }
+        try {
+            TrustBuild::maybeRun();
         } catch (Throwable) {
         }
         try {

@@ -16,6 +16,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -103,11 +104,13 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Isi Website')->collapsible(),
                 NavigationGroup::make('SEO & Pengunjung')->collapsible(),
                 NavigationGroup::make('Google Maps')->collapsible(),
-                NavigationGroup::make('KOL & Media Lokal')->collapsible(),
+                NavigationGroup::make('Social Proof & Branding')->collapsible(),
                 NavigationGroup::make('Pengaturan')->collapsible(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\Filament\Clusters')
+            ->subNavigationPosition(SubNavigationPosition::Top)
             ->pages([
                 Dashboard::class,
             ])

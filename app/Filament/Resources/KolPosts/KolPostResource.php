@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\KolPosts;
 
 use App\Filament\Actions\ReadInsightsAction;
+use App\Filament\Clusters\KolMedia;
 use App\Filament\Resources\KolPosts\Pages\ManageKolPosts;
 use App\Filament\Resources\Kols\KolResource;
 use App\Models\Kol;
@@ -30,6 +31,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class KolPostResource extends Resource
 {
+    protected static ?string $cluster = KolMedia::class;
+
     use RoleGate;
 
     protected static ?string $model = KolPost::class;
@@ -42,11 +45,9 @@ class KolPostResource extends Resource
 
     protected static ?string $navigationLabel = 'Posting KOL & media';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'KOL & Media Lokal';
-
     protected static ?string $slug = 'kol-posting';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 3;
 
     private static array $memo = [];
 

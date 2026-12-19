@@ -22,13 +22,13 @@ class GoogleReviews extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
-    protected static ?string $navigationLabel = 'Ulasan Google';
+    protected static ?string $navigationLabel = 'Minta ulasan Google';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Google Maps';
+    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
 
     protected static ?string $title = 'Tambah ulasan Google';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'ulasan-google';
 

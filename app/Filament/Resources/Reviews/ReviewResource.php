@@ -31,11 +31,11 @@ class ReviewResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Ulasan';
 
-    protected static ?string $navigationLabel = 'Ulasan';
+    protected static ?string $navigationLabel = 'Ulasan di website';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Isi Website';
+    protected static string|\UnitEnum|null $navigationGroup = 'Social Proof & Branding';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 3;
 
     public static function form(Schema $schema): Schema
     {
@@ -56,7 +56,12 @@ class ReviewResource extends Resource
             ->defaultSort('sort')
             ->reorderRecordsTriggerAction(fn ($action, bool $isReordering) => $action->button()->label($isReordering ? 'Selesai mengurutkan' : 'Ubah urutan'))
             ->columns([
-                TextColumn::make('name')->label('Nama')->weight('bold'),
+                TextColumn::make('name')->label('Nama')->weight('bold')
+                    ->description(fn (Review $r) => $r->time_label),
+                TextColumn::make('source')->label('Sumber')->badge()
+                    ->formatStateUsing(fn ($state) => $state === 'google' ? 'Google (otomatis)' : 'Manual')
+                    ->color(fn ($state) => $state === 'google' ? 'success' : 'gray')
+                    ->url(fn (Review $r) => $r->review_url, true),
                 TextColumn::make('body')->label('Ulasan')->limit(70),
                 TextColumn::make('rating')->label('Bintang'),
 
@@ -66,7 +71,8 @@ class ReviewResource extends Resource
                 EditAction::make(),
                 DeleteAction::make(),
             ])
-            ->emptyStateHeading('Belum ada ulasan');
+            ->emptyStateHeading('Belum ada ulasan')
+            ->emptyStateDescription('Ulasan Google asli masuk otomatis seminggu sekali (menu Trust Building).');
     }
 
     public static function getPages(): array
